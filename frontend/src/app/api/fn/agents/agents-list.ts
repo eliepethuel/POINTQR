@@ -24,11 +24,14 @@ export interface AgentsList$Params {
    * Quel champ utiliser pour classer les résultats.
    */
   ordering?: string;
+  org_unit?: string;
 
   /**
    * Un terme de recherche.
    */
   search?: string;
+  site?: string;
+  status?: 'active' | 'inactive' | 'pending';
 }
 
 export function agentsList(
@@ -42,7 +45,10 @@ export function agentsList(
     rb.query('limit', params.limit, {});
     rb.query('offset', params.offset, {});
     rb.query('ordering', params.ordering, {});
+    rb.query('org_unit', params.org_unit, {});
     rb.query('search', params.search, {});
+    rb.query('site', params.site, {});
+    rb.query('status', params.status, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
