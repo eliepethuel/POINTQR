@@ -5,4 +5,4 @@
  * * `subscription` - Abonnement
  * * `extra_site` - Site supplémentaire
  */
-export type Kind0B3Enum = 'subscription' | 'extra_site';
+export type PaymentKindEnum = 'subscription' | 'extra_site';

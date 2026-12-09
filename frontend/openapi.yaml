@@ -351,6 +351,14 @@ paths:
   /api/v1/agents/import-template/:
     get:
       operationId: agents_import_template
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - bin
+          - json
       tags:
       - agents
       security:
@@ -727,6 +735,13 @@ paths:
     get:
       operationId: billing_invoice_pdf
       parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
       - in: path
         name: id
         schema:
@@ -6211,14 +6226,6 @@ components:
       required:
       - state
       - username
-    Kind0b3Enum:
-      enum:
-      - subscription
-      - extra_site
-      type: string
-      description: |-
-        * `subscription` - Abonnement
-        * `extra_site` - Site supplémentaire
     Kiosk:
       type: object
       properties:
@@ -6428,18 +6435,6 @@ components:
       - roles
       - support_ends_at
       - username
-    MethodEnum:
-      enum:
-      - transfer
-      - wave
-      - orange_money
-      - mtn_momo
-      type: string
-      description: |-
-        * `transfer` - Virement
-        * `wave` - Wave
-        * `orange_money` - Orange Money
-        * `mtn_momo` - MTN MoMo
     MfaVerifyRequest:
       type: object
       properties:
@@ -6833,7 +6828,7 @@ components:
       description: What the main administrator orders (EF-61, EF-63).
       properties:
         kind:
-          $ref: '#/components/schemas/Kind0b3Enum'
+          $ref: '#/components/schemas/PaymentKindEnum'
         offer:
           type: string
           minLength: 1
@@ -6854,7 +6849,7 @@ components:
           default: 1
         method:
           allOf:
-          - $ref: '#/components/schemas/MethodEnum'
+          - $ref: '#/components/schemas/PaymentMethodEnum'
           default: transfer
       required:
       - kind
@@ -8035,7 +8030,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/Kind0b3Enum'
+          - $ref: '#/components/schemas/PaymentKindEnum'
           readOnly: true
         offer_name:
           type: string
@@ -8076,7 +8071,7 @@ components:
           title: Montant TTC
         method:
           allOf:
-          - $ref: '#/components/schemas/MethodEnum'
+          - $ref: '#/components/schemas/PaymentMethodEnum'
           readOnly: true
         provider_reference:
           type: string
@@ -8123,6 +8118,26 @@ components:
       - status
       - vat
       - vat_rate
+    PaymentKindEnum:
+      enum:
+      - subscription
+      - extra_site
+      type: string
+      description: |-
+        * `subscription` - Abonnement
+        * `extra_site` - Site supplémentaire
+    PaymentMethodEnum:
+      enum:
+      - transfer
+      - wave
+      - orange_money
+      - mtn_momo
+      type: string
+      description: |-
+        * `transfer` - Virement
+        * `wave` - Wave
+        * `orange_money` - Orange Money
+        * `mtn_momo` - MTN MoMo
     PaymentStatusEnum:
       enum:
       - pending

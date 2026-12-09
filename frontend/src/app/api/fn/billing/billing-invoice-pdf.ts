@@ -8,6 +8,8 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 export interface BillingInvoicePdf$Params {
+  format?: 'json' | 'pdf';
+
   /**
    * Un(une) Chaîne UUID identifiant ce(cette) facture.
    */
@@ -22,6 +24,7 @@ export function billingInvoicePdf(
 ): Observable<StrictHttpResponse<Blob>> {
   const rb = new RequestBuilder(rootUrl, billingInvoicePdf.PATH, 'get');
   if (params) {
+    rb.query('format', params.format, {});
     rb.path('id', params.id, {});
   }
 
