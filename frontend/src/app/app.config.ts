@@ -20,6 +20,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
 import { kioskInterceptor } from './kiosk/kiosk-interceptor';
 import { Session } from './core/auth/session';
+import { PwaInstall } from './core/pwa/pwa-install';
 import { ThemeService } from './core/theme/theme';
 import { MotionService } from './shared/motion/motion-service';
 
@@ -51,6 +52,8 @@ export const appConfig: ApplicationConfig = {
     // Restore the session from the HttpOnly refresh cookie before the first navigation.
     provideAppInitializer(() => {
       inject(ThemeService);
+      // Listen for the browser's install prompt before any page asks for it (EF-57).
+      inject(PwaInstall);
       return inject(Session).restore();
     }),
   ],

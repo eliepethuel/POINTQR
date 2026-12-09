@@ -22,6 +22,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/activation-page').then((m) => m.ActivationPage),
   },
   {
+    path: 'installer',
+    title: "Installer l'application · PointQR",
+    loadComponent: () => import('./features/install/install-page').then((m) => m.InstallPage),
+  },
+  {
     path: 'kiosk',
     title: 'Borne · PointQR',
     loadComponent: () => import('./kiosk/kiosk-page').then((m) => m.KioskPage),
