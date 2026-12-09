@@ -6,4 +6,4 @@ import { RoleEnum } from './role-enum';
 /**
  * Each possible value of `RoleEnum`
  */
-export const ROLE_ENUM: RoleEnum[] = ['company_admin', 'hr', 'manager', 'agent', 'auditor'];
+export const ROLE_ENUM: RoleEnum[] = ['owner', 'admin', 'agent'];

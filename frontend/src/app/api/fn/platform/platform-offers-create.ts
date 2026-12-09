@@ -7,20 +7,20 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Subscription } from '../../models/subscription';
-import { SubscriptionRequest } from '../../models/subscription-request';
+import { Offer } from '../../models/offer';
+import { OfferRequest } from '../../models/offer-request';
 
-export interface PlatformSubscriptionsCreate$Params {
-  body: SubscriptionRequest;
+export interface PlatformOffersCreate$Params {
+  body: OfferRequest;
 }
 
-export function platformSubscriptionsCreate(
+export function platformOffersCreate(
   http: HttpClient,
   rootUrl: string,
-  params: PlatformSubscriptionsCreate$Params,
+  params: PlatformOffersCreate$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<Subscription>> {
-  const rb = new RequestBuilder(rootUrl, platformSubscriptionsCreate.PATH, 'post');
+): Observable<StrictHttpResponse<Offer>> {
+  const rb = new RequestBuilder(rootUrl, platformOffersCreate.PATH, 'post');
   if (params) {
     rb.body(params.body, 'application/json');
   }
@@ -28,9 +28,9 @@ export function platformSubscriptionsCreate(
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Subscription>;
+      return r as StrictHttpResponse<Offer>;
     }),
   );
 }
 
-platformSubscriptionsCreate.PATH = '/api/v1/platform/subscriptions/';
+platformOffersCreate.PATH = '/api/v1/platform/offers/';

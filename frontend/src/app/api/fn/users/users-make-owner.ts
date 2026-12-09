@@ -7,35 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Subscription } from '../../models/subscription';
-import { SubscriptionRequest } from '../../models/subscription-request';
+import { User } from '../../models/user';
 
-export interface PlatformSubscriptionsUpdate$Params {
+export interface UsersMakeOwner$Params {
   /**
-   * Un(une) Chaîne UUID identifiant ce(cette) abonnement.
+   * Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
    */
   id: string;
-  body: SubscriptionRequest;
 }
 
-export function platformSubscriptionsUpdate(
+export function usersMakeOwner(
   http: HttpClient,
   rootUrl: string,
-  params: PlatformSubscriptionsUpdate$Params,
+  params: UsersMakeOwner$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<Subscription>> {
-  const rb = new RequestBuilder(rootUrl, platformSubscriptionsUpdate.PATH, 'put');
+): Observable<StrictHttpResponse<User>> {
+  const rb = new RequestBuilder(rootUrl, usersMakeOwner.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
-    rb.body(params.body, 'application/json');
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Subscription>;
+      return r as StrictHttpResponse<User>;
     }),
   );
 }
 
-platformSubscriptionsUpdate.PATH = '/api/v1/platform/subscriptions/{id}/';
+usersMakeOwner.PATH = '/api/v1/users/{id}/make-owner/';

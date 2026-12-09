@@ -7,30 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-export interface PlatformSubscriptionsDestroy$Params {
+import { Offer } from '../../models/offer';
+
+export interface PlatformOffersRetrieve$Params {
   /**
-   * Un(une) Chaîne UUID identifiant ce(cette) abonnement.
+   * Un(une) Chaîne UUID identifiant ce(cette) offre.
    */
   id: string;
 }
 
-export function platformSubscriptionsDestroy(
+export function platformOffersRetrieve(
   http: HttpClient,
   rootUrl: string,
-  params: PlatformSubscriptionsDestroy$Params,
+  params: PlatformOffersRetrieve$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, platformSubscriptionsDestroy.PATH, 'delete');
+): Observable<StrictHttpResponse<Offer>> {
+  const rb = new RequestBuilder(rootUrl, platformOffersRetrieve.PATH, 'get');
   if (params) {
     rb.path('id', params.id, {});
   }
 
-  return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+      return r as StrictHttpResponse<Offer>;
     }),
   );
 }
 
-platformSubscriptionsDestroy.PATH = '/api/v1/platform/subscriptions/{id}/';
+platformOffersRetrieve.PATH = '/api/v1/platform/offers/{id}/';

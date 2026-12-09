@@ -3,6 +3,7 @@
 
 /**
  * * `COMPANY_SUSPENDED` - Entreprise suspendue
+ * * `SUBSCRIPTION_EXPIRED` - Abonnement expiré
  * * `TOKEN_INVALID` - QR invalide
  * * `TOKEN_EXPIRED` - QR expiré
  * * `TOKEN_REPLAYED` - QR déjà utilisé
@@ -22,6 +23,7 @@
  */
 export type RefusalCodeEnum =
   | 'COMPANY_SUSPENDED'
+  | 'SUBSCRIPTION_EXPIRED'
   | 'TOKEN_INVALID'
   | 'TOKEN_EXPIRED'
   | 'TOKEN_REPLAYED'
