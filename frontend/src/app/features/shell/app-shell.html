@@ -85,6 +85,9 @@
     </header>
 
     <main class="content" id="contenu">
+      @if (!session.isSuperadmin()) {
+        <pq-subscription-banner />
+      }
       <router-outlet />
     </main>
   </div>

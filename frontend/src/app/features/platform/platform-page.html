@@ -1,7 +1,13 @@
 <pq-page-header title="Entreprises clientes" eyebrow="Console PointQR">
-  <button type="button" class="pq-btn pq-btn-highlight" (click)="openWizard()">
-    Nouvelle entreprise
-  </button>
+  @if (tab() === 'companies') {
+    <button type="button" class="pq-btn pq-btn-highlight" (click)="openWizard()">
+      Nouvelle entreprise
+    </button>
+  } @else {
+    <button type="button" class="pq-btn pq-btn-highlight" (click)="newOffer()">
+      Nouvelle offre
+    </button>
+  }
 </pq-page-header>
 
 @if (stats.value(); as s) {
@@ -23,62 +29,341 @@
       <p>pointages aujourd'hui</p>
     </div>
   </div>
+  <div class="breakdown">
+    @for (row of s.by_status; track row.key) {
+      <span
+        class="pq-badge"
+        [class.pq-badge-success]="row.key === 'active'"
+        [class.pq-badge-highlight]="row.key === 'grace' || row.key === 'trial'"
+        [class.pq-badge-danger]="row.key === 'read_only' || row.key === 'none'"
+        >{{ row.name }} : {{ row.companies }}</span
+      >
+    }
+    @for (row of s.by_offer; track row.key) {
+      <span class="pq-badge">{{ row.name }} : {{ row.companies }}</span>
+    }
+  </div>
 }
 
-<section class="pq-card">
-  <table class="pq-table">
-    <thead>
-      <tr>
-        <th>Entreprise</th>
-        <th>Code</th>
-        <th>Sous-domaine</th>
-        <th>Abonnement</th>
-        <th>État</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (company of companies.value()?.results ?? []; track company.id; let i = $index) {
-        <tr pqRevealOnScroll [revealIndex]="i">
-          <td>
-            <strong>{{ company.legal_name }}</strong><br /><span class="muted">{{
-              company.sector
-            }}</span>
-          </td>
-          <td class="pq-mono">{{ company.code }}</td>
-          <td class="pq-mono">{{ company.slug }}.pointqr.ci</td>
-          <td>
-            @if (company.current_subscription; as sub) {
-              {{ plans[sub['plan']] ?? sub['plan'] }} · {{ sub['max_agents'] }} agents · jusqu'au
-              {{ sub['end_date'] | date: 'dd/MM/yyyy' }}
-            } @else {
-              <span class="pq-badge pq-badge-danger">aucun</span>
-            }
-          </td>
-          <td>
-            <span
-              class="pq-badge"
-              [class.pq-badge-success]="company.status === 'active'"
-              [class.pq-badge-danger]="company.status === 'suspended'"
-            >
-              {{ company.status === 'active' ? 'active' : 'suspendue' }}
-            </span>
-          </td>
-          <td>
-            <button
-              type="button"
-              class="pq-btn pq-btn-sm"
-              [class.pq-btn-danger]="company.status === 'active'"
-              (click)="toggle(company)"
-            >
-              {{ company.status === 'active' ? 'Suspendre' : 'Réactiver' }}
-            </button>
-          </td>
+<div class="tabs" role="tablist" aria-label="Console">
+  <button
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === 'companies'"
+    (click)="tab.set('companies')"
+  >
+    Entreprises
+  </button>
+  <button
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === 'offers'"
+    (click)="tab.set('offers')"
+  >
+    Catalogue des offres
+  </button>
+</div>
+
+@if (tab() === 'companies') {
+  <section class="pq-card">
+    <table class="pq-table">
+      <thead>
+        <tr>
+          <th>Entreprise</th>
+          <th>Code</th>
+          <th>Sous-domaine</th>
+          <th>Abonnement</th>
+          <th>État</th>
+          <th></th>
         </tr>
+      </thead>
+      <tbody>
+        @for (company of companies.value()?.results ?? []; track company.id; let i = $index) {
+          <tr pqRevealOnScroll [revealIndex]="i">
+            <td>
+              <strong>{{ company.legal_name }}</strong><br /><span class="muted">{{
+                company.sector
+              }}</span>
+            </td>
+            <td class="pq-mono">{{ company.code }}</td>
+            <td class="pq-mono">{{ company.slug }}.pointqr.ci</td>
+            <td>
+              @if (company.current_subscription; as sub) {
+                <strong>{{ sub.offer.name }}</strong>
+                @if (sub.status === 'trial') {
+                  <span class="pq-badge pq-badge-highlight">essai</span>
+                }
+                <br /><span class="muted"
+                  >{{ limitOf(sub.max_agents) }} agents ·
+                  @if (sub.end_date) {
+                    jusqu'au {{ sub.end_date | date: 'dd/MM/yyyy' }}
+                  } @else {
+                    sans échéance
+                  }
+                </span>
+              } @else {
+                <span class="pq-badge pq-badge-danger">aucun</span>
+              }
+            </td>
+            <td>
+              <span
+                class="pq-badge"
+                [class.pq-badge-success]="company.status === 'active'"
+                [class.pq-badge-danger]="company.status === 'suspended'"
+              >
+                {{ company.status === 'active' ? 'active' : 'suspendue' }}
+              </span>
+            </td>
+            <td class="actions">
+              <button type="button" class="pq-btn pq-btn-sm" (click)="openChange(company)">
+                Offre
+              </button>
+              <button
+                type="button"
+                class="pq-btn pq-btn-sm"
+                [class.pq-btn-danger]="company.status === 'active'"
+                (click)="toggle(company)"
+              >
+                {{ company.status === 'active' ? 'Suspendre' : 'Réactiver' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+} @else {
+  <section class="pq-card">
+    <table class="pq-table">
+      <thead>
+        <tr>
+          <th>Offre</th>
+          <th>Gamme</th>
+          <th>Agents</th>
+          <th>Sites</th>
+          <th>Admins</th>
+          <th>Prix</th>
+          <th>État</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (offer of offers.value() ?? []; track offer.id) {
+          <tr>
+            <td>
+              <strong>{{ offer.name }}</strong><br /><span class="muted pq-mono">{{
+                offer.code
+              }}</span>
+            </td>
+            <td>{{ offer.range === 'education' ? 'Éducation' : 'Générale' }}</td>
+            <td>{{ limitOf(offer.max_agents) }}</td>
+            <td>{{ limitOf(offer.max_sites) }}</td>
+            <td>{{ limitOf(offer.max_admins) }}</td>
+            <td>{{ priceOf(offer) }}</td>
+            <td>
+              @if (offer.is_active === false) {
+                <span class="pq-badge pq-badge-danger">désactivée</span>
+              } @else if (offer.published === false) {
+                <span class="pq-badge">masquée</span>
+              } @else {
+                <span class="pq-badge pq-badge-success">publiée</span>
+              }
+            </td>
+            <td>
+              <button type="button" class="pq-btn pq-btn-sm" (click)="editOffer(offer)">
+                Modifier
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<pq-drawer
+  [open]="changing() !== null"
+  [title]="'Offre de ' + (changing()?.legal_name ?? '')"
+  (closed)="changing.set(null)"
+>
+  <form class="form" (ngSubmit)="submitChange()">
+    <label class="pq-field"
+      ><span class="pq-label">Offre</span>
+      <select class="pq-select" name="offer" [(ngModel)]="change.offer">
+        @for (offer of assignable(); track offer.id) {
+          <option [value]="offer.code">{{ offer.name }} — {{ priceOf(offer) }}</option>
+        }
+      </select></label
+    >
+    <div class="pq-grid-2">
+      <label class="pq-field"
+        ><span class="pq-label">Facturation</span>
+        <select class="pq-select" name="billing" [(ngModel)]="change.billing">
+          <option value="monthly">Mensuelle</option>
+          <option value="annual">Annuelle</option>
+          <option value="school_year">Année scolaire</option>
+        </select></label
+      >
+      <label class="pq-field"
+        ><span class="pq-label">Échéance</span>
+        <input class="pq-input" type="date" name="end_date" [(ngModel)]="change.end_date"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Jours d'essai (0 = aucun)</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          max="60"
+          name="trial_days"
+          [(ngModel)]="change.trial_days"
+      /></label>
+    </div>
+    <label class="check"
+      ><input type="checkbox" name="pioneer" [(ngModel)]="change.pioneer_discount" /> Remise
+      pionnier (−30 %)</label
+    >
+    <p class="pq-hint">
+      Un passage à une offre inférieure est refusé tant que l'usage dépasse ses limites.
+    </p>
+    <div class="nav">
+      <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">Appliquer</button>
+    </div>
+  </form>
+  <h3 class="history-title">Historique</h3>
+  <ol class="history">
+    @for (event of history(); track event.id) {
+      <li>
+        <span class="pq-mono muted">{{ event.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+        <strong>{{ eventLabels[event.kind] ?? event.kind }}</strong> {{ describe(event) }}
+        @if (event.author_name) {
+          <span class="muted">par {{ event.author_name }}</span>
+        }
+      </li>
+    } @empty {
+      <li class="muted">Aucun changement enregistré.</li>
+    }
+  </ol>
+</pq-drawer>
+
+<pq-drawer
+  [open]="creating()"
+  [title]="editing() ? 'Modifier ' + editing()?.name : 'Nouvelle offre'"
+  (closed)="creating.set(false)"
+>
+  <form class="form" (ngSubmit)="saveOffer()">
+    <div class="pq-grid-2">
+      <label class="pq-field"
+        ><span class="pq-label">Nom</span>
+        <input class="pq-input" name="name" required [(ngModel)]="offerForm.name"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Code</span>
+        <input
+          class="pq-input pq-mono"
+          name="code"
+          required
+          pattern="[a-z0-9-]+"
+          [readonly]="editing() !== null"
+          [(ngModel)]="offerForm.code"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Gamme</span>
+        <select class="pq-select" name="range" [(ngModel)]="offerForm.range">
+          <option value="general">Générale</option>
+          <option value="education">Éducation</option>
+        </select></label
+      >
+      <label class="pq-field"
+        ><span class="pq-label">Ordre d'affichage</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          name="order"
+          [(ngModel)]="offerForm.display_order"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Agents actifs (vide = sur contrat)</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          name="agents"
+          [(ngModel)]="offerForm.max_agents"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Sites</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          name="sites"
+          [(ngModel)]="offerForm.max_sites"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Administrateurs secondaires</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          name="admins"
+          [(ngModel)]="offerForm.max_admins"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Prix mensuel HT (FCFA)</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          name="monthly"
+          [(ngModel)]="offerForm.monthly_price"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Prix annuel HT (FCFA)</span>
+        <input
+          class="pq-input"
+          type="number"
+          min="0"
+          name="annual"
+          [(ngModel)]="offerForm.annual_price"
+      /></label>
+    </div>
+    <fieldset class="features">
+      <legend class="pq-label">Fonctions incluses</legend>
+      @for (feature of features; track feature) {
+        <label class="check"
+          ><input
+            type="checkbox"
+            [name]="'f-' + feature"
+            [ngModel]="offerForm.features?.includes(feature)"
+            (ngModelChange)="toggleFeature(feature, $event)"
+          />
+          {{ featureLabels[feature] }}</label
+        >
       }
-    </tbody>
-  </table>
-</section>
+    </fieldset>
+    <label class="check"
+      ><input type="checkbox" name="free" [(ngModel)]="offerForm.is_free" /> Offre gratuite</label
+    >
+    <label class="check"
+      ><input type="checkbox" name="quote" [(ngModel)]="offerForm.on_quote" /> Sur devis</label
+    >
+    <label class="check"
+      ><input type="checkbox" name="highlighted" [(ngModel)]="offerForm.highlighted" /> Mise en
+      avant sur la page des prix</label
+    >
+    <label class="check"
+      ><input type="checkbox" name="published" [(ngModel)]="offerForm.published" /> Publiée</label
+    >
+    <label class="check"
+      ><input type="checkbox" name="active" [(ngModel)]="offerForm.is_active" /> Attribuable</label
+    >
+    <div class="nav">
+      <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">Enregistrer</button>
+    </div>
+  </form>
+</pq-drawer>
 
 <pq-drawer [open]="wizardOpen()" title="Nouvelle entreprise" (closed)="wizardOpen.set(false)">
   <ol class="stepper" aria-label="Étapes">
@@ -131,42 +416,41 @@
       @case (1) {
         <div class="pane pq-pop-in">
           <label class="pq-field"
-            ><span class="pq-label">Formule</span>
-            <select class="pq-select" name="plan" [(ngModel)]="form.plan">
-              <option value="starter">Essentiel</option>
-              <option value="business">Entreprise</option>
-              <option value="enterprise">Grand compte</option>
+            ><span class="pq-label">Offre</span>
+            <select class="pq-select" name="offer" [(ngModel)]="form.offer">
+              @for (offer of assignable(); track offer.id) {
+                <option [value]="offer.code">{{ offer.name }} — {{ priceOf(offer) }}</option>
+              }
             </select></label
           >
           <div class="pq-grid-2">
             <label class="pq-field"
-              ><span class="pq-label">Agents max.</span>
-              <input
-                class="pq-input"
-                type="number"
-                min="1"
-                name="max_agents"
-                [(ngModel)]="form.max_agents"
+              ><span class="pq-label">Facturation</span>
+              <select class="pq-select" name="billing" [(ngModel)]="form.billing">
+                <option value="monthly">Mensuelle</option>
+                <option value="annual">Annuelle</option>
+                <option value="school_year">Année scolaire</option>
+              </select></label
+            >
+            <label class="pq-field"
+              ><span class="pq-label">Échéance (offres payantes)</span>
+              <input class="pq-input" type="date" name="end_date" [(ngModel)]="form.end_date"
             /></label>
             <label class="pq-field"
-              ><span class="pq-label">Sites max.</span>
+              ><span class="pq-label">Jours d'essai (14 conseillés)</span>
               <input
                 class="pq-input"
                 type="number"
-                min="1"
-                name="max_sites"
-                [(ngModel)]="form.max_sites"
-            /></label>
-            <label class="pq-field"
-              ><span class="pq-label">Bornes max.</span>
-              <input
-                class="pq-input"
-                type="number"
-                min="1"
-                name="max_kiosks"
-                [(ngModel)]="form.max_kiosks"
+                min="0"
+                max="60"
+                name="trial_days"
+                [(ngModel)]="form.trial_days"
             /></label>
           </div>
+          <label class="check"
+            ><input type="checkbox" name="pioneer" [(ngModel)]="form.pioneer_discount" /> Remise
+            pionnier (−30 %)</label
+          >
         </div>
       }
       @case (2) {
@@ -205,10 +489,15 @@
           <dd>{{ form.legal_name }} ({{ form.code | uppercase }})</dd>
           <dt>Adresse</dt>
           <dd class="pq-mono">{{ form.slug }}.pointqr.ci</dd>
-          <dt>Formule</dt>
+          <dt>Offre</dt>
           <dd>
-            {{ plans[form.plan ?? ''] ?? form.plan }} · {{ form.max_agents }} agents ·
-            {{ form.max_sites }} sites · {{ form.max_kiosks }} bornes
+            @if (offerOf(form.offer); as offer) {
+              {{ offer.name }} · {{ limitOf(offer.max_agents) }} agents ·
+              {{ limitOf(offer.max_sites) }} sites · bornes illimitées
+              @if (form.trial_days) {
+                · essai {{ form.trial_days }} jours
+              }
+            }
           </dd>
           <dt>Administrateur</dt>
           <dd>{{ form.admin_username }}</dd>
