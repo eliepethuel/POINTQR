@@ -92,18 +92,6 @@
           (ngModelChange)="patch({ default_radius_m: +$event })"
       /></label>
       <label class="pq-field"
-        ><span class="pq-label">Circuit de validation</span>
-        <select
-          class="pq-select"
-          name="levels"
-          [ngModel]="form().approval_levels"
-          (ngModelChange)="patch({ approval_levels: +$event })"
-        >
-          <option [ngValue]="1">1 niveau : manager</option>
-          <option [ngValue]="2">2 niveaux : manager puis RH</option>
-        </select></label
-      >
-      <label class="pq-field"
         ><span class="pq-label">Conservation des pointages (ans)</span>
         <input
           class="pq-input"

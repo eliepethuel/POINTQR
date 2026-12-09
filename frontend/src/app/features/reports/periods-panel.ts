@@ -131,7 +131,7 @@ export class PeriodsPanel {
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
 
-  protected readonly isAdmin = computed(() => this.session.hasRole('company_admin'));
+  protected readonly isAdmin = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly busy = signal(false);
   protected readonly reopening = signal<string | null>(null);
   /** Periods whose background closing job is still running. */

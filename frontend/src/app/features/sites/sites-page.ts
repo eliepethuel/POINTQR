@@ -43,7 +43,7 @@ export class SitesPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
-  protected readonly canEdit = computed(() => this.session.hasRole('company_admin'));
+  protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
 
   protected readonly sites = resource({ loader: () => this.api.invoke(sitesList, { limit: 200 }) });
   protected readonly draft = signal<SiteDraft | null>(null);

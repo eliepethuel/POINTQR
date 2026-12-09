@@ -75,7 +75,7 @@ export class AgentsPage {
 
   protected readonly rows = computed<readonly Agent[]>(() => this.agents.value()?.results ?? []);
   protected readonly total = computed(() => this.agents.value()?.count ?? 0);
-  protected readonly canEdit = computed(() => this.session.hasRole('company_admin', 'hr'));
+  protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
 
   protected readonly selected = signal<Agent | null>(null);
   protected readonly devices = resource({

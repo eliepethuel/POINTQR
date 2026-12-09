@@ -64,7 +64,7 @@ export class SchedulesPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
-  protected readonly canEdit = computed(() => this.session.hasRole('company_admin', 'hr'));
+  protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly days = DAYS;
   protected readonly months = MONTHS;
 
