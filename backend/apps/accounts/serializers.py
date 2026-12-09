@@ -55,6 +55,8 @@ class MeSerializer(serializers.ModelSerializer[User]):
     roles = serializers.ListField(child=serializers.ChoiceField(choices=Role.choices))
     agent_id = serializers.UUIDField(source="agent.id", read_only=True, allow_null=True)
     mfa_enabled = serializers.SerializerMethodField()
+    #: Set during a support access (EF-48): the client's space is read until this time.
+    support_ends_at = serializers.DateTimeField(read_only=True, allow_null=True, default=None)
 
     class Meta:
         model = User
@@ -65,9 +67,11 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "email",
             "roles",
             "is_superadmin",
+            "platform_role",
             "agent_id",
             "company",
             "mfa_enabled",
+            "support_ends_at",
         ]
         read_only_fields = fields
 
@@ -207,3 +211,30 @@ class JoinConfirmSerializer(serializers.Serializer[Any]):
 class JoinConfirmedSerializer(serializers.Serializer[Any]):
     status = serializers.CharField()
     company_code = serializers.CharField()
+
+
+class TeamMemberSerializer(serializers.ModelSerializer[User]):
+    """An account of the PointQR team (EF-49): super-administrator, support or finance."""
+
+    password = serializers.CharField(write_only=True, required=False, min_length=12)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "display_name",
+            "email",
+            "platform_role",
+            "is_active",
+            "last_login",
+            "password",
+        ]
+        read_only_fields = ["id", "last_login"]
+        extra_kwargs = {"platform_role": {"required": True, "allow_blank": False}}
+
+    def validate_password(self, value: str) -> str:
+        from django.contrib.auth.password_validation import validate_password
+
+        validate_password(value)
+        return value
