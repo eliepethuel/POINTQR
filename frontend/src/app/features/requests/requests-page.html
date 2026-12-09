@@ -50,8 +50,8 @@
           @for (d of req.decisions; track d.id) {
             <li [class.ok]="d.approved">
               <span class="pq-mono">{{ d.created_at | date: 'dd/MM HH:mm' }}</span>
-              {{ d.level === 'hr' ? 'RH' : 'Manager' }} — {{ d.approved ? 'validé' : 'refusé' }} par
-              {{ d.decided_by_name }} {{ d.comment ? '« ' + d.comment + ' »' : '' }}
+              {{ d.approved ? 'Validée' : 'Refusée' }} par {{ d.decided_by_name }}
+              {{ d.comment ? '« ' + d.comment + ' »' : '' }}
             </li>
           }
         </ol>
@@ -82,10 +82,7 @@
             Refuser
           </button>
         </div>
-      } @else if (
-        req.agent === session.user()?.agent_id &&
-        (req.status === 'pending_manager' || req.status === 'pending_hr')
-      ) {
+      } @else if (req.agent === session.user()?.agent_id && req.status === 'pending') {
         <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="cancel(req)">
           Annuler ma demande
         </button>

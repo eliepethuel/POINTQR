@@ -26,8 +26,7 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 
 const STATUS: Record<string, string> = {
-  pending_manager: 'Chez le manager',
-  pending_hr: 'Chez le RH',
+  pending: 'En attente',
   approved: 'Validée',
   rejected: 'Refusée',
   cancelled: 'Annulée',
