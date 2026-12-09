@@ -10,6 +10,7 @@ from django.db.utils import DatabaseError
 
 from apps.attendance import tokens
 from apps.attendance.models import CheckIn
+from apps.organization.models import Agent
 from apps.tenancy.context import tenant_context
 from common.crypto import decrypt
 from tests import factories
@@ -327,3 +328,13 @@ def test_check_in_after_the_grace_period_is_refused_and_recorded(scene):
     body = res.json()
     assert (body["result"], body["refusal_code"]) == ("refused", "SUBSCRIPTION_EXPIRED")
     assert body["message"] == "Abonnement expiré"
+
+
+def test_a_member_waiting_for_validation_cannot_check_in(scene):
+    """RG-19: joined with a collective code, not validated yet."""
+    with tenant_context(scene.company.id):
+        Agent.objects.filter(id=scene.agent.id).update(status=Agent.Status.PENDING)
+    moment = at(7, 45)
+    with time_machine.travel(moment, tick=False):
+        body = scene.scan(moment).json()
+    assert (body["result"], body["refusal_code"]) == ("refused", "AGENT_PENDING")

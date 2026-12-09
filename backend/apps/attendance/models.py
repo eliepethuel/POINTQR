@@ -40,6 +40,7 @@ class RefusalCode(models.TextChoices):
     KIOSK_REVOKED = "KIOSK_REVOKED", "Borne révoquée"
     BADGE_REVOKED = "BADGE_REVOKED", "Badge remplacé"
     AGENT_INACTIVE = "AGENT_INACTIVE", "Agent inactif"
+    AGENT_PENDING = "AGENT_PENDING", "Adhésion en attente de validation"
     DEVICE_NOT_BOUND = "DEVICE_NOT_BOUND", "Téléphone non activé"
     DEVICE_MISMATCH = "DEVICE_MISMATCH", "Appareil non autorisé"
     LOCATION_MISSING = "LOCATION_MISSING", "Position absente"
