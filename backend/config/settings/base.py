@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     # Opens the request transaction and sets app.current_tenant (ADR-0004, ADR-0011).
     "apps.tenancy.middleware.TenantMiddleware",
+    "apps.tenancy.guard.SupportAccessMiddleware",
     "apps.tenancy.guard.SubscriptionGuardMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
