@@ -64,7 +64,7 @@ def login(
             code="company_pending",
             status_code=403,
         )
-    if company is not None and not company.is_active:
+    if company is not None and not company.can_sign_in:
         raise DomainError(
             "Cette entreprise est suspendue.", code="company_suspended", status_code=403
         )

@@ -207,6 +207,8 @@ def phone_check_in(company: Company, agent: Agent, scan: PhoneScan) -> Outcome:
         "accuracy_m": scan.accuracy_m,
     }
     try:
+        if company.status == Company.Status.ARCHIVED:
+            raise Refusal(RefusalCode.COMPANY_ARCHIVED)  # RG-30
         if not company.is_active:
             raise Refusal(RefusalCode.COMPANY_SUSPENDED)
         if lifecycle.state(company, now.astimezone(tz_of(company)).date()).read_only:
@@ -360,6 +362,8 @@ def kiosk_check_in(company: Company, kiosk: Kiosk, scan: BadgeScan) -> Outcome:
     }
     agent: Agent | None = None
     try:
+        if company.status == Company.Status.ARCHIVED:
+            raise Refusal(RefusalCode.COMPANY_ARCHIVED)  # RG-30
         if not company.is_active:
             raise Refusal(RefusalCode.COMPANY_SUSPENDED)
         # Judged on the day of the check-in: an offline scan made before expiry stays valid.

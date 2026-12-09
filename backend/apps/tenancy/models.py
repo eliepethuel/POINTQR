@@ -12,6 +12,7 @@ class Company(models.Model):
         PENDING = "pending", "En attente"  # self sign-up, e-mail not confirmed yet (EF-50)
         ACTIVE = "active", "Active"
         SUSPENDED = "suspended", "Suspendue"
+        ARCHIVED = "archived", "Archivée"  # RG-30: inactive free space, data still readable
 
     class Size(models.TextChoices):
         XS = "1-10", "1 à 10 personnes"
@@ -73,6 +74,11 @@ class Company(models.Model):
     @property
     def is_active(self) -> bool:
         return self.status == self.Status.ACTIVE
+
+    @property
+    def can_sign_in(self) -> bool:
+        """Active, or archived (read only, to consult and export the data, RG-30)."""
+        return self.status in (self.Status.ACTIVE, self.Status.ARCHIVED)
 
 
 class Feature(models.TextChoices):
