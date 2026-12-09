@@ -28,7 +28,7 @@ DATA = json.loads(
 )
 KEY = base64.urlsafe_b64decode(DATA["kiosk_key"] + "=" * (-len(DATA["kiosk_key"]) % 4))
 AGENTS = itertools.cycle(DATA["agents"])
-WINDOW_SECONDS = 30
+WINDOW_SECONDS = 10
 
 
 def kiosk_token(now: float) -> str:
