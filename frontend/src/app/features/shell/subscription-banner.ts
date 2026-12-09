@@ -20,7 +20,13 @@ import { RESOURCE_LABELS } from '../../shared/offers';
         <button type="button" class="end" (click)="session.endSupport()">Terminer</button>
       </p>
     } @else if (state.value(); as s) {
-      @if (s.status === 'read_only' || s.status === 'none') {
+      @if (s.status === 'archived') {
+        <p class="banner danger" role="alert">
+          Espace archivé faute d'activité : vos données restent consultables et exportables.
+          Contactez l'équipe PointQR pour le rouvrir.
+          <a routerLink="/app/abonnement">Exporter mes données</a>
+        </p>
+      } @else if (s.status === 'read_only' || s.status === 'none') {
         <p class="banner danger" role="alert">
           Abonnement expiré : l'espace est en lecture seule et les pointages sont refusés.
           <a routerLink="/app/abonnement">Voir l'abonnement</a>

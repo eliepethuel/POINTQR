@@ -35,17 +35,19 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { FEATURE_LABELS, limitOf, priceOf } from '../../shared/offers';
 import { ToastService } from '../../shared/ui/toast';
 import { CompanyFile } from './company-file';
+import { PaymentsPanel } from './payments-panel';
 import { RenewalsPanel } from './renewals-panel';
 import { PLATFORM_ROLES, TeamPanel } from './team-panel';
 
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
 
-type Tab = 'companies' | 'offers' | 'team' | 'renewals';
+type Tab = 'companies' | 'offers' | 'team' | 'renewals' | 'payments';
 
 const COMPANY_STATUS: Record<string, string> = {
   pending: 'en attente',
   active: 'active',
   suspended: 'suspendue',
+  archived: 'archivée',
 };
 
 const EVENT_LABELS: Record<string, string> = {
@@ -71,6 +73,7 @@ const EVENT_LABELS: Record<string, string> = {
     CompanyFile,
     TeamPanel,
     RenewalsPanel,
+    PaymentsPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './platform-page.html',
@@ -104,6 +107,7 @@ export class PlatformPage {
   protected readonly tabs = computed(() => {
     const all: { key: Tab; label: string; roles: string[] }[] = [
       { key: 'companies', label: 'Entreprises', roles: ['superadmin', 'support', 'finance'] },
+      { key: 'payments', label: 'Paiements', roles: ['superadmin', 'finance'] },
       { key: 'renewals', label: 'Renouvellements', roles: ['superadmin', 'finance'] },
       { key: 'offers', label: 'Catalogue des offres', roles: ['superadmin'] },
       { key: 'team', label: 'Équipe PointQR', roles: ['superadmin'] },
@@ -166,7 +170,7 @@ export class PlatformPage {
   }
 
   protected async toggle(company: Company): Promise<void> {
-    const suspend = company.status !== 'suspended';
+    const suspend = company.status === 'active' || company.status === 'pending';
     if (
       suspend &&
       !confirm(
