@@ -155,6 +155,6 @@ export class Session {
 /** Where a freshly logged-in user lands, according to their roles. */
 export function homeFor(session: Session): string {
   if (session.isSuperadmin()) return '/plateforme';
-  if (session.hasRole('company_admin', 'hr', 'manager', 'auditor')) return '/app/tableau-de-bord';
+  if (session.hasRole('owner', 'admin')) return '/app/tableau-de-bord';
   return '/agent';
 }

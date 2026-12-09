@@ -232,7 +232,7 @@ export class ReportsPage {
   private readonly session = inject(Session);
   protected readonly kinds = KINDS;
   protected readonly scheduledKinds = KINDS.filter((k) => k.value !== 'badges');
-  protected readonly canClose = computed(() => this.session.hasRole('company_admin', 'hr'));
+  protected readonly canClose = computed(() => this.session.hasRole('owner', 'admin'));
   protected kind: ReportKindEnum = 'punctuality';
   protected start = monthRange().start;
   protected end = monthRange().end;

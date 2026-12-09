@@ -34,7 +34,7 @@ export class SettingsPage {
   private readonly session = inject(Session);
   protected readonly theme = inject(ThemeService);
   protected readonly motion = inject(MotionService);
-  protected readonly isAdmin = computed(() => this.session.hasRole('company_admin'));
+  protected readonly isAdmin = computed(() => this.session.hasRole('owner', 'admin'));
 
   protected readonly settings = resource({ loader: () => this.api.invoke(companySettingsGet) });
   protected readonly form = signal<Partial<CompanySettings>>({});
@@ -68,7 +68,6 @@ export class SettingsPage {
           primary_color: f.primary_color,
           highlight_color: f.highlight_color,
           default_radius_m: f.default_radius_m,
-          approval_levels: f.approval_levels,
           wifi_check_enabled: f.wifi_check_enabled,
           break_checkins_enabled: f.break_checkins_enabled,
           retention_checkins_years: f.retention_checkins_years,

@@ -133,7 +133,7 @@ export class SchedulesPanel {
   private readonly session = inject(Session);
 
   protected readonly frequencies = FREQUENCIES;
-  protected readonly canEdit = computed(() => this.session.hasRole('company_admin', 'hr'));
+  protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly busy = signal(false);
   protected kind: ReportKindEnum = 'punctuality';
   protected frequency: FrequencyEnum = 'monthly';

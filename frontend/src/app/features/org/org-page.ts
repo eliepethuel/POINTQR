@@ -99,7 +99,7 @@ export class OrgPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
-  protected readonly canEdit = computed(() => this.session.hasRole('company_admin'));
+  protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly tree = resource({ loader: () => this.api.invoke(orgUnitsTree) });
   protected readonly adding = signal(false);
   protected name = '';
