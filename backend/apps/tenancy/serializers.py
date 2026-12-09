@@ -1,28 +1,121 @@
 import re
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import Company, Subscription
+from .models import Company, Feature, Offer, Subscription, SubscriptionEvent
+
+
+class OfferSerializer(serializers.ModelSerializer[Offer]):
+    """The catalogue (EF-44): read by everyone, written by the PointQR team."""
+
+    features = serializers.ListField(
+        child=serializers.ChoiceField(choices=Feature.choices), required=False
+    )
+
+    class Meta:
+        model = Offer
+        fields = [
+            "id",
+            "code",
+            "name",
+            "range",
+            "description",
+            "max_agents",
+            "max_sites",
+            "max_admins",
+            "monthly_price",
+            "annual_price",
+            "features",
+            "is_free",
+            "on_quote",
+            "highlighted",
+            "published",
+            "is_active",
+            "display_order",
+        ]
+        read_only_fields = ["id"]
 
 
 class SubscriptionSerializer(serializers.ModelSerializer[Subscription]):
+    offer = OfferSerializer(read_only=True)
+
     class Meta:
         model = Subscription
         fields = [
             "id",
             "company",
-            "plan",
+            "offer",
             "max_agents",
             "max_sites",
-            "max_kiosks",
+            "max_admins",
+            "features",
+            "billing",
             "start_date",
             "end_date",
+            "trial_ends_on",
+            "pioneer_discount",
             "status",
             "created_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = fields
+
+
+class SubscriptionEventSerializer(serializers.ModelSerializer[SubscriptionEvent]):
+    author_name = serializers.CharField(source="author.display_name", default=None, read_only=True)
+
+    class Meta:
+        model = SubscriptionEvent
+        fields = ["id", "kind", "author_name", "before", "after", "created_at"]
+        read_only_fields = fields
+
+
+class AssignOfferSerializer(serializers.Serializer[Any]):
+    """Give a company an offer (EF-02 extended in v1.2)."""
+
+    offer = serializers.SlugRelatedField(slug_field="code", queryset=Offer.objects.all())
+    billing = serializers.ChoiceField(
+        choices=Subscription.Billing.choices, default=Subscription.Billing.MONTHLY
+    )
+    start_date = serializers.DateField(default=date.today)
+    end_date = serializers.DateField(required=False, allow_null=True)
+    trial_days = serializers.IntegerField(min_value=0, max_value=60, default=0)
+    pioneer_discount = serializers.BooleanField(default=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        offer: Offer = attrs["offer"]
+        if not offer.is_free and not attrs.get("end_date") and not attrs["trial_days"]:
+            raise serializers.ValidationError(
+                {"end_date": "Indiquez l'échéance de l'abonnement (offre payante)."}
+            )
+        end = attrs.get("end_date")
+        if end and end < attrs["start_date"]:
+            raise serializers.ValidationError({"end_date": "L'échéance précède le début."})
+        return attrs
+
+
+class _Limit(serializers.Serializer[Any]):
+    resource = serializers.ChoiceField(choices=["agents", "sites", "admins"])
+    used = serializers.IntegerField()
+    limit = serializers.IntegerField(allow_null=True)
+    blocked = serializers.BooleanField()
+
+
+class SubscriptionStateSerializer(serializers.Serializer[Any]):
+    """What the administrators see of their subscription (EF-58, RG-24)."""
+
+    status = serializers.ChoiceField(choices=["trial", "active", "grace", "read_only", "none"])
+    status_label = serializers.CharField()
+    offer = OfferSerializer(allow_null=True)
+    billing = serializers.CharField(allow_null=True)
+    end_date = serializers.DateField(allow_null=True)
+    grace_ends_on = serializers.DateField(allow_null=True)
+    trial_ends_on = serializers.DateField(allow_null=True)
+    features = serializers.ListField(child=serializers.CharField())
+    usage = _Limit(many=True)
+    warnings = _Limit(many=True)
 
 
 class CompanySerializer(serializers.ModelSerializer[Company]):
@@ -51,8 +144,11 @@ class CompanySerializer(serializers.ModelSerializer[Company]):
         ]
         read_only_fields = ["id", "status", "created_at", "current_subscription", "agent_count"]
 
+    @extend_schema_field(SubscriptionSerializer(allow_null=True))
     def get_current_subscription(self, obj: Company) -> dict[str, Any] | None:
-        sub = obj.subscriptions.filter(status=Subscription.Status.ACTIVE).first()
+        from .lifecycle import current_subscription
+
+        sub = current_subscription(obj)
         return SubscriptionSerializer(sub).data if sub else None
 
 
@@ -99,12 +195,16 @@ class OnboardingSerializer(serializers.Serializer[Any]):
     timezone = serializers.CharField(max_length=64, default="Africa/Abidjan")
     contact_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
     contact_email = serializers.EmailField(required=False, allow_blank=True)
-    plan = serializers.ChoiceField(choices=Subscription.Plan.choices, default="starter")
-    max_agents = serializers.IntegerField(min_value=1, default=50)
-    max_sites = serializers.IntegerField(min_value=1, default=1)
-    max_kiosks = serializers.IntegerField(min_value=1, default=1)
+    offer = serializers.SlugRelatedField(
+        slug_field="code", queryset=Offer.objects.filter(is_active=True), default=None
+    )
+    billing = serializers.ChoiceField(
+        choices=Subscription.Billing.choices, default=Subscription.Billing.MONTHLY
+    )
     start_date = serializers.DateField(default=date.today)
-    end_date = serializers.DateField(default=lambda: date.today() + timedelta(days=365))
+    end_date = serializers.DateField(required=False, allow_null=True)
+    trial_days = serializers.IntegerField(min_value=0, max_value=60, default=0)
+    pioneer_discount = serializers.BooleanField(default=False)
     admin_username = serializers.CharField(max_length=150)
     admin_password = serializers.CharField(min_length=10, write_only=True)
     admin_email = serializers.EmailField(required=False, allow_blank=True)
@@ -120,8 +220,16 @@ class OnboardingSerializer(serializers.Serializer[Any]):
         return value
 
 
+class _CountSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField()
+    name = serializers.CharField()
+    companies = serializers.IntegerField()
+
+
 class PlatformStatsSerializer(serializers.Serializer[Any]):
     companies = serializers.IntegerField()
     active_companies = serializers.IntegerField()
     agents = serializers.IntegerField()
     checkins_today = serializers.IntegerField()
+    by_offer = _CountSerializer(many=True)
+    by_status = _CountSerializer(many=True)
