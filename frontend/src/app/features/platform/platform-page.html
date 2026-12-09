@@ -108,7 +108,9 @@
                 class="pq-badge"
                 [class.pq-badge-success]="company.status === 'active'"
                 [class.pq-badge-highlight]="company.status === 'pending'"
-                [class.pq-badge-danger]="company.status === 'suspended'"
+                [class.pq-badge-danger]="
+                  company.status === 'suspended' || company.status === 'archived'
+                "
               >
                 {{ statusLabels[company.status ?? 'active'] }}
               </span>
@@ -126,10 +128,16 @@
                 <button
                   type="button"
                   class="pq-btn pq-btn-sm"
-                  [class.pq-btn-danger]="company.status !== 'suspended'"
+                  [class.pq-btn-danger]="
+                    company.status === 'active' || company.status === 'pending'
+                  "
                   (click)="toggle(company)"
                 >
-                  {{ company.status === 'suspended' ? 'Réactiver' : 'Suspendre' }}
+                  {{
+                    company.status === 'suspended' || company.status === 'archived'
+                      ? 'Réactiver'
+                      : 'Suspendre'
+                  }}
                 </button>
               }
             </td>
@@ -142,6 +150,8 @@
   <pq-team-panel />
 } @else if (tab() === 'renewals') {
   <pq-renewals-panel />
+} @else if (tab() === 'payments') {
+  <pq-payments-panel />
 } @else {
   <section class="pq-card">
     <table class="pq-table">

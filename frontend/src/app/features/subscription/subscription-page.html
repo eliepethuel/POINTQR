@@ -18,7 +18,9 @@
         class="pq-badge"
         [class.pq-badge-success]="s.status === 'active'"
         [class.pq-badge-highlight]="s.status === 'trial' || s.status === 'grace'"
-        [class.pq-badge-danger]="s.status === 'read_only' || s.status === 'none'"
+        [class.pq-badge-danger]="
+          s.status === 'read_only' || s.status === 'none' || s.status === 'archived'
+        "
         >{{ s.status_label }}</span
       >
       @switch (s.status) {
@@ -94,10 +96,13 @@
 }
 
 <section class="pq-card">
-  <h3>Changer d'offre</h3>
+  <h3>Les offres</h3>
   <p class="muted">
-    Contactez l'équipe PointQR pour changer d'offre. Un passage à une offre inférieure demande
-    d'abord de désactiver les agents ou sites en trop ; rien n'est jamais supprimé.
+    Une offre supérieure s'applique dès le paiement. Une offre inférieure demande d'abord de
+    désactiver les agents ou sites en trop ; rien n'est jamais supprimé.
+    @if (!isOwner()) {
+      Seul l'administrateur principal paie et change d'offre.
+    }
   </p>
   <div class="offers">
     @for (offer of offers(); track offer.id) {
@@ -112,6 +117,16 @@
     }
   </div>
 </section>
+
+@if (isOwner()) {
+  <pq-billing-panel
+    [offers]="offers()"
+    [currentOffer]="state.value()?.offer?.code ?? null"
+    [mobileMoney]="state.value()?.mobile_money ?? false"
+    [extraSitePrice]="state.value()?.extra_site_price ?? 5000"
+    (paid)="state.reload()"
+  />
+}
 
 @if (isOwner() && history.value(); as events) {
   <section class="pq-card">
