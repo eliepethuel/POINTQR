@@ -161,6 +161,11 @@ class Subscription(models.Model):
     end_date = models.DateField(null=True, blank=True, help_text="Vide : sans échéance (Gratuit).")
     trial_ends_on = models.DateField(null=True, blank=True)
     pioneer_discount = models.BooleanField("remise pionnier (−30 %)", default=False)
+    # EF-47: a grace granted by the PointQR team, and a temporary extra capacity.
+    grace_until = models.DateField("grâce accordée jusqu'au", null=True, blank=True)
+    bonus_agents = models.PositiveIntegerField("agents en plus", default=0)
+    bonus_sites = models.PositiveIntegerField("sites en plus", default=0)
+    bonus_until = models.DateField("capacité temporaire jusqu'au", null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -231,3 +236,28 @@ class Signup(models.Model):
 
     def __str__(self) -> str:
         return f"{self.company} — {self.email}"
+
+
+class SupportAccess(models.Model):
+    """Read-only access of a PointQR team member to a client's space (EF-48, ADR-0020).
+
+    A reason is required, it lasts one hour at most, and it is written to the client's own
+    audit log, where the client sees it.
+    """
+
+    MAX_MINUTES = 60
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="support_accesses")
+    staff = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+    reason = models.CharField("motif", max_length=300)
+    started_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "accès d'assistance"
+        ordering = ["-started_at"]
+
+    def __str__(self) -> str:
+        return f"{self.staff} → {self.company}"
