@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { sitesCreate } from '../../api/fn/sites/sites-create';
@@ -33,7 +34,7 @@ interface SiteDraft {
 
 @Component({
   selector: 'pq-sites-page',
-  imports: [FormsModule, PageHeader, EmptyState, SiteMap, RevealOnScroll],
+  imports: [FormsModule, RouterLink, PageHeader, EmptyState, SiteMap, RevealOnScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sites-page.html',
   styleUrl: './sites-page.css',

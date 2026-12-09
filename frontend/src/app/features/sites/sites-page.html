@@ -105,7 +105,17 @@
           </p>
         </div>
         @if (canEdit()) {
-          <button type="button" class="pq-btn pq-btn-sm" (click)="startEdit(site)">Modifier</button>
+          <div class="site-actions">
+            <button type="button" class="pq-btn pq-btn-sm" (click)="startEdit(site)">
+              Modifier
+            </button>
+            <a
+              class="pq-btn pq-btn-ghost pq-btn-sm"
+              [routerLink]="['/impression/site', site.id]"
+              title="Feuille A4 à afficher à l'entrée, sans borne"
+              >QR à imprimer</a
+            >
+          </div>
         }
       </article>
     } @empty {
