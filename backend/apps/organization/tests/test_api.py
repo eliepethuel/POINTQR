@@ -225,3 +225,9 @@ def test_the_owner_transfers_their_role_and_stays_administrator(admin_x, company
     # The former owner is now a secondary administrator: they cannot transfer any more.
     again = admin_x.post(reverse("v1:user-make-owner", args=[target.id]))
     assert again.status_code == 403
+
+
+def test_the_import_template_downloads_as_the_browser_asks(admin_x):
+    """The browser asks for a binary file: no 406 from content negotiation."""
+    res = admin_x.get("/api/v1/agents/import-template/", HTTP_ACCEPT="application/octet-stream")
+    assert res.status_code == 200 and res.content[:2] == b"PK"  # an .xlsx is a ZIP
