@@ -18,6 +18,7 @@ from common.downloads import SignedDownloadView
 router = DefaultRouter(trailing_slash=True)
 router.register("users", accounts.UserViewSet, basename="user")
 router.register("join-codes", accounts.JoinCodeViewSet, basename="join-code")
+router.register("platform/team", accounts.TeamViewSet, basename="platform-team")
 router.register("sites", organization.SiteViewSet, basename="site")
 router.register("org-units", organization.OrgUnitViewSet, basename="org-unit")
 router.register("agents", organization.AgentViewSet, basename="agent")
@@ -50,6 +51,7 @@ auth_urls = [
     path("refresh/", accounts.RefreshView.as_view(), name="refresh"),
     path("logout/", accounts.LogoutView.as_view(), name="logout"),
     path("me/", accounts.MeView.as_view(), name="me"),
+    path("support/end/", accounts.SupportEndView.as_view(), name="support-end"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
     path("join/", accounts.JoinView.as_view(), name="join"),
     path("join/confirm/", accounts.JoinConfirmView.as_view(), name="join-confirm"),
@@ -70,6 +72,7 @@ api_v1: list[URLPattern | URLResolver] = [
         name="subscription-history",
     ),
     path("platform/stats/", tenancy.PlatformStatsView.as_view(), name="platform-stats"),
+    path("platform/renewals/", tenancy.RenewalsView.as_view(), name="platform-renewals"),
     path("me/history/", me_views.MyHistoryView.as_view(), name="me-history"),
     path("me/export/", me_views.MyExportView.as_view(), name="me-export"),
     path("corrections/", me_views.CorrectionView.as_view(), name="corrections"),
