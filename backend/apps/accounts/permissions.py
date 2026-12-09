@@ -6,7 +6,7 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
-from .models import MFA_REQUIRED_ROLES, Role
+from .models import MFA_REQUIRED_ROLES, PlatformRole, Role
 
 
 def _claims(request: Request) -> dict[str, Any]:
@@ -27,8 +27,15 @@ class HasRole(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         user = request.user
-        if not user or not user.is_authenticated or getattr(user, "is_superadmin", False):
+        if not user or not user.is_authenticated:
             return False
+        if getattr(user, "is_superadmin", False):
+            # EF-48: a support access reads the client's space like an administrator, nothing more.
+            return (
+                support_access_id(request) is not None
+                and request.method in SAFE_METHODS
+                and bool(self.roles & {Role.OWNER, Role.ADMIN})
+            )
         held = set(user.roles)
         allowed = held & self.roles
         if not allowed and request.method in SAFE_METHODS:
@@ -53,7 +60,16 @@ IsOwner = role_permission(Role.OWNER)
 IsAdmin = role_permission(Role.OWNER, Role.ADMIN)
 
 
-class IsPlatformAdmin(BasePermission):
+def support_access_id(request: Request) -> str | None:
+    """The support access a token was issued for (EF-48), if any."""
+    value = _claims(request).get("support_access")
+    return str(value) if value else None
+
+
+class PlatformPermission(BasePermission):
+    """PointQR team accounts, by editor role (EF-49, ADR-0020); never inside a support token."""
+
+    platform_roles: frozenset[str] = frozenset()
     message = "Réservé à l'équipe PointQR."
 
     def has_permission(self, request: Request, view: APIView) -> bool:
@@ -62,5 +78,23 @@ class IsPlatformAdmin(BasePermission):
             user
             and user.is_authenticated
             and getattr(user, "is_superadmin", False)
+            and getattr(user, "platform_role", "") in self.platform_roles
+            and support_access_id(request) is None
             and mfa_verified(request)
         )
+
+
+def platform_permission(*roles: str) -> type[PlatformPermission]:
+    return type(
+        "Platform_" + "_".join(roles), (PlatformPermission,), {"platform_roles": frozenset(roles)}
+    )
+
+
+#: Offers, prices, company status, subscriptions, ownership changes, team accounts.
+IsPlatformAdmin = platform_permission(PlatformRole.SUPERADMIN)
+#: Unlock an account, resend a link, open a support access.
+IsPlatformSupport = platform_permission(PlatformRole.SUPERADMIN, PlatformRole.SUPPORT)
+#: Payments, invoices, renewals; no client data.
+IsPlatformFinance = platform_permission(PlatformRole.SUPERADMIN, PlatformRole.FINANCE)
+#: Any team member: the list of companies and the global figures.
+IsPlatformStaff = platform_permission(*PlatformRole.values)
