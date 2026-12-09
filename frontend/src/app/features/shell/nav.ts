@@ -14,6 +14,7 @@ import {
   LucideSmartphone,
   LucideTimer,
   LucideUserCog,
+  LucideUserPlus,
   LucideUsers,
 } from '@lucide/angular';
 
@@ -64,6 +65,13 @@ export const NAV: readonly NavItem[] = [
     label: 'Organigramme',
     path: '/app/organisation',
     icon: LucideNetwork,
+    roles: STAFF,
+    section: 'organisation',
+  },
+  {
+    label: 'Adhésions',
+    path: '/app/adhesions',
+    icon: LucideUserPlus,
     roles: STAFF,
     section: 'organisation',
   },

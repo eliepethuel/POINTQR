@@ -29,6 +29,16 @@ export const routes: Routes = [
       import('./features/signup/signup-confirm-page').then((m) => m.SignupConfirmPage),
   },
   {
+    path: 'rejoindre',
+    title: 'Rejoindre mon entreprise · PointQR',
+    loadComponent: () => import('./features/join/join-page').then((m) => m.JoinPage),
+  },
+  {
+    path: 'rejoindre/confirmer',
+    title: 'Confirmer mon adhésion · PointQR',
+    loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
+  },
+  {
     path: 'cgu',
     title: "Conditions générales d'utilisation · PointQR",
     data: { doc: 'cgu' },
@@ -191,6 +201,13 @@ export const routes: Routes = [
         title: 'Mise en place · PointQR',
         data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/setup/setup-page').then((m) => m.SetupPage),
+      },
+      {
+        path: 'adhesions',
+        title: 'Adhésions · PointQR',
+        data: { roles: ['owner', 'admin'] },
+        loadComponent: () =>
+          import('./features/join/memberships-page').then((m) => m.MembershipsPage),
       },
       {
         path: 'abonnement',
