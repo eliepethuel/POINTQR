@@ -8,6 +8,7 @@
     db-reset  development only: drop and recreate the schema
     install   install backend, frontend and end-to-end test dependencies
     migrate   apply database migrations (owner role)
+    superadmin  create a PointQR team account (asks for the username and password)
     dev       start Garnet, API, Celery worker + beat and Angular, each in its own window
     api | worker | beat | front | redis   start one process in the current window
     test | test-back | test-front | lint | lint-back | lint-front | format
@@ -21,7 +22,7 @@
 param(
   [Parameter(Position = 0)]
   [ValidateSet('env', 'db-init', 'db-reset', 'install', 'migrate', 'dev', 'api', 'worker', 'beat', 'front',
-    'redis', 'shell', 'test', 'test-back', 'test-front', 'lint', 'lint-back', 'lint-front',
+    'redis', 'shell', 'superadmin', 'test', 'test-back', 'test-front', 'lint', 'lint-back', 'lint-front',
     'format', 'openapi', 'client', 'e2e', 'docker-up', 'docker-down', 'help')]
   [string]$Target = 'help'
 )
@@ -168,6 +169,7 @@ switch ($Target) {
   'worker'     { Invoke-Checked $Backend { uv run celery -A config worker -l info --pool=solo --without-mingle --without-gossip } }
   'beat'       { Invoke-Checked $Backend { uv run celery -A config beat -l info } }
   'front'      { Invoke-Checked $Frontend { npm start } }
+  'superadmin' { Invoke-BackendAsOwner @('python', 'manage.py', 'create_superadmin') }
   'shell'      { Invoke-Checked $Backend { uv run python manage.py shell } }
   'test-back'  {
     Invoke-BackendAsOwner @('pytest', '--cov', '--cov-report=term-missing:skip-covered') 'config.settings.test'

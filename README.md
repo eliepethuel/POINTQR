@@ -59,10 +59,11 @@ Windows (PowerShell) :
 .\tasks.ps1 db-init   # base + rôles (demande le mot de passe du superutilisateur PostgreSQL)
 .\tasks.ps1 install   # dépendances backend, frontend et tests de bout en bout
 .\tasks.ps1 migrate
+.\tasks.ps1 superadmin   # premier compte de l'équipe PointQR (identifiant et mot de passe demandés)
 .\tasks.ps1 dev       # ouvre API, worker, beat, front et Garnet dans des fenêtres séparées
 ```
 
-Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate`, puis
+Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate superadmin`, puis
 `make api`, `make worker`, `make beat`, `make front` dans des terminaux séparés).
 
 | URL | Service |
