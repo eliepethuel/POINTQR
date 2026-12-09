@@ -11,7 +11,6 @@ entreprises de Côte d'Ivoire, sans aucune donnée biométrique.
 | `backend/` | API Django 5.2 LTS + DRF, Channels (WebSocket), Celery |
 | `frontend/` | Angular 22 : site vitrine, back-office, mode borne, application agent (PWA) |
 | `infra/` | rôles PostgreSQL, scripts d'environnement, test de charge Locust |
-| `docs/` | plan, décisions d'architecture (`adr/`), backlog, mesures de performance |
 
 ## Fonctionnalités
 
@@ -32,8 +31,6 @@ entreprises de Côte d'Ivoire, sans aucune donnée biométrique.
   pour l'éditeur (lecture seule sur les données clients).
 - **Sécurité** : JWT court + refresh en cookie HttpOnly, TOTP obligatoire pour admin/RH/éditeur,
   verrouillage après 5 échecs, journal d'audit en ajout seul, erreurs RFC 7807.
-
-> Pas à pas détaillé (Docker ou natif, téléphone, dépannage) : **[docs/DEMARRAGE.md](docs/DEMARRAGE.md)**.
 
 ## Prérequis
 
@@ -86,7 +83,7 @@ Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate see
 | http://localhost:8025 | e-mails envoyés (Mailpit) |
 
 Services : PostgreSQL 16, Redis 7, stockage S3 (SeaweedFS), migrations, API (uvicorn), worker
-et beat Celery, nginx, Mailpit. Détails et choix de sécurité : [ADR-0014](docs/adr/0014-containerised-stack.md).
+et beat Celery, nginx, Mailpit..
 Arrêt : `.	asks.ps1 docker-down` (les volumes de données sont conservés).
 
 ## Comptes de démonstration
@@ -105,8 +102,7 @@ secret `PQRDEMOPQRDEMOPQRDEMOPQRDEMOPQRD` à une application d'authentification.
 | PME Y (`PMEY`) | `admin`, `agent` | administrateur, agent |
 | — | `editeur` | équipe PointQR (super-admin) |
 
-Parcours conseillé (détaillé dans le
-[guide d'utilisation](docs/GUIDE_UTILISATEUR.md#16-essayer-avec-les-données-de-démonstration)) :
+Parcours conseillé :
 connectez-vous en `rh` (MINX), ouvrez **Bornes**, générez un code d'appairage et saisissez-le sur
 `/kiosk` ; dans **Agents**, invitez un agent et scannez son QR d'activation avec un téléphone,
 choisissez un mot de passe, liez le téléphone et scannez le QR de la borne. Le pointage apparaît
@@ -133,25 +129,15 @@ aussitôt sur le tableau de bord.
 | R7 — correction RH : l'original est conservé et audité | `backend/apps/requests_app/tests/test_requests.py` |
 | R8 — aucune route ne renvoie un objet d'une autre entreprise | `backend/tests/test_r8_isolation.py` (toutes les routes) |
 | R9 — rapport mensuel de 500 agents en moins de 30 s | `backend/apps/reports/tests/test_reports.py` |
-| R10 — 2 000 pointages/min, p95 < 500 ms | `infra/locust/locustfile.py`, résultats dans [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
+| R10 — 2 000 pointages/min, p95 < 500 ms | `infra/locust/locustfile.py`, résultats dans `infra/locust/r10_stats.csv` |
 | R1, R2, R3, R7 dans le navigateur, invitation (EF-09), chaque page de chaque rôle | `frontend/e2e/` (Playwright), exécutés en CI contre la pile Docker |
-| R11 — QR scanné 25 s après son apparition accepté, 35 s après refusé (ADR-0015) | `backend/apps/attendance/tests/test_tokens.py` |
+| R11 — QR scanné 25 s après son apparition accepté, 35 s après refusé | `backend/apps/attendance/tests/test_tokens.py` |
 | R12 — précision GPS plus large que le rayon du site : refus | `backend/apps/attendance/tests/test_location_accuracy.py` |
 | R14 — l'appareil de l'administrateur devient une borne ; QR de site imprimé et remplacé | `frontend/e2e/mobile-kiosk.e2e.ts`, `site-qr-print.e2e.ts`, `test_recette_pointage.py` |
 
 ## Sécurité multi-entreprises
 
 L'application se connecte avec un rôle PostgreSQL **sans** `SUPERUSER` ni `BYPASSRLS` : la
-Row Level Security isole chaque entreprise au niveau de la base (ADR-0004, ADR-0011). Les
+Row Level Security isole chaque entreprise au niveau de la base. Les
 connexions sont mutualisées par un pool ; le périmètre de l'entreprise est local à chaque
-transaction (ADR-0012).
-
-## Documentation
-
-- **[Projet de A à Z](docs/PROJET_A_Z.md)** : présentation complète du produit, de l'architecture, des fonctions, des limites, du lancement et des tests
-- **[Lancer le projet](docs/DEMARRAGE.md)** : Docker ou natif, pas à pas, et problèmes fréquents
-- **[Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)** : chaque écran, par rôle, et les motifs de refus
-- [Plan de réalisation](docs/PLAN.md)
-- [Décisions d'architecture](docs/adr/)
-- [Backlog](docs/BACKLOG.md)
-- [Performance](docs/PERFORMANCE.md)
+transaction.
