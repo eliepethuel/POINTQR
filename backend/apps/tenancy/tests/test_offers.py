@@ -263,3 +263,42 @@ def test_the_daily_watch_warns_at_80_percent_once():
         watch(company)
         titles = list(Notification.objects.filter(user=owner).values_list("title", flat=True))
     assert titles == ["Limite de l'offre à 80 % : 4/5 agents actifs"]
+
+
+# --- archiving of inactive free spaces (RG-30) --------------------------------------------
+
+
+def test_an_inactive_free_space_is_warned_then_archived_and_stays_readable(make_client):
+    from apps.tenancy.archiving import check
+    from apps.tenancy.models import Company
+
+    company = _company("gratuit")
+    Company.objects.filter(id=company.id).update(created_at=timezone.now() - timedelta(days=200))
+    company.refresh_from_db()
+    owner = make_client(company, Role.OWNER)
+    with tenant_context(company.id):
+        assert check(company) == "warned"
+        assert check(company) is None  # the notice period runs
+    SubscriptionEvent.objects.filter(company=company, kind="archive_warning").update(
+        created_at=timezone.now() - timedelta(days=31)
+    )
+    with tenant_context(company.id):
+        assert check(company) == "archived"
+    company.refresh_from_db()
+    assert company.status == Company.Status.ARCHIVED
+    assert owner.get("/api/v1/agents/").status_code == 200  # data still readable
+    res = owner.post(
+        "/api/v1/sites/", {"name": "X", "latitude": "5", "longitude": "-4"}, format="json"
+    )
+    assert res.status_code == 402 and res.json()["code"] == "read_only"
+
+
+def test_a_paid_space_is_never_archived():
+    from apps.tenancy.archiving import check
+    from apps.tenancy.models import Company
+
+    company = _company("starter")
+    Company.objects.filter(id=company.id).update(created_at=timezone.now() - timedelta(days=400))
+    company.refresh_from_db()
+    with tenant_context(company.id):
+        assert check(company) is None

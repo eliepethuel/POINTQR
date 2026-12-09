@@ -31,6 +31,7 @@ class Status:
     GRACE = "grace"
     READ_ONLY = "read_only"
     NONE = "none"
+    ARCHIVED = "archived"
 
 
 LABELS = {
@@ -39,6 +40,7 @@ LABELS = {
     Status.GRACE: "Période de grâce",
     Status.READ_ONLY: "Lecture seule",
     Status.NONE: "Sans abonnement",
+    Status.ARCHIVED: "Archivée",
 }
 
 RESOURCES = {"agents": "agents actifs", "sites": "sites", "admins": "administrateurs secondaires"}
@@ -57,7 +59,7 @@ class State:
 
     @property
     def read_only(self) -> bool:
-        return self.status in (Status.READ_ONLY, Status.NONE)
+        return self.status in (Status.READ_ONLY, Status.NONE, Status.ARCHIVED)
 
     def has(self, feature: str) -> bool:
         return feature in self.features
@@ -83,6 +85,11 @@ def _limits(source: Offer | Subscription) -> dict[str, int | None]:
 def _effective_limits(sub: Subscription, today: date) -> dict[str, int | None]:
     """Contract limits, plus the temporary capacity granted until ``bonus_until`` (EF-47)."""
     limits = _limits(sub)
+    from apps.billing.services import extra_sites
+
+    bought = extra_sites(sub.company_id, today)  # EF-63: sites bought as add-ons
+    if bought and limits["sites"] is not None:
+        limits["sites"] = int(limits["sites"] or 0) + bought
     if sub.bonus_until and today <= sub.bonus_until:
         for resource, extra in (("agents", sub.bonus_agents), ("sites", sub.bonus_sites)):
             if limits[resource] is not None and extra:
@@ -96,6 +103,8 @@ def state(company: Company, today: date | None = None) -> State:
     sub = current_subscription(company)
     if sub is None:
         return State(Status.NONE, None, None)
+    if company.status == Company.Status.ARCHIVED:  # RG-30: readable and exportable only
+        return State(Status.ARCHIVED, sub.offer, sub, _limits(sub), frozenset(sub.features))
     if sub.status == Subscription.Status.TRIAL and sub.trial_ends_on and today > sub.trial_ends_on:
         # RG-29: the trial is over and nothing was paid → back to the free offer.
         free = free_offer()

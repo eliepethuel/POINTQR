@@ -33,6 +33,6 @@ class PointQRJWTAuthentication(JWTAuthentication):
         company = getattr(request._request, "company", None)
         if not user.is_superadmin and (company is None or company.id != user.company_id):
             raise AuthenticationFailed("Jeton émis pour une autre entreprise.", code="wrong_tenant")
-        if company is not None and not company.is_active and not user.is_superadmin:
+        if company is not None and not company.can_sign_in and not user.is_superadmin:
             raise AuthenticationFailed("Entreprise suspendue.", code="company_suspended")
         return user, token

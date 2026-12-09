@@ -113,6 +113,14 @@ def subscription_watch() -> list[Any]:
     return for_each_active_company(watch)
 
 
+@shared_task(name="tenancy.archive_inactive")
+def archive_inactive() -> list[Any]:
+    """RG-30: warn, then archive, free spaces without any check-in for 6 months."""
+    from .archiving import check
+
+    return for_each_active_company(check)
+
+
 SIGNUP_MAILS = {
     "confirm": (
         "Confirmez la création de {company} sur PointQR",
