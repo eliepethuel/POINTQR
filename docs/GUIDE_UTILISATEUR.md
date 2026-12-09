@@ -253,6 +253,13 @@ Les autres onglets :
 Un **QR de site imprimé** peut être affiché au mur. Le contrôle repose alors sur la position et le
 téléphone lié ; la confiance est notée « moyenne ».
 
+1. Dans `Sites`, cliquez sur **QR à imprimer** à côté du site (administrateur uniquement).
+2. La feuille A4 s'affiche : nom du site, QR et consignes pour les agents. Cliquez sur
+   **Imprimer**, puis affichez la feuille à l'entrée.
+3. Ce QR ne change pas. Si la feuille a été photographiée ou emportée, cliquez sur **Générer une
+   nouvelle feuille** : les feuilles imprimées avant sont refusées dès cet instant (motif « QR
+   expiré »). Imprimez la nouvelle et retirez les anciennes.
+
 ## 6. Agents sans smartphone : badge et QR personnel
 
 | Mode | Comment ça marche | Confiance |
