@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     # Opens the request transaction and sets app.current_tenant (ADR-0004, ADR-0011).
     "apps.tenancy.middleware.TenantMiddleware",
+    "apps.tenancy.guard.SubscriptionGuardMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -258,6 +259,11 @@ def _beat_schedule() -> dict[str, Any]:
             "task": "reports.send_scheduled",
             "schedule": crontab(hour=7, minute=30, day_of_month=1),
             "args": ("monthly",),
+        },
+        # RG-24, RG-25, RG-29: trial end, grace, read only and 80 % warnings, every morning.
+        "subscription-watch": {
+            "task": "tenancy.subscription_watch",
+            "schedule": crontab(hour=6, minute=0),
         },
         # ENF-04: GPS minimisation and retention, every night.
         "retention-purge": {

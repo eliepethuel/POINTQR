@@ -2,6 +2,7 @@ from typing import Any
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, permissions, viewsets
+from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -13,7 +14,7 @@ from common.exceptions import DomainError
 
 from . import invitations, services
 from .models import User
-from .permissions import IsCompanyAdmin
+from .permissions import IsAdmin, IsOwner
 from .serializers import (
     ActivationInfoSerializer,
     ActivationSerializer,
@@ -163,7 +164,7 @@ class UserViewSet(
     """Company accounts and roles. Deactivate instead of deleting (audit trail)."""
 
     serializer_class = UserSerializer
-    permission_classes = [IsCompanyAdmin]
+    permission_classes = [IsAdmin]
     queryset = User.objects.none()
     search_fields = ["username", "display_name", "email"]
 
@@ -191,3 +192,14 @@ class UserViewSet(
             before=before,
             after={"roles": user.roles, "is_active": user.is_active},
         )
+
+    @extend_schema(operation_id="users_make_owner", request=None, responses=UserSerializer)
+    @action(detail=True, methods=["post"], url_path="make-owner", permission_classes=[IsOwner])
+    def make_owner(self, request: Request, pk: Any = None) -> Response:
+        """Transfers the main administrator role to this account (RG-17, EF-54)."""
+        target = services.transfer_ownership(
+            request.user,  # type: ignore[arg-type]
+            self.get_object(),
+            request=request._request,
+        )
+        return Response(UserSerializer(target, context={"request": request}).data)

@@ -1,0 +1,7800 @@
+openapi: 3.0.3
+info:
+  title: PointQR API
+  version: 1.0.0
+  description: API de pointage par QR code dynamique — « Le pointage qui ne ment pas.
+    »
+paths:
+  /api/v1/agents/:
+    get:
+      operationId: agents_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAgentList'
+          description: ''
+    post:
+      operationId: agents_create
+      tags:
+      - agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
+  /api/v1/agents/{id}/:
+    get:
+      operationId: agents_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
+    put:
+      operationId: agents_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
+    patch:
+      operationId: agents_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAgentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
+    delete:
+      operationId: agents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agents/{id}/badge/:
+    get:
+      operationId: agents_badge
+      description: 'Mode C: the agent''s printed badge QR (EF-11). Reprinting rotates
+        it (rotate-badge).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrintedToken'
+          description: ''
+  /api/v1/agents/{id}/devices/:
+    get:
+      operationId: agents_devices
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+          description: ''
+  /api/v1/agents/{id}/invite/:
+    post:
+      operationId: agents_invite
+      description: 'EF-09: creates the agent''s account if needed and a single-use
+        activation link.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+          description: ''
+  /api/v1/agents/{id}/rotate-badge/:
+    post:
+      operationId: agents_rotate_badge
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
+  /api/v1/agents/import/:
+    post:
+      operationId: agents_import
+      tags:
+      - agents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReport'
+          description: ''
+  /api/v1/agents/import-template/:
+    get:
+      operationId: agents_import_template
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/agents/invite-all/:
+    post:
+      operationId: agents_invite_all
+      description: Invites every active agent who has neither an active account nor
+        a pending link.
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteAll'
+          description: ''
+  /api/v1/audit-logs/:
+    get:
+      operationId: audit_logs_list
+      description: 'Read-only audit trail (EF-41): nobody can edit or delete an entry,
+        not even the admin.'
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: La valeur du curseur de pagination.
+        schema:
+          type: string
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: object_id
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      tags:
+      - audit-logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogList'
+          description: ''
+  /api/v1/audit-logs/{id}/:
+    get:
+      operationId: audit_logs_retrieve
+      description: 'Read-only audit trail (EF-41): nobody can edit or delete an entry,
+        not even the admin.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entrée du journal d'audit.
+        required: true
+      tags:
+      - audit-logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLog'
+          description: ''
+  /api/v1/auth/activation/:
+    get:
+      operationId: auth_activation_check
+      description: 'EF-09: an invited agent checks their link, then chooses a password
+        and is signed in.'
+      parameters:
+      - in: query
+        name: entreprise
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: jeton
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationInfo'
+          description: ''
+    post:
+      operationId: auth_activate
+      description: 'EF-09: an invited agent checks their link, then chooses a password
+        and is signed in.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivationRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/mfa/verify/:
+    post:
+      operationId: auth_mfa_verify
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/refresh/:
+    post:
+      operationId: auth_refresh
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/checkins/:
+    get:
+      operationId: checkins_list
+      description: Check-ins and anomalies (``result=refused``) for HR, managers (their
+        scope) and auditors.
+      parameters:
+      - in: query
+        name: agent
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: La valeur du curseur de pagination.
+        schema:
+          type: string
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: offline
+        schema:
+          type: boolean
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: result
+        schema:
+          type: string
+          enum:
+          - accepted
+          - ignored
+          - refused
+      - in: query
+        name: site
+        schema:
+          type: string
+      tags:
+      - checkins
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCheckInList'
+          description: ''
+  /api/v1/checkins/{id}/:
+    get:
+      operationId: checkins_retrieve
+      description: Check-ins and anomalies (``result=refused``) for HR, managers (their
+        scope) and auditors.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) pointage.
+        required: true
+      tags:
+      - checkins
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckIn'
+          description: ''
+  /api/v1/corrections/:
+    post:
+      operationId: checkins_correct
+      description: 'HR corrects or adds a check-in: the original is kept, the change
+        is audited (R7).'
+      tags:
+      - corrections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckIn'
+          description: ''
+  /api/v1/dashboard/today/:
+    get:
+      operationId: dashboard_today
+      description: Today at a glance, for the whole company (EF-25).
+      tags:
+      - dashboard
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+  /api/v1/device-requests/:
+    get:
+      operationId: device_requests_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - device-requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeviceChangeRequestList'
+          description: ''
+  /api/v1/device-requests/{id}/:
+    get:
+      operationId: device_requests_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) demande de changement
+          de téléphone.
+        required: true
+      tags:
+      - device-requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceChangeRequest'
+          description: ''
+  /api/v1/device-requests/{id}/approve/:
+    post:
+      operationId: device_requests_approve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) demande de changement
+          de téléphone.
+        required: true
+      tags:
+      - device-requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceChangeRequest'
+          description: ''
+  /api/v1/device-requests/{id}/reject/:
+    post:
+      operationId: device_requests_reject
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) demande de changement
+          de téléphone.
+        required: true
+      tags:
+      - device-requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceChangeRequest'
+          description: ''
+  /api/v1/devices/{id}/:
+    get:
+      operationId: devices_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appareil.
+        required: true
+      tags:
+      - devices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+          description: ''
+  /api/v1/devices/{id}/revoke/:
+    post:
+      operationId: devices_revoke
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appareil.
+        required: true
+      tags:
+      - devices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+          description: ''
+  /api/v1/files/:
+    get:
+      operationId: files_download
+      parameters:
+      - in: query
+        name: t
+        schema:
+          type: string
+        required: true
+      tags:
+      - files
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/health/:
+    get:
+      operationId: system_health
+      description: Public liveness probe; also returns the authoritative server clock.
+      tags:
+      - system
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /api/v1/holidays/:
+    get:
+      operationId: holidays_list
+      description: National holidays (read-only, shared) plus the company's own days
+        (EF-15).
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - holidays
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedHolidayList'
+          description: ''
+    post:
+      operationId: holidays_create
+      description: National holidays (read-only, shared) plus the company's own days
+        (EF-15).
+      tags:
+      - holidays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+  /api/v1/holidays/{id}/:
+    get:
+      operationId: holidays_retrieve
+      description: National holidays (read-only, shared) plus the company's own days
+        (EF-15).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) jour férié.
+        required: true
+      tags:
+      - holidays
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+    put:
+      operationId: holidays_update
+      description: National holidays (read-only, shared) plus the company's own days
+        (EF-15).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) jour férié.
+        required: true
+      tags:
+      - holidays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+    patch:
+      operationId: holidays_partial_update
+      description: National holidays (read-only, shared) plus the company's own days
+        (EF-15).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) jour férié.
+        required: true
+      tags:
+      - holidays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHolidayRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+    delete:
+      operationId: holidays_destroy
+      description: National holidays (read-only, shared) plus the company's own days
+        (EF-15).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) jour férié.
+        required: true
+      tags:
+      - holidays
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/kiosk/checkins/:
+    post:
+      operationId: kiosk_checkin
+      description: Badge (mode C) or personal rotating QR (mode B) scanned by the
+        tablet camera.
+      tags:
+      - kiosk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeScanRequestRequest'
+        required: true
+      security:
+      - kioskAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInOutcome'
+          description: ''
+  /api/v1/kiosk/checkins/batch/:
+    post:
+      operationId: kiosk_checkins_batch
+      description: 'Offline queue upload (up to 7 days, R5): idempotent per client_uuid.'
+      tags:
+      - kiosk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeBatchRequestRequest'
+        required: true
+      security:
+      - kioskAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResult'
+          description: ''
+  /api/v1/kiosk/heartbeat/:
+    post:
+      operationId: kiosk_heartbeat
+      tags:
+      - kiosk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeartbeatRequestRequest'
+      security:
+      - kioskAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeartbeatResponse'
+          description: ''
+  /api/v1/kiosk/pair/:
+    post:
+      operationId: kiosk_pair
+      description: The tablet exchanges the 6-digit code for its identity, key and
+        machine token.
+      tags:
+      - kiosk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairResponse'
+          description: ''
+  /api/v1/kiosks/:
+    get:
+      operationId: kiosks_list
+      description: Back-office management of the entrance tablets (company administrator).
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - kiosks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKioskList'
+          description: ''
+  /api/v1/kiosks/{id}/:
+    get:
+      operationId: kiosks_retrieve
+      description: Back-office management of the entrance tablets (company administrator).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) borne.
+        required: true
+      tags:
+      - kiosks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kiosk'
+          description: ''
+  /api/v1/kiosks/{id}/revoke/:
+    post:
+      operationId: kiosks_revoke
+      description: Back-office management of the entrance tablets (company administrator).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) borne.
+        required: true
+      tags:
+      - kiosks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kiosk'
+          description: ''
+  /api/v1/kiosks/{id}/rotate-key/:
+    post:
+      operationId: kiosks_rotate_key
+      description: Back-office management of the entrance tablets (company administrator).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) borne.
+        required: true
+      tags:
+      - kiosks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kiosk'
+          description: ''
+  /api/v1/kiosks/pairing-codes/:
+    post:
+      operationId: kiosks_pairing_code
+      description: Back-office management of the entrance tablets (company administrator).
+      tags:
+      - kiosks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairingCodeRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairingCode'
+          description: ''
+  /api/v1/me/export/:
+    get:
+      operationId: me_export
+      description: Full personal history as CSV (data portability).
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/me/history/:
+    get:
+      operationId: me_history
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyHistory'
+          description: ''
+  /api/v1/mobile/activate/:
+    post:
+      operationId: mobile_activate
+      description: 'First connection on a phone: binds it to the agent (EF-09, RG-13).'
+      tags:
+      - mobile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivateRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileStatus'
+          description: ''
+  /api/v1/mobile/checkins/:
+    post:
+      operationId: mobile_checkin
+      description: Mode A (kiosk QR) and mode D (printed site QR) scanned by the agent's
+        phone.
+      tags:
+      - mobile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneCheckInRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInOutcome'
+          description: ''
+  /api/v1/mobile/personal-key/:
+    get:
+      operationId: mobile_personal_key
+      description: Key of the rotating personal QR (mode B), bound to the agent's
+        phone.
+      parameters:
+      - in: query
+        name: device_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - mobile
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalKey'
+          description: ''
+  /api/v1/mobile/status/:
+    get:
+      operationId: mobile_status
+      parameters:
+      - in: query
+        name: device_id
+        schema:
+          type: string
+      tags:
+      - mobile
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileStatus'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: notifications_list
+      description: The current user's notifications.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/v1/notifications/mark-read/:
+    post:
+      operationId: notifications_mark_read
+      description: The current user's notifications.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/offers/:
+    get:
+      operationId: offers_public
+      description: Published offers, for the pricing page and « Mon abonnement » (no
+        sign-in needed).
+      tags:
+      - offers
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/org-units/:
+    get:
+      operationId: org_units_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrgUnitList'
+          description: ''
+    post:
+      operationId: org_units_create
+      tags:
+      - org-units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgUnitRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+  /api/v1/org-units/{id}/:
+    get:
+      operationId: org_units_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) unité.
+        required: true
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+    put:
+      operationId: org_units_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) unité.
+        required: true
+      tags:
+      - org-units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgUnitRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+    patch:
+      operationId: org_units_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) unité.
+        required: true
+      tags:
+      - org-units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrgUnitRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+    delete:
+      operationId: org_units_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) unité.
+        required: true
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/org-units/tree/:
+    get:
+      operationId: org_units_tree
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrgTreeNode'
+          description: ''
+  /api/v1/periods/:
+    get:
+      operationId: periods_list
+      description: Monthly closing for payroll; reopening is traced in the audit log
+        (RG-14).
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - periods
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPeriodList'
+          description: ''
+    post:
+      operationId: periods_create
+      description: Monthly closing for payroll; reopening is traced in the audit log
+        (RG-14).
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeriodRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+  /api/v1/periods/{id}/close/:
+    post:
+      operationId: periods_close
+      description: Recomputes the month then freezes it, in the background (a few
+        minutes per 100 agents).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) période.
+        required: true
+      tags:
+      - periods
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+  /api/v1/periods/{id}/reopen/:
+    post:
+      operationId: periods_reopen
+      description: Monthly closing for payroll; reopening is traced in the audit log
+        (RG-14).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) période.
+        required: true
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReopenRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+  /api/v1/platform/companies/:
+    get:
+      operationId: platform_companies_list
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCompanyList'
+          description: ''
+  /api/v1/platform/companies/{id}/:
+    get:
+      operationId: platform_companies_retrieve
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
+    put:
+      operationId: platform_companies_update
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
+    patch:
+      operationId: platform_companies_partial_update
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompanyRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
+  /api/v1/platform/companies/{id}/change-offer/:
+    post:
+      operationId: platform_companies_change_offer
+      description: 'EF-02 / EF-60: new offer, dates, trial or pioneer discount, recorded
+        in the history.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignOfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/platform/companies/{id}/reactivate/:
+    post:
+      operationId: platform_companies_reactivate
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
+  /api/v1/platform/companies/{id}/subscription-history/:
+    get:
+      operationId: platform_companies_subscription_history
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscriptionEvent'
+          description: ''
+  /api/v1/platform/companies/{id}/suspend/:
+    post:
+      operationId: platform_companies_suspend
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
+  /api/v1/platform/companies/onboard/:
+    post:
+      operationId: platform_companies_onboard
+      description: 'Super-admin console: companies and their status.'
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
+  /api/v1/platform/offers/:
+    get:
+      operationId: platform_offers_list
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
+    post:
+      operationId: platform_offers_create
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/platform/offers/{id}/:
+    get:
+      operationId: platform_offers_retrieve
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) offre.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    put:
+      operationId: platform_offers_update
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) offre.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    patch:
+      operationId: platform_offers_partial_update
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) offre.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/platform/stats/:
+    get:
+      operationId: platform_stats
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformStats'
+          description: ''
+  /api/v1/platform/subscriptions/:
+    get:
+      operationId: platform_subscriptions_list
+      description: Every subscription of every company; changes go through ``change-offer``.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSubscriptionList'
+          description: ''
+  /api/v1/platform/subscriptions/{id}/:
+    get:
+      operationId: platform_subscriptions_retrieve
+      description: Every subscription of every company; changes go through ``change-offer``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) abonnement.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/report-schedules/:
+    get:
+      operationId: report_schedules_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - report-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReportScheduleList'
+          description: ''
+    post:
+      operationId: report_schedules_create
+      tags:
+      - report-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSchedule'
+          description: ''
+  /api/v1/report-schedules/{id}/:
+    get:
+      operationId: report_schedules_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rapport programmé.
+        required: true
+      tags:
+      - report-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSchedule'
+          description: ''
+    put:
+      operationId: report_schedules_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rapport programmé.
+        required: true
+      tags:
+      - report-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSchedule'
+          description: ''
+    patch:
+      operationId: report_schedules_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rapport programmé.
+        required: true
+      tags:
+      - report-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportScheduleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSchedule'
+          description: ''
+    delete:
+      operationId: report_schedules_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rapport programmé.
+        required: true
+      tags:
+      - report-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/reports/:
+    get:
+      operationId: reports_list
+      description: Requesting a report starts a Celery job; the page polls its progress
+        (EF-34 to EF-36).
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReportJobList'
+          description: ''
+    post:
+      operationId: reports_create
+      description: Requesting a report starts a Celery job; the page polls its progress
+        (EF-34 to EF-36).
+      tags:
+      - reports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportJobRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportJob'
+          description: ''
+  /api/v1/reports/{id}/:
+    get:
+      operationId: reports_retrieve
+      description: Requesting a report starts a Celery job; the page polls its progress
+        (EF-34 to EF-36).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rapport.
+        required: true
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportJob'
+          description: ''
+  /api/v1/requests/:
+    get:
+      operationId: requests_list
+      description: 'Justifications, corrections and overtime: agents see theirs, managers
+        their teams, HR all.'
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRequestList'
+          description: ''
+    post:
+      operationId: requests_create
+      description: 'Justifications, corrections and overtime: agents see theirs, managers
+        their teams, HR all.'
+      tags:
+      - requests
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequestCreateRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+          description: ''
+  /api/v1/requests/{id}/:
+    get:
+      operationId: requests_retrieve
+      description: 'Justifications, corrections and overtime: agents see theirs, managers
+        their teams, HR all.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) demande.
+        required: true
+      tags:
+      - requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+          description: ''
+  /api/v1/requests/{id}/cancel/:
+    post:
+      operationId: requests_cancel
+      description: 'Justifications, corrections and overtime: agents see theirs, managers
+        their teams, HR all.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) demande.
+        required: true
+      tags:
+      - requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+          description: ''
+  /api/v1/requests/{id}/decide/:
+    post:
+      operationId: requests_decide
+      description: 'Justifications, corrections and overtime: agents see theirs, managers
+        their teams, HR all.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) demande.
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+          description: ''
+  /api/v1/schedule-assignments/:
+    get:
+      operationId: schedule_assignments_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - schedule-assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAssignmentList'
+          description: ''
+    post:
+      operationId: schedule_assignments_create
+      tags:
+      - schedule-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+  /api/v1/schedule-assignments/{id}/:
+    get:
+      operationId: schedule_assignments_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) affectation d'horaire.
+        required: true
+      tags:
+      - schedule-assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+    put:
+      operationId: schedule_assignments_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) affectation d'horaire.
+        required: true
+      tags:
+      - schedule-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+    patch:
+      operationId: schedule_assignments_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) affectation d'horaire.
+        required: true
+      tags:
+      - schedule-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAssignmentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+    delete:
+      operationId: schedule_assignments_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) affectation d'horaire.
+        required: true
+      tags:
+      - schedule-assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/schedule-exceptions/:
+    get:
+      operationId: schedule_exceptions_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - schedule-exceptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExceptionList'
+          description: ''
+    post:
+      operationId: schedule_exceptions_create
+      tags:
+      - schedule-exceptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exception'
+          description: ''
+  /api/v1/schedule-exceptions/{id}/:
+    get:
+      operationId: schedule_exceptions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire d'exception.
+        required: true
+      tags:
+      - schedule-exceptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exception'
+          description: ''
+    put:
+      operationId: schedule_exceptions_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire d'exception.
+        required: true
+      tags:
+      - schedule-exceptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exception'
+          description: ''
+    patch:
+      operationId: schedule_exceptions_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire d'exception.
+        required: true
+      tags:
+      - schedule-exceptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedExceptionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exception'
+          description: ''
+    delete:
+      operationId: schedule_exceptions_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire d'exception.
+        required: true
+      tags:
+      - schedule-exceptions
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/schedules/:
+    get:
+      operationId: schedules_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleList'
+          description: ''
+    post:
+      operationId: schedules_create
+      tags:
+      - schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+  /api/v1/schedules/{id}/:
+    get:
+      operationId: schedules_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire.
+        required: true
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+    put:
+      operationId: schedules_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire.
+        required: true
+      tags:
+      - schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+    patch:
+      operationId: schedules_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire.
+        required: true
+      tags:
+      - schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+    delete:
+      operationId: schedules_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) horaire.
+        required: true
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/settings/company/:
+    get:
+      operationId: company_settings_get
+      description: GET for every member (branding), PATCH for the company administrator.
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+          description: ''
+    patch:
+      operationId: company_settings_update
+      description: GET for every member (branding), PATCH for the company administrator.
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompanySettingsRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+          description: ''
+  /api/v1/sites/:
+    get:
+      operationId: sites_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSiteList'
+          description: ''
+    post:
+      operationId: sites_create
+      tags:
+      - sites
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+          description: ''
+  /api/v1/sites/{id}/:
+    get:
+      operationId: sites_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) site.
+        required: true
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+          description: ''
+    put:
+      operationId: sites_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) site.
+        required: true
+      tags:
+      - sites
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+          description: ''
+    patch:
+      operationId: sites_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) site.
+        required: true
+      tags:
+      - sites
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSiteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+          description: ''
+    delete:
+      operationId: sites_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) site.
+        required: true
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/sites/{id}/printed-qr/:
+    get:
+      operationId: sites_printed_qr
+      description: 'Mode D: the static site QR to print for small structures without
+        a kiosk.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrintedToken'
+          description: ''
+    post:
+      operationId: sites_printed_qr_rotate
+      description: 'New sheet to print: every sheet printed before is refused from
+        now on.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrintedToken'
+          description: ''
+  /api/v1/subscription/:
+    get:
+      operationId: subscription_current
+      description: The company's offer, the use of its limits and its end date (EF-58,
+        RG-24).
+      tags:
+      - subscription
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionState'
+          description: ''
+  /api/v1/subscription/history/:
+    get:
+      operationId: subscription_history
+      description: Changes of offer, limits, dates and status, with their author (main
+        administrator).
+      tags:
+      - subscription
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscriptionEvent'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: users_list
+      description: Company accounts and roles. Deactivate instead of deleting (audit
+        trail).
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+    post:
+      operationId: users_create
+      description: Company accounts and roles. Deactivate instead of deleting (audit
+        trail).
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: users_retrieve
+      description: Company accounts and roles. Deactivate instead of deleting (audit
+        trail).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    put:
+      operationId: users_update
+      description: Company accounts and roles. Deactivate instead of deleting (audit
+        trail).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: users_partial_update
+      description: Company accounts and roles. Deactivate instead of deleting (audit
+        trail).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/make-owner/:
+    post:
+      operationId: users_make_owner
+      description: Transfers the main administrator role to this account (RG-17, EF-54).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/workdays/:
+    get:
+      operationId: workdays_list
+      parameters:
+      - in: query
+        name: agent
+        schema:
+          type: string
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: unit
+        schema:
+          type: string
+      tags:
+      - workdays
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkDayList'
+          description: ''
+  /api/v1/workdays/recompute/:
+    post:
+      operationId: workdays_recompute
+      tags:
+      - workdays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecomputeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/workdays/summary/:
+    get:
+      operationId: workdays_summary
+      description: Cumulative lateness, absences and hours (agent file, EF-26).
+      parameters:
+      - in: query
+        name: agent
+        schema:
+          type: string
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: unit
+        schema:
+          type: string
+      tags:
+      - workdays
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkDaySummary'
+          description: ''
+components:
+  schemas:
+    AccountEnum:
+      enum:
+      - none
+      - invited
+      - active
+      type: string
+    ActivateRequestRequest:
+      type: object
+      properties:
+        device_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        model:
+          type: string
+          default: ''
+          maxLength: 120
+        os:
+          type: string
+          default: ''
+          maxLength: 60
+      required:
+      - device_id
+    ActivationInfo:
+      type: object
+      properties:
+        first_name:
+          type: string
+        username:
+          type: string
+        company:
+          type: string
+      required:
+      - company
+      - first_name
+      - username
+    ActivationRequest:
+      type: object
+      description: First password of an invited agent (EF-09).
+      properties:
+        company_code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - company_code
+      - password
+      - token
+    Agent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        employee_number:
+          type: string
+          title: Matricule
+          maxLength: 32
+        last_name:
+          type: string
+          title: Nom
+          maxLength: 100
+        first_names:
+          type: string
+          title: Prénoms
+          maxLength: 150
+        full_name:
+          type: string
+          readOnly: true
+        job_title:
+          type: string
+          title: Fonction
+          maxLength: 120
+        phone:
+          type: string
+          title: Téléphone
+          maxLength: 32
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        site:
+          type: string
+          format: uuid
+          nullable: true
+        site_name:
+          type: string
+          readOnly: true
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+          title: Unité
+        org_unit_name:
+          type: string
+          readOnly: true
+        schedule:
+          type: string
+          format: uuid
+          nullable: true
+          title: Horaire
+        status:
+          $ref: '#/components/schemas/AgentStatusEnum'
+        has_device:
+          type: boolean
+          readOnly: true
+        account:
+          allOf:
+          - $ref: '#/components/schemas/AccountEnum'
+          description: 'none : pas encore invité · invited : lien envoyé · active
+            : compte activé'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - account
+      - created_at
+      - employee_number
+      - first_names
+      - full_name
+      - has_device
+      - id
+      - last_name
+      - org_unit_name
+      - site_name
+    AgentRequest:
+      type: object
+      properties:
+        employee_number:
+          type: string
+          minLength: 1
+          title: Matricule
+          maxLength: 32
+        last_name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 100
+        first_names:
+          type: string
+          minLength: 1
+          title: Prénoms
+          maxLength: 150
+        job_title:
+          type: string
+          title: Fonction
+          maxLength: 120
+        phone:
+          type: string
+          title: Téléphone
+          maxLength: 32
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        site:
+          type: string
+          format: uuid
+          nullable: true
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+          title: Unité
+        schedule:
+          type: string
+          format: uuid
+          nullable: true
+          title: Horaire
+        status:
+          $ref: '#/components/schemas/AgentStatusEnum'
+      required:
+      - employee_number
+      - first_names
+      - last_name
+    AgentStatusEnum:
+      enum:
+      - active
+      - inactive
+      type: string
+      description: |-
+        * `active` - Actif
+        * `inactive` - Inactif
+    AssignOfferRequest:
+      type: object
+      description: Give a company an offer (EF-02 extended in v1.2).
+      properties:
+        offer:
+          type: string
+          minLength: 1
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          default: monthly
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        trial_days:
+          type: integer
+          maximum: 60
+          minimum: 0
+          default: 0
+        pioneer_discount:
+          type: boolean
+          default: false
+      required:
+      - offer
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent:
+          type: string
+          format: uuid
+        schedule:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+      required:
+      - agent
+      - end_date
+      - id
+      - schedule
+      - start_date
+    AssignmentRequest:
+      type: object
+      properties:
+        agent:
+          type: string
+          format: uuid
+        schedule:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+      required:
+      - agent
+      - end_date
+      - schedule
+      - start_date
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor_label:
+          type: string
+          readOnly: true
+          title: Acteur
+        action:
+          type: string
+          readOnly: true
+        object_type:
+          type: string
+          readOnly: true
+        object_id:
+          type: string
+          readOnly: true
+        object_label:
+          type: string
+          readOnly: true
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+        user_agent:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor_label
+      - after
+      - before
+      - created_at
+      - id
+      - ip
+      - object_id
+      - object_label
+      - object_type
+      - user_agent
+    AuthResponse:
+      type: object
+      description: Either tokens (step=authenticated) or an MFA challenge.
+      properties:
+        step:
+          $ref: '#/components/schemas/StepEnum'
+        access:
+          type: string
+        user:
+          $ref: '#/components/schemas/Me'
+        mfa_token:
+          type: string
+        otpauth_url:
+          type: string
+        secret:
+          type: string
+      required:
+      - step
+    BadgeBatchRequestRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BadgeScanRequestRequest'
+      required:
+      - items
+    BadgeScanRequestRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+        client_uuid:
+          type: string
+          format: uuid
+          nullable: true
+        scanned_at:
+          type: string
+          format: date-time
+          nullable: true
+        offline:
+          type: boolean
+          default: false
+      required:
+      - token
+    BatchItemResult:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+          nullable: true
+        result:
+          type: string
+        refusal_code:
+          type: string
+      required:
+      - client_uuid
+      - refusal_code
+      - result
+    BatchResult:
+      type: object
+      properties:
+        received:
+          type: integer
+        accepted:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchItemResult'
+      required:
+      - accepted
+      - items
+      - received
+    BillingEnum:
+      enum:
+      - monthly
+      - annual
+      - school_year
+      type: string
+      description: |-
+        * `monthly` - Mensuel
+        * `annual` - Annuel
+        * `school_year` - Année scolaire
+    BlankEnum:
+      enum:
+      - ''
+    CheckIn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        agent_name:
+          type: string
+          readOnly: true
+        employee_number:
+          type: string
+          readOnly: true
+        site:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        site_name:
+          type: string
+          readOnly: true
+        kiosk:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        kiosk_name:
+          type: string
+          readOnly: true
+        direction:
+          allOf:
+          - $ref: '#/components/schemas/DirectionEnum'
+          readOnly: true
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeEnum'
+          readOnly: true
+        trust:
+          allOf:
+          - $ref: '#/components/schemas/TrustEnum'
+          readOnly: true
+        server_ts:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Heure serveur
+        effective_ts:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Heure retenue
+        offline:
+          type: boolean
+          readOnly: true
+          title: Hors-ligne
+        distance_m:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Distance au site (m)
+        accuracy_m:
+          type: integer
+          readOnly: true
+          nullable: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/ResultEnum'
+          readOnly: true
+        refusal_code:
+          allOf:
+          - $ref: '#/components/schemas/RefusalCodeEnum'
+          readOnly: true
+        refusal_label:
+          type: string
+          readOnly: true
+        refusal_details:
+          readOnly: true
+        is_correction:
+          type: boolean
+          readOnly: true
+        corrects:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+          title: Motif
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Enregistré le
+      required:
+      - accuracy_m
+      - agent
+      - agent_name
+      - corrects
+      - created_at
+      - direction
+      - distance_m
+      - effective_ts
+      - employee_number
+      - id
+      - is_correction
+      - kiosk
+      - kiosk_name
+      - mode
+      - offline
+      - reason
+      - refusal_code
+      - refusal_details
+      - refusal_label
+      - result
+      - server_ts
+      - site
+      - site_name
+      - trust
+    CheckInOutcome:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        result:
+          type: string
+        direction:
+          type: string
+        refusal_code:
+          type: string
+        refusal_details:
+          type: array
+          items:
+            type: string
+        message:
+          type: string
+        late_minutes:
+          type: integer
+        effective_ts:
+          type: string
+          format: date-time
+        offline:
+          type: boolean
+        agent_name:
+          type: string
+          nullable: true
+      required:
+      - agent_name
+      - direction
+      - effective_ts
+      - id
+      - late_minutes
+      - message
+      - offline
+      - refusal_code
+      - refusal_details
+      - result
+    Company:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        legal_name:
+          type: string
+          title: Raison sociale
+          maxLength: 200
+        slug:
+          type: string
+          title: Sous-domaine
+          description: ministere-x → ministere-x.pointqr.ci
+          maxLength: 63
+          pattern: ^[-a-zA-Z0-9_]+$
+        code:
+          type: string
+          title: Code entreprise
+          description: Saisi dans l'application mobile et sur la borne.
+          pattern: ^[A-Z0-9]{4,12}$
+          maxLength: 12
+        sector:
+          type: string
+          title: Secteur
+          maxLength: 120
+        country:
+          type: string
+          title: Pays
+          maxLength: 2
+        timezone:
+          type: string
+          title: Fuseau horaire
+          maxLength: 64
+        contact_name:
+          type: string
+          title: Contact
+          maxLength: 120
+        contact_email:
+          title: E-mail du contact
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        contact_phone:
+          type: string
+          title: Téléphone du contact
+          maxLength: 32
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CompanyStatusEnum'
+          readOnly: true
+        primary_color:
+          type: string
+          maxLength: 7
+        highlight_color:
+          type: string
+          maxLength: 7
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        current_subscription:
+          allOf:
+          - $ref: '#/components/schemas/Subscription'
+          nullable: true
+          readOnly: true
+        agent_count:
+          type: integer
+          readOnly: true
+      required:
+      - agent_count
+      - code
+      - created_at
+      - current_subscription
+      - id
+      - legal_name
+      - slug
+      - status
+    CompanyBranding:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        legal_name:
+          type: string
+          readOnly: true
+          title: Raison sociale
+        slug:
+          type: string
+          readOnly: true
+          title: Sous-domaine
+          description: ministere-x → ministere-x.pointqr.ci
+          pattern: ^[-a-zA-Z0-9_]+$
+        code:
+          type: string
+          readOnly: true
+          title: Code entreprise
+          description: Saisi dans l'application mobile et sur la borne.
+        timezone:
+          type: string
+          readOnly: true
+          title: Fuseau horaire
+        primary_color:
+          type: string
+          readOnly: true
+        highlight_color:
+          type: string
+          readOnly: true
+        logo:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CompanyStatusEnum'
+          readOnly: true
+      required:
+      - code
+      - highlight_color
+      - id
+      - legal_name
+      - logo
+      - primary_color
+      - slug
+      - status
+      - timezone
+    CompanyRequest:
+      type: object
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          title: Raison sociale
+          maxLength: 200
+        slug:
+          type: string
+          minLength: 1
+          title: Sous-domaine
+          description: ministere-x → ministere-x.pointqr.ci
+          maxLength: 63
+          pattern: ^[-a-zA-Z0-9_]+$
+        code:
+          type: string
+          minLength: 1
+          title: Code entreprise
+          description: Saisi dans l'application mobile et sur la borne.
+          pattern: ^[A-Z0-9]{4,12}$
+          maxLength: 12
+        sector:
+          type: string
+          title: Secteur
+          maxLength: 120
+        country:
+          type: string
+          minLength: 1
+          title: Pays
+          maxLength: 2
+        timezone:
+          type: string
+          minLength: 1
+          title: Fuseau horaire
+          maxLength: 64
+        contact_name:
+          type: string
+          title: Contact
+          maxLength: 120
+        contact_email:
+          title: E-mail du contact
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        contact_phone:
+          type: string
+          title: Téléphone du contact
+          maxLength: 32
+        primary_color:
+          type: string
+          minLength: 1
+          maxLength: 7
+        highlight_color:
+          type: string
+          minLength: 1
+          maxLength: 7
+      required:
+      - code
+      - legal_name
+      - slug
+    CompanySettings:
+      type: object
+      description: What a company administrator may change (EF-43 branding, rules
+        defaults).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        legal_name:
+          type: string
+          title: Raison sociale
+          maxLength: 200
+        slug:
+          type: string
+          readOnly: true
+          title: Sous-domaine
+          description: ministere-x → ministere-x.pointqr.ci
+          pattern: ^[-a-zA-Z0-9_]+$
+        code:
+          type: string
+          readOnly: true
+          title: Code entreprise
+          description: Saisi dans l'application mobile et sur la borne.
+        timezone:
+          type: string
+          title: Fuseau horaire
+          maxLength: 64
+        primary_color:
+          type: string
+          maxLength: 7
+        highlight_color:
+          type: string
+          maxLength: 7
+        logo:
+          type: string
+          format: uri
+          nullable: true
+        default_radius_m:
+          type: integer
+          maximum: 5000
+          minimum: 20
+          title: Rayon de géorepérage par défaut (m)
+        wifi_check_enabled:
+          type: boolean
+          title: Contrôle Wi-Fi
+        break_checkins_enabled:
+          type: boolean
+          title: Pointage des pauses
+        retention_checkins_years:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        retention_gps_months:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - code
+      - id
+      - legal_name
+      - slug
+    CompanyStatusEnum:
+      enum:
+      - active
+      - suspended
+      type: string
+      description: |-
+        * `active` - Active
+        * `suspended` - Suspendue
+    CorrectionRequest:
+      type: object
+      properties:
+        checkin:
+          type: string
+          format: uuid
+          nullable: true
+          description: Pointage à corriger ; vide = ajouter un pointage oublié.
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+        effective_ts:
+          type: string
+          format: date-time
+        direction:
+          $ref: '#/components/schemas/DirectionEnum'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - direction
+      - effective_ts
+      - reason
+    Dashboard:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        server_time:
+          type: string
+          format: date-time
+        kpis:
+          $ref: '#/components/schemas/_Kpis'
+        sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/_SiteStat'
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/_UnitStat'
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Recent'
+        arrivals_by_hour:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Hour'
+        kiosks:
+          type: array
+          items:
+            $ref: '#/components/schemas/_KioskStat'
+      required:
+      - arrivals_by_hour
+      - date
+      - kiosks
+      - kpis
+      - recent
+      - server_time
+      - sites
+      - units
+    DecideRequest:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        comment:
+          type: string
+          maxLength: 1000
+      required:
+      - approve
+    Decision:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        approved:
+          type: boolean
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        decided_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - approved
+      - comment
+      - created_at
+      - decided_by_name
+      - id
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent:
+          type: string
+          format: uuid
+          readOnly: true
+        model:
+          type: string
+          readOnly: true
+          title: Modèle
+        os:
+          type: string
+          readOnly: true
+          title: Système
+        bound_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Lié le
+        is_active:
+          type: boolean
+          readOnly: true
+          default: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - agent
+      - bound_at
+      - id
+      - is_active
+      - model
+      - os
+      - revoked_at
+    DeviceChangeRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent:
+          type: string
+          format: uuid
+          readOnly: true
+        agent_name:
+          type: string
+          readOnly: true
+        model:
+          type: string
+          readOnly: true
+        os:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeviceRequestStatusEnum'
+          readOnly: true
+          default: pending
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - agent
+      - agent_name
+      - created_at
+      - decided_at
+      - id
+      - model
+      - os
+      - status
+    DeviceRequestStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `pending` - En attente
+        * `approved` - Validée
+        * `rejected` - Refusée
+    DirectionEnum:
+      enum:
+      - in
+      - out
+      - break_out
+      - break_in
+      type: string
+      description: |-
+        * `in` - Entrée
+        * `out` - Sortie
+        * `break_out` - Début de pause
+        * `break_in` - Fin de pause
+    Exception:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Libellé
+          maxLength: 120
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        schedule:
+          type: string
+          format: uuid
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+          description: Vide = toute l'entreprise.
+      required:
+      - end_date
+      - id
+      - name
+      - schedule
+      - start_date
+    ExceptionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Libellé
+          maxLength: 120
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        schedule:
+          type: string
+          format: uuid
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+          description: Vide = toute l'entreprise.
+      required:
+      - end_date
+      - name
+      - schedule
+      - start_date
+    FeaturesEnum:
+      enum:
+      - full_history
+      - excel_import
+      - full_reports
+      - multisite
+      - scheduled_reports
+      - branding
+      - advanced_stats
+      - deployment_support
+      type: string
+      description: |-
+        * `full_history` - Historique complet (3 mois sinon)
+        * `excel_import` - Import Excel des agents
+        * `full_reports` - Rapports de ponctualité, exports PDF et Excel complets
+        * `multisite` - Suivi et rapports multisites
+        * `scheduled_reports` - Rapports programmés par e-mail
+        * `branding` - Logo et couleurs de l'entreprise
+        * `advanced_stats` - Statistiques consolidées avancées
+        * `deployment_support` - Accompagnement au déploiement
+    FrequencyEnum:
+      enum:
+      - weekly
+      - monthly
+      type: string
+      description: |-
+        * `weekly` - Chaque lundi (semaine écoulée)
+        * `monthly` - Chaque fin de mois
+    Health:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthStatusEnum'
+        version:
+          type: string
+        server_time:
+          type: string
+          format: date-time
+        epoch_ms:
+          type: integer
+        database:
+          type: boolean
+        cache:
+          type: boolean
+      required:
+      - cache
+      - database
+      - epoch_ms
+      - server_time
+      - status
+      - version
+    HealthStatusEnum:
+      enum:
+      - ok
+      - degraded
+      type: string
+      description: |-
+        * `ok` - ok
+        * `degraded` - degraded
+    HeartbeatRequestRequest:
+      type: object
+      properties:
+        app_version:
+          type: string
+          minLength: 1
+          default: ''
+          maxLength: 32
+        pending:
+          type: integer
+          minimum: 0
+          default: 0
+        key_version:
+          type: integer
+          minimum: 0
+          default: 0
+    HeartbeatResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        key_version:
+          type: integer
+        secret:
+          type: string
+        epoch_ms:
+          type: integer
+      required:
+      - epoch_ms
+      - key_version
+      - status
+    Holiday:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        date:
+          type: string
+          format: date
+        label:
+          type: string
+          title: Libellé
+          maxLength: 120
+        country:
+          type: string
+          maxLength: 2
+        is_worked:
+          type: boolean
+          title: Travaillé
+          description: L'entreprise travaille exceptionnellement ce jour.
+        national:
+          type: boolean
+          readOnly: true
+      required:
+      - date
+      - id
+      - label
+      - national
+    HolidayRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        label:
+          type: string
+          minLength: 1
+          title: Libellé
+          maxLength: 120
+        country:
+          type: string
+          minLength: 1
+          maxLength: 2
+        is_worked:
+          type: boolean
+          title: Travaillé
+          description: L'entreprise travaille exceptionnellement ce jour.
+      required:
+      - date
+      - label
+    ImportError:
+      type: object
+      properties:
+        line:
+          type: integer
+        field:
+          type: string
+        message:
+          type: string
+      required:
+      - field
+      - line
+      - message
+    ImportReport:
+      type: object
+      properties:
+        total:
+          type: integer
+        created:
+          type: integer
+        updated:
+          type: integer
+        dry_run:
+          type: boolean
+        line_errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportError'
+      required:
+      - created
+      - dry_run
+      - line_errors
+      - total
+      - updated
+    ImportRequestRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        dry_run:
+          type: boolean
+          default: false
+      required:
+      - file
+    Invitation:
+      type: object
+      properties:
+        username:
+          type: string
+        link:
+          type: string
+          description: Lien d'activation, à afficher en QR si l'agent n'a pas d'e-mail
+        expires_at:
+          type: string
+          format: date-time
+        sent_to:
+          type: string
+      required:
+      - expires_at
+      - link
+      - sent_to
+      - username
+    InviteAll:
+      type: object
+      properties:
+        invited:
+          type: integer
+        emailed:
+          type: integer
+        without_email:
+          type: integer
+        skipped:
+          type: integer
+      required:
+      - emailed
+      - invited
+      - skipped
+      - without_email
+    Kiosk:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        site:
+          type: string
+          format: uuid
+          readOnly: true
+        site_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/KioskStatusEnum'
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Dernière connexion
+        app_version:
+          type: string
+          readOnly: true
+        pending_offline:
+          type: integer
+          readOnly: true
+          title: Pointages en attente
+        key_version:
+          type: integer
+          readOnly: true
+        online:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - app_version
+      - created_at
+      - id
+      - key_version
+      - last_seen_at
+      - name
+      - online
+      - pending_offline
+      - site
+      - site_name
+      - status
+    KioskCompany:
+      type: object
+      properties:
+        legal_name:
+          type: string
+        code:
+          type: string
+        timezone:
+          type: string
+        primary_color:
+          type: string
+        highlight_color:
+          type: string
+      required:
+      - code
+      - highlight_color
+      - legal_name
+      - primary_color
+      - timezone
+    KioskSite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        radius_m:
+          type: integer
+      required:
+      - id
+      - latitude
+      - longitude
+      - name
+      - radius_m
+    KioskStatusEnum:
+      enum:
+      - active
+      - revoked
+      type: string
+      description: |-
+        * `active` - Active
+        * `revoked` - Révoquée
+    LoginRequest:
+      type: object
+      properties:
+        company_code:
+          type: string
+          maxLength: 12
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - password
+      - username
+    MarkReadRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          title: Identifiant
+        display_name:
+          type: string
+          readOnly: true
+          title: Nom affiché
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: E-mail
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+        is_superadmin:
+          type: boolean
+          readOnly: true
+        agent_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        company:
+          allOf:
+          - $ref: '#/components/schemas/CompanyBranding'
+          readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+      required:
+      - agent_id
+      - company
+      - display_name
+      - email
+      - id
+      - is_superadmin
+      - mfa_enabled
+      - roles
+      - username
+    MfaVerifyRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+          pattern: ^\s*\d{6}\s*$
+      required:
+      - code
+      - mfa_token
+    MobileStatus:
+      type: object
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+        agent_name:
+          type: string
+        employee_number:
+          type: string
+        device_bound:
+          type: boolean
+        phone_state:
+          allOf:
+          - $ref: '#/components/schemas/PhoneStateEnum'
+          description: |-
+            unbound : à activer · this : ce téléphone · other : un autre téléphone est lié · change_pending : changement demandé, en attente du RH
+
+            * `unbound` - unbound
+            * `this` - this
+            * `other` - other
+            * `change_pending` - change_pending
+        next_direction:
+          type: string
+        site_name:
+          type: string
+          nullable: true
+        schedule:
+          type: string
+          nullable: true
+        today:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckIn'
+      required:
+      - agent_id
+      - agent_name
+      - device_bound
+      - employee_number
+      - next_direction
+      - phone_state
+      - schedule
+      - site_name
+      - today
+    ModeEnum:
+      enum:
+      - A
+      - B
+      - C
+      - D
+      type: string
+      description: |-
+        * `A` - Borne + téléphone
+        * `B` - QR personnel scanné par la borne
+        * `C` - Badge imprimé
+        * `D` - QR du site sans borne
+    MyHistory:
+      type: object
+      properties:
+        workdays:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkDay'
+        checkins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckIn'
+      required:
+      - checkins
+      - workdays
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/NotificationKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - body
+      - created_at
+      - id
+      - kind
+      - link
+      - read_at
+      - title
+    NotificationKindEnum:
+      enum:
+      - missing_exit
+      - absent_alert
+      - early_leave
+      - fraud
+      - request
+      - report
+      - subscription
+      type: string
+      description: |-
+        * `missing_exit` - Oubli de sortie
+        * `absent_alert` - Absence à H+30
+        * `early_leave` - Départ anticipé
+        * `fraud` - Tentative de fraude
+        * `request` - Demande
+        * `report` - Rapport prêt
+        * `subscription` - Abonnement
+    NullEnum:
+      enum:
+      - null
+    Offer:
+      type: object
+      description: 'The catalogue (EF-44): read by everyone, written by the PointQR
+        team.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          title: Nom
+          maxLength: 80
+        range:
+          allOf:
+          - $ref: '#/components/schemas/RangeEnum'
+          title: Gamme
+        description:
+          type: string
+          maxLength: 200
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Agents actifs
+        max_sites:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Sites
+        max_admins:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Administrateurs secondaires
+        monthly_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix mensuel HT
+        annual_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix annuel HT
+          description: Par année scolaire pour l'Éducation.
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_free:
+          type: boolean
+          title: Offre gratuite
+        on_quote:
+          type: boolean
+          title: Sur devis
+        highlighted:
+          type: boolean
+          title: Mise en avant
+          description: Affichée d'emblée sur la page des prix.
+        published:
+          type: boolean
+          title: Publiée
+        is_active:
+          type: boolean
+          title: Active
+          description: 'Désactivée : plus attribuable.'
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Ordre
+      required:
+      - code
+      - id
+      - name
+    OfferRequest:
+      type: object
+      description: 'The catalogue (EF-44): read by everyone, written by the PointQR
+        team.'
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 80
+        range:
+          allOf:
+          - $ref: '#/components/schemas/RangeEnum'
+          title: Gamme
+        description:
+          type: string
+          maxLength: 200
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Agents actifs
+        max_sites:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Sites
+        max_admins:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Administrateurs secondaires
+        monthly_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix mensuel HT
+        annual_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix annuel HT
+          description: Par année scolaire pour l'Éducation.
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_free:
+          type: boolean
+          title: Offre gratuite
+        on_quote:
+          type: boolean
+          title: Sur devis
+        highlighted:
+          type: boolean
+          title: Mise en avant
+          description: Affichée d'emblée sur la page des prix.
+        published:
+          type: boolean
+          title: Publiée
+        is_active:
+          type: boolean
+          title: Active
+          description: 'Désactivée : plus attribuable.'
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Ordre
+      required:
+      - code
+      - name
+    OnboardingRequest:
+      type: object
+      description: Super-admin creates a company, its subscription and first administrator
+        (EF-01, EF-02).
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: ^[-a-zA-Z0-9_]+$
+        code:
+          type: string
+          minLength: 1
+          pattern: ^[A-Z0-9]{4,12}$
+        sector:
+          type: string
+          maxLength: 120
+        timezone:
+          type: string
+          minLength: 1
+          default: Africa/Abidjan
+          maxLength: 64
+        contact_name:
+          type: string
+          maxLength: 120
+        contact_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        offer:
+          type: string
+          minLength: 1
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          default: monthly
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        trial_days:
+          type: integer
+          maximum: 60
+          minimum: 0
+          default: 0
+        pioneer_discount:
+          type: boolean
+          default: false
+        admin_username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        admin_password:
+          type: string
+          writeOnly: true
+          minLength: 10
+        admin_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+      required:
+      - admin_password
+      - admin_username
+      - code
+      - legal_name
+      - slug
+    OrgTreeNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+        manager_name:
+          type: string
+          nullable: true
+        agent_count:
+          type: integer
+        children:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - agent_count
+      - children
+      - id
+      - kind
+      - manager_name
+      - name
+    OrgUnit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Nom
+          maxLength: 120
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/OrgUnitKindEnum'
+          title: Type
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        manager:
+          type: string
+          format: uuid
+          nullable: true
+        manager_name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - manager_name
+      - name
+    OrgUnitKindEnum:
+      enum:
+      - direction
+      - service
+      - team
+      type: string
+      description: |-
+        * `direction` - Direction
+        * `service` - Service
+        * `team` - Équipe
+    OrgUnitRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 120
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/OrgUnitKindEnum'
+          title: Type
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        manager:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - name
+    PaginatedAgentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+    PaginatedAssignmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignment'
+    PaginatedAuditLogList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+    PaginatedCheckInList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckIn'
+    PaginatedCompanyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Company'
+    PaginatedDeviceChangeRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceChangeRequest'
+    PaginatedExceptionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Exception'
+    PaginatedHolidayList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holiday'
+    PaginatedKioskList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kiosk'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+    PaginatedOrgUnitList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrgUnit'
+    PaginatedPeriodList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+    PaginatedReportJobList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportJob'
+    PaginatedReportScheduleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSchedule'
+    PaginatedRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+    PaginatedScheduleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schedule'
+    PaginatedSiteList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Site'
+    PaginatedSubscriptionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PaginatedWorkDayList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkDay'
+    PairRequestRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          pattern: ^\s*\d{6}\s*$
+      required:
+      - code
+    PairResponse:
+      type: object
+      properties:
+        kiosk_id:
+          type: string
+          format: uuid
+        kiosk_name:
+          type: string
+        token:
+          type: string
+        secret:
+          type: string
+        key_version:
+          type: integer
+        site:
+          $ref: '#/components/schemas/KioskSite'
+        company:
+          $ref: '#/components/schemas/KioskCompany'
+        epoch_ms:
+          type: integer
+      required:
+      - company
+      - epoch_ms
+      - key_version
+      - kiosk_id
+      - kiosk_name
+      - secret
+      - site
+      - token
+    PairingCode:
+      type: object
+      properties:
+        code:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        site_name:
+          type: string
+      required:
+      - code
+      - expires_at
+      - site_name
+    PairingCodeRequestRequest:
+      type: object
+      properties:
+        site:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - name
+      - site
+    PatchedAgentRequest:
+      type: object
+      properties:
+        employee_number:
+          type: string
+          minLength: 1
+          title: Matricule
+          maxLength: 32
+        last_name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 100
+        first_names:
+          type: string
+          minLength: 1
+          title: Prénoms
+          maxLength: 150
+        job_title:
+          type: string
+          title: Fonction
+          maxLength: 120
+        phone:
+          type: string
+          title: Téléphone
+          maxLength: 32
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        site:
+          type: string
+          format: uuid
+          nullable: true
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+          title: Unité
+        schedule:
+          type: string
+          format: uuid
+          nullable: true
+          title: Horaire
+        status:
+          $ref: '#/components/schemas/AgentStatusEnum'
+    PatchedAssignmentRequest:
+      type: object
+      properties:
+        agent:
+          type: string
+          format: uuid
+        schedule:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+    PatchedCompanyRequest:
+      type: object
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          title: Raison sociale
+          maxLength: 200
+        slug:
+          type: string
+          minLength: 1
+          title: Sous-domaine
+          description: ministere-x → ministere-x.pointqr.ci
+          maxLength: 63
+          pattern: ^[-a-zA-Z0-9_]+$
+        code:
+          type: string
+          minLength: 1
+          title: Code entreprise
+          description: Saisi dans l'application mobile et sur la borne.
+          pattern: ^[A-Z0-9]{4,12}$
+          maxLength: 12
+        sector:
+          type: string
+          title: Secteur
+          maxLength: 120
+        country:
+          type: string
+          minLength: 1
+          title: Pays
+          maxLength: 2
+        timezone:
+          type: string
+          minLength: 1
+          title: Fuseau horaire
+          maxLength: 64
+        contact_name:
+          type: string
+          title: Contact
+          maxLength: 120
+        contact_email:
+          title: E-mail du contact
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        contact_phone:
+          type: string
+          title: Téléphone du contact
+          maxLength: 32
+        primary_color:
+          type: string
+          minLength: 1
+          maxLength: 7
+        highlight_color:
+          type: string
+          minLength: 1
+          maxLength: 7
+    PatchedCompanySettingsRequest:
+      type: object
+      description: What a company administrator may change (EF-43 branding, rules
+        defaults).
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          title: Raison sociale
+          maxLength: 200
+        timezone:
+          type: string
+          minLength: 1
+          title: Fuseau horaire
+          maxLength: 64
+        primary_color:
+          type: string
+          minLength: 1
+          maxLength: 7
+        highlight_color:
+          type: string
+          minLength: 1
+          maxLength: 7
+        logo:
+          type: string
+          format: binary
+        default_radius_m:
+          type: integer
+          maximum: 5000
+          minimum: 20
+          title: Rayon de géorepérage par défaut (m)
+        wifi_check_enabled:
+          type: boolean
+          title: Contrôle Wi-Fi
+        break_checkins_enabled:
+          type: boolean
+          title: Pointage des pauses
+        retention_checkins_years:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        retention_gps_months:
+          type: integer
+          maximum: 32767
+          minimum: 0
+    PatchedExceptionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Libellé
+          maxLength: 120
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        schedule:
+          type: string
+          format: uuid
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+          description: Vide = toute l'entreprise.
+    PatchedHolidayRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        label:
+          type: string
+          minLength: 1
+          title: Libellé
+          maxLength: 120
+        country:
+          type: string
+          minLength: 1
+          maxLength: 2
+        is_worked:
+          type: boolean
+          title: Travaillé
+          description: L'entreprise travaille exceptionnellement ce jour.
+    PatchedOfferRequest:
+      type: object
+      description: 'The catalogue (EF-44): read by everyone, written by the PointQR
+        team.'
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 80
+        range:
+          allOf:
+          - $ref: '#/components/schemas/RangeEnum'
+          title: Gamme
+        description:
+          type: string
+          maxLength: 200
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Agents actifs
+        max_sites:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Sites
+        max_admins:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Administrateurs secondaires
+        monthly_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix mensuel HT
+        annual_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix annuel HT
+          description: Par année scolaire pour l'Éducation.
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_free:
+          type: boolean
+          title: Offre gratuite
+        on_quote:
+          type: boolean
+          title: Sur devis
+        highlighted:
+          type: boolean
+          title: Mise en avant
+          description: Affichée d'emblée sur la page des prix.
+        published:
+          type: boolean
+          title: Publiée
+        is_active:
+          type: boolean
+          title: Active
+          description: 'Désactivée : plus attribuable.'
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Ordre
+    PatchedOrgUnitRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 120
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/OrgUnitKindEnum'
+          title: Type
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        manager:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedReportScheduleRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        frequency:
+          $ref: '#/components/schemas/FrequencyEnum'
+        recipients:
+          description: Adresses e-mail
+        is_active:
+          type: boolean
+    PatchedScheduleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 120
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          description: 0 = lundi … 6 = dimanche
+        start_time:
+          type: string
+          format: time
+          title: Heure d'arrivée
+        end_time:
+          type: string
+          format: time
+          title: Heure de départ
+        break_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Pause (min)
+        late_tolerance_min:
+          type: integer
+          maximum: 240
+          minimum: 0
+          title: Tolérance de retard (min)
+        early_tolerance_min:
+          type: integer
+          maximum: 240
+          minimum: 0
+          title: Tolérance de départ anticipé (min)
+        overtime_threshold_min:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Seuil d'heures supplémentaires (min)
+    PatchedSiteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 120
+        address:
+          type: string
+          title: Adresse
+          maxLength: 255
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        radius_m:
+          type: integer
+          maximum: 5000
+          minimum: 20
+          title: Rayon de géorepérage (m)
+        allowed_wifi:
+          title: Wi-Fi autorisés
+          description: Liste de SSID ou BSSID acceptés comme second facteur.
+        is_active:
+          type: boolean
+    PatchedUserRequest:
+      type: object
+      description: Company accounts and their roles (EF-40, ADR-0016).
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 10
+    Period:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        month:
+          type: string
+          format: date
+          description: Premier jour du mois
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PeriodStatusEnum'
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        closed_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reopen_reason:
+          type: string
+          readOnly: true
+      required:
+      - closed_at
+      - closed_by
+      - id
+      - month
+      - reopen_reason
+      - status
+    PeriodRequest:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+          description: Premier jour du mois
+      required:
+      - month
+    PeriodStatusEnum:
+      enum:
+      - open
+      - closed
+      type: string
+      description: |-
+        * `open` - Ouverte
+        * `closed` - Clôturée
+    PersonalKey:
+      type: object
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        window_seconds:
+          type: integer
+      required:
+      - agent_id
+      - key
+      - window_seconds
+    PhoneCheckInRequestRequest:
+      type: object
+      description: Mobile payload — a few hundred bytes (ENF-21 < 5 KB).
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+        device_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+          nullable: true
+        accuracy_m:
+          type: integer
+          minimum: 0
+          nullable: true
+        mock_location:
+          type: boolean
+          default: false
+        wifi:
+          type: string
+          nullable: true
+          maxLength: 64
+        direction:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DirectionEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - device_id
+      - token
+    PhoneStateEnum:
+      enum:
+      - unbound
+      - this
+      - other
+      - change_pending
+      type: string
+      description: |-
+        * `unbound` - unbound
+        * `this` - this
+        * `other` - other
+        * `change_pending` - change_pending
+    PlatformStats:
+      type: object
+      properties:
+        companies:
+          type: integer
+        active_companies:
+          type: integer
+        agents:
+          type: integer
+        checkins_today:
+          type: integer
+        by_offer:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Count'
+        by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Count'
+      required:
+      - active_companies
+      - agents
+      - by_offer
+      - by_status
+      - checkins_today
+      - companies
+    PrintedToken:
+      type: object
+      properties:
+        token:
+          type: string
+        caption:
+          type: string
+      required:
+      - caption
+      - token
+    RangeEnum:
+      enum:
+      - general
+      - education
+      type: string
+      description: |-
+        * `general` - Générale
+        * `education` - Éducation
+    RecomputeRequest:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - end
+      - start
+    RefusalCodeEnum:
+      enum:
+      - COMPANY_SUSPENDED
+      - SUBSCRIPTION_EXPIRED
+      - TOKEN_INVALID
+      - TOKEN_EXPIRED
+      - TOKEN_REPLAYED
+      - KIOSK_REVOKED
+      - BADGE_REVOKED
+      - AGENT_INACTIVE
+      - DEVICE_NOT_BOUND
+      - DEVICE_MISMATCH
+      - LOCATION_MISSING
+      - LOCATION_ACCURACY_LOW
+      - MOCK_LOCATION
+      - OUT_OF_ZONE
+      - WIFI_NOT_ALLOWED
+      - OFFLINE_TOO_OLD
+      - DUPLICATE
+      - PERIOD_CLOSED
+      type: string
+      description: |-
+        * `COMPANY_SUSPENDED` - Entreprise suspendue
+        * `SUBSCRIPTION_EXPIRED` - Abonnement expiré
+        * `TOKEN_INVALID` - QR invalide
+        * `TOKEN_EXPIRED` - QR expiré
+        * `TOKEN_REPLAYED` - QR déjà utilisé
+        * `KIOSK_REVOKED` - Borne révoquée
+        * `BADGE_REVOKED` - Badge remplacé
+        * `AGENT_INACTIVE` - Agent inactif
+        * `DEVICE_NOT_BOUND` - Téléphone non activé
+        * `DEVICE_MISMATCH` - Appareil non autorisé
+        * `LOCATION_MISSING` - Position absente
+        * `LOCATION_ACCURACY_LOW` - Précision GPS insuffisante
+        * `MOCK_LOCATION` - Position simulée
+        * `OUT_OF_ZONE` - Hors zone
+        * `WIFI_NOT_ALLOWED` - Wi-Fi non autorisé
+        * `OFFLINE_TOO_OLD` - Pointage hors-ligne trop ancien
+        * `DUPLICATE` - Doublon (moins de 2 minutes)
+        * `PERIOD_CLOSED` - Période clôturée
+    ReopenRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 5
+      required:
+      - reason
+    ReportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        start:
+          type: string
+          format: date
+          nullable: true
+        end:
+          type: string
+          format: date
+          nullable: true
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReportJobStatusEnum'
+          readOnly: true
+        progress:
+          type: integer
+          readOnly: true
+        filename:
+          type: string
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        download_url:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        duration_ms:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - download_url
+      - duration_ms
+      - error
+      - filename
+      - finished_at
+      - id
+      - kind
+      - progress
+      - status
+    ReportJobRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        start:
+          type: string
+          format: date
+          nullable: true
+        end:
+          type: string
+          format: date
+          nullable: true
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - kind
+    ReportJobStatusEnum:
+      enum:
+      - pending
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `pending` - En attente
+        * `running` - En cours
+        * `done` - Terminé
+        * `failed` - Échec
+    ReportKindEnum:
+      enum:
+      - punctuality
+      - monthly_sheet
+      - payroll
+      - checkins
+      - badges
+      type: string
+      description: |-
+        * `punctuality` - Ponctualité (Excel)
+        * `monthly_sheet` - Feuille de présence mensuelle (PDF)
+        * `payroll` - Éléments variables de paie (Excel)
+        * `checkins` - Pointages (CSV)
+        * `badges` - Planche de badges QR (PDF)
+    ReportSchedule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        frequency:
+          $ref: '#/components/schemas/FrequencyEnum'
+        recipients:
+          description: Adresses e-mail
+        is_active:
+          type: boolean
+      required:
+      - frequency
+      - id
+      - kind
+    ReportScheduleRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        frequency:
+          $ref: '#/components/schemas/FrequencyEnum'
+        recipients:
+          description: Adresses e-mail
+        is_active:
+          type: boolean
+      required:
+      - frequency
+      - kind
+    Request:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent:
+          type: string
+          format: uuid
+        agent_name:
+          type: string
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/RequestKindEnum'
+        category:
+          $ref: '#/components/schemas/RequestCategoryEnum'
+        target_date:
+          type: string
+          format: date
+          title: Date concernée
+        target_checkin:
+          type: string
+          format: uuid
+          nullable: true
+        requested_direction:
+          type: string
+          maxLength: 16
+        requested_time:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          title: Motif
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RequestStatusEnum'
+          readOnly: true
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+          readOnly: true
+        attachment_url:
+          type: string
+          nullable: true
+          readOnly: true
+        can_decide:
+          type: boolean
+          readOnly: true
+        resulting_checkin:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - agent
+      - agent_name
+      - attachment_url
+      - can_decide
+      - category
+      - created_at
+      - decisions
+      - id
+      - kind
+      - reason
+      - resulting_checkin
+      - status
+      - target_date
+    RequestCategoryEnum:
+      enum:
+      - late
+      - absence
+      - early_leave
+      - missing_checkin
+      - wrong_checkin
+      - overtime
+      type: string
+      description: |-
+        * `late` - Retard
+        * `absence` - Absence
+        * `early_leave` - Départ anticipé
+        * `missing_checkin` - Oubli de pointage
+        * `wrong_checkin` - Pointage erroné
+        * `overtime` - Heures supplémentaires
+    RequestCreateRequest:
+      type: object
+      properties:
+        agent:
+          type: string
+          format: uuid
+          description: 'RH uniquement : demande pour un agent.'
+        kind:
+          $ref: '#/components/schemas/RequestKindEnum'
+        category:
+          $ref: '#/components/schemas/RequestCategoryEnum'
+        target_date:
+          type: string
+          format: date
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        target_checkin:
+          type: string
+          format: uuid
+          nullable: true
+        requested_direction:
+          oneOf:
+          - $ref: '#/components/schemas/DirectionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        requested_time:
+          type: string
+          format: date-time
+          nullable: true
+        attachment:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - category
+      - kind
+      - reason
+      - target_date
+    RequestKindEnum:
+      enum:
+      - justification
+      - correction
+      - overtime
+      type: string
+      description: |-
+        * `justification` - Justificatif
+        * `correction` - Correction de pointage
+        * `overtime` - Heures supplémentaires
+    RequestStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - En attente
+        * `approved` - Validée
+        * `rejected` - Refusée
+        * `cancelled` - Annulée
+    ResourceEnum:
+      enum:
+      - agents
+      - sites
+      - admins
+      type: string
+      description: |-
+        * `agents` - agents
+        * `sites` - sites
+        * `admins` - admins
+    ResultEnum:
+      enum:
+      - accepted
+      - refused
+      - ignored
+      type: string
+      description: |-
+        * `accepted` - Accepté
+        * `refused` - Refusé
+        * `ignored` - Ignoré (doublon)
+    RoleEnum:
+      enum:
+      - owner
+      - admin
+      - agent
+      type: string
+      description: |-
+        * `owner` - Administrateur principal
+        * `admin` - Administrateur secondaire
+        * `agent` - Agent
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Nom
+          maxLength: 120
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          description: 0 = lundi … 6 = dimanche
+        start_time:
+          type: string
+          format: time
+          title: Heure d'arrivée
+        end_time:
+          type: string
+          format: time
+          title: Heure de départ
+        break_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Pause (min)
+        late_tolerance_min:
+          type: integer
+          maximum: 240
+          minimum: 0
+          title: Tolérance de retard (min)
+        early_tolerance_min:
+          type: integer
+          maximum: 240
+          minimum: 0
+          title: Tolérance de départ anticipé (min)
+        overtime_threshold_min:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Seuil d'heures supplémentaires (min)
+        is_night:
+          type: boolean
+          readOnly: true
+        agent_count:
+          type: integer
+          readOnly: true
+      required:
+      - agent_count
+      - id
+      - is_night
+      - name
+    ScheduleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 120
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          description: 0 = lundi … 6 = dimanche
+        start_time:
+          type: string
+          format: time
+          title: Heure d'arrivée
+        end_time:
+          type: string
+          format: time
+          title: Heure de départ
+        break_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Pause (min)
+        late_tolerance_min:
+          type: integer
+          maximum: 240
+          minimum: 0
+          title: Tolérance de retard (min)
+        early_tolerance_min:
+          type: integer
+          maximum: 240
+          minimum: 0
+          title: Tolérance de départ anticipé (min)
+        overtime_threshold_min:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Seuil d'heures supplémentaires (min)
+      required:
+      - name
+    Site:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Nom
+          maxLength: 120
+        address:
+          type: string
+          title: Adresse
+          maxLength: 255
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        radius_m:
+          type: integer
+          maximum: 5000
+          minimum: 20
+          title: Rayon de géorepérage (m)
+        allowed_wifi:
+          title: Wi-Fi autorisés
+          description: Liste de SSID ou BSSID acceptés comme second facteur.
+        is_active:
+          type: boolean
+        agent_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - agent_count
+      - created_at
+      - id
+      - latitude
+      - longitude
+      - name
+    SiteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 120
+        address:
+          type: string
+          title: Adresse
+          maxLength: 255
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        radius_m:
+          type: integer
+          maximum: 5000
+          minimum: 20
+          title: Rayon de géorepérage (m)
+        allowed_wifi:
+          title: Wi-Fi autorisés
+          description: Liste de SSID ou BSSID acceptés comme second facteur.
+        is_active:
+          type: boolean
+      required:
+      - latitude
+      - longitude
+      - name
+    StepEnum:
+      enum:
+      - authenticated
+      - mfa_required
+      - mfa_setup
+      - activated
+      type: string
+      description: |-
+        * `authenticated` - authenticated
+        * `mfa_required` - mfa_required
+        * `mfa_setup` - mfa_setup
+        * `activated` - activated
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        company:
+          type: string
+          format: uuid
+          readOnly: true
+        offer:
+          allOf:
+          - $ref: '#/components/schemas/Offer'
+          readOnly: true
+        max_agents:
+          type: integer
+          readOnly: true
+          nullable: true
+        max_sites:
+          type: integer
+          readOnly: true
+          nullable: true
+        max_admins:
+          type: integer
+          readOnly: true
+          nullable: true
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+          readOnly: true
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Vide : sans échéance (Gratuit).'
+        trial_ends_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        pioneer_discount:
+          type: boolean
+          readOnly: true
+          title: Remise pionnier (−30 %)
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - billing
+      - company
+      - created_at
+      - end_date
+      - features
+      - id
+      - max_admins
+      - max_agents
+      - max_sites
+      - offer
+      - pioneer_discount
+      - start_date
+      - status
+      - trial_ends_on
+    SubscriptionEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - after
+      - author_name
+      - before
+      - created_at
+      - id
+      - kind
+    SubscriptionState:
+      type: object
+      description: What the administrators see of their subscription (EF-58, RG-24).
+      properties:
+        status:
+          $ref: '#/components/schemas/SubscriptionStateStatusEnum'
+        status_label:
+          type: string
+        offer:
+          allOf:
+          - $ref: '#/components/schemas/Offer'
+          nullable: true
+        billing:
+          type: string
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        grace_ends_on:
+          type: string
+          format: date
+          nullable: true
+        trial_ends_on:
+          type: string
+          format: date
+          nullable: true
+        features:
+          type: array
+          items:
+            type: string
+        usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Limit'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Limit'
+      required:
+      - billing
+      - end_date
+      - features
+      - grace_ends_on
+      - offer
+      - status
+      - status_label
+      - trial_ends_on
+      - usage
+      - warnings
+    SubscriptionStateStatusEnum:
+      enum:
+      - trial
+      - active
+      - grace
+      - read_only
+      - none
+      type: string
+      description: |-
+        * `trial` - trial
+        * `active` - active
+        * `grace` - grace
+        * `read_only` - read_only
+        * `none` - none
+    SubscriptionStatusEnum:
+      enum:
+      - trial
+      - active
+      - cancelled
+      type: string
+      description: |-
+        * `trial` - Essai
+        * `active` - Actif
+        * `cancelled` - Résilié
+    TrustEnum:
+      enum:
+      - high
+      - medium
+      type: string
+      description: |-
+        * `high` - Élevé
+        * `medium` - Moyen
+    User:
+      type: object
+      description: Company accounts and their roles (EF-40, ADR-0016).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - roles
+      - username
+    UserRequest:
+      type: object
+      description: Company accounts and their roles (EF-40, ADR-0016).
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 10
+      required:
+      - roles
+      - username
+    WorkDay:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent:
+          type: string
+          format: uuid
+          readOnly: true
+        agent_name:
+          type: string
+          readOnly: true
+        employee_number:
+          type: string
+          readOnly: true
+        unit_name:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WorkDayStatusEnum'
+          readOnly: true
+        first_in:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_out:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        planned_start:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        planned_end:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        late_minutes:
+          type: integer
+          readOnly: true
+        early_leave_minutes:
+          type: integer
+          readOnly: true
+        worked_minutes:
+          type: integer
+          readOnly: true
+        overtime_minutes:
+          type: integer
+          readOnly: true
+        overtime_validated:
+          type: boolean
+          readOnly: true
+        incomplete:
+          type: boolean
+          readOnly: true
+        computed_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - agent
+      - agent_name
+      - computed_at
+      - date
+      - early_leave_minutes
+      - employee_number
+      - first_in
+      - id
+      - incomplete
+      - last_out
+      - late_minutes
+      - overtime_minutes
+      - overtime_validated
+      - planned_end
+      - planned_start
+      - status
+      - unit_name
+      - worked_minutes
+    WorkDayStatusEnum:
+      enum:
+      - pending
+      - present
+      - late
+      - late_justified
+      - absent
+      - absent_justified
+      - incomplete
+      - holiday
+      - 'off'
+      type: string
+      description: |-
+        * `pending` - En cours
+        * `present` - Présent
+        * `late` - En retard
+        * `late_justified` - Retard justifié
+        * `absent` - Absent
+        * `absent_justified` - Absence justifiée
+        * `incomplete` - Incomplète
+        * `holiday` - Jour férié
+        * `off` - Non travaillé
+    WorkDaySummary:
+      type: object
+      properties:
+        days:
+          type: integer
+        present:
+          type: integer
+        late_count:
+          type: integer
+        late_minutes:
+          type: integer
+        early_leave_count:
+          type: integer
+        early_leave_minutes:
+          type: integer
+        absences:
+          type: integer
+        justified_absences:
+          type: integer
+        incomplete:
+          type: integer
+        worked_minutes:
+          type: integer
+        overtime_minutes:
+          type: integer
+      required:
+      - absences
+      - days
+      - early_leave_count
+      - early_leave_minutes
+      - incomplete
+      - justified_absences
+      - late_count
+      - late_minutes
+      - overtime_minutes
+      - present
+      - worked_minutes
+    _Count:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        companies:
+          type: integer
+      required:
+      - companies
+      - key
+      - name
+    _Hour:
+      type: object
+      properties:
+        hour:
+          type: integer
+        count:
+          type: integer
+      required:
+      - count
+      - hour
+    _KioskStat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        site:
+          type: string
+        status:
+          type: string
+        online:
+          type: boolean
+        pending:
+          type: integer
+      required:
+      - id
+      - name
+      - online
+      - pending
+      - site
+      - status
+    _Kpis:
+      type: object
+      properties:
+        present:
+          type: integer
+        late:
+          type: integer
+        absent:
+          type: integer
+        left_early:
+          type: integer
+        on_site:
+          type: integer
+        expected:
+          type: integer
+        anomalies:
+          type: integer
+        agents:
+          type: integer
+      required:
+      - absent
+      - agents
+      - anomalies
+      - expected
+      - late
+      - left_early
+      - on_site
+      - present
+    _Limit:
+      type: object
+      properties:
+        resource:
+          $ref: '#/components/schemas/ResourceEnum'
+        used:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+        blocked:
+          type: boolean
+      required:
+      - blocked
+      - limit
+      - resource
+      - used
+    _Recent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agent_name:
+          type: string
+        site:
+          type: string
+          nullable: true
+        direction:
+          type: string
+        mode:
+          type: string
+        at:
+          type: string
+          format: date-time
+        result:
+          type: string
+        refusal_code:
+          type: string
+      required:
+      - agent_name
+      - at
+      - direction
+      - id
+      - mode
+      - refusal_code
+      - result
+      - site
+    _SiteStat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        radius_m:
+          type: integer
+        present:
+          type: integer
+        late:
+          type: integer
+        absent:
+          type: integer
+      required:
+      - absent
+      - id
+      - late
+      - latitude
+      - longitude
+      - name
+      - present
+      - radius_m
+    _UnitStat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        days:
+          type: integer
+        late:
+          type: integer
+        punctuality:
+          type: number
+          format: double
+      required:
+      - days
+      - id
+      - late
+      - name
+      - punctuality
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    kioskAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Kiosk <kiosk_id>.<token>

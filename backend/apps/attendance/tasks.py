@@ -8,7 +8,7 @@ from celery import shared_task
 from django.utils import timezone
 
 from apps.notifications.models import Notification
-from apps.notifications.services import managers_of, notify, notify_agent
+from apps.notifications.services import administrators, notify, notify_agent
 from apps.organization.models import Agent
 from apps.schedules.selectors import day_schedule
 from apps.tenancy.context import tenant_context
@@ -94,7 +94,7 @@ def absence_alerts() -> list[int]:
             if Notification.objects.filter(kind=Notification.Kind.ABSENT_ALERT, link=link).exists():
                 continue
             notify(
-                managers_of(agent),
+                administrators(),
                 Notification.Kind.ABSENT_ALERT,
                 f"{agent.full_name} n'a pas pointé",
                 f"Attendu à {planned.start:%H:%M}, aucun pointage à {now:%H:%M}.",

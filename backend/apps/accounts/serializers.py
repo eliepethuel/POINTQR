@@ -90,7 +90,7 @@ class AuthResponseSerializer(serializers.Serializer[Any]):
 
 
 class UserSerializer(serializers.ModelSerializer[User]):
-    """Accounts managed by the company administrator (EF-40)."""
+    """Company accounts and their roles (EF-40, ADR-0016)."""
 
     password = serializers.CharField(write_only=True, required=False, min_length=10)
     roles = serializers.ListField(
@@ -114,6 +114,15 @@ class UserSerializer(serializers.ModelSerializer[User]):
 
     def validate_roles(self, value: list[str]) -> list[str]:
         return sorted(set(value))
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        from .services import check_account_change
+
+        target = self.instance
+        roles = attrs.get("roles", target.roles if target else [])
+        active = attrs.get("is_active", target.is_active if target else True)
+        check_account_change(self.context["request"].user, target, roles, active=active)
+        return attrs
 
     def create(self, validated_data: dict[str, Any]) -> User:
         password = validated_data.pop("password", None)

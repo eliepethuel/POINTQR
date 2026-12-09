@@ -1,7 +1,7 @@
 """Acceptance scenarios R1 to R5 (CDC section 12) plus the other anti-fraud controls."""
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 import time_machine
@@ -283,8 +283,9 @@ def test_mode_d_reprinting_the_site_qr_refuses_older_sheets(scene, admin_x):
 
 
 def test_only_an_administrator_prints_the_site_qr(scene, hr_x):
-    assert hr_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
-    assert hr_x.post(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert scene.agent_client.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert scene.agent_client.post(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert hr_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 200
 
 
 def test_checkins_are_append_only_in_the_database(scene):
@@ -311,3 +312,18 @@ def test_hr_sees_anomalies(scene, hr_x):
     refused = hr_x.get("/api/v1/checkins/", {"result": "refused"}).json()["results"]
     assert [r["refusal_code"] for r in refused] == ["OUT_OF_ZONE"]
     assert refused[0]["refusal_label"] == "Hors zone"
+
+
+def test_check_in_after_the_grace_period_is_refused_and_recorded(scene):
+    """RG-25: read only after 15 days of grace; the attempt stays in the anomalies log."""
+    from apps.tenancy import lifecycle
+
+    sub = lifecycle.current_subscription(scene.company)
+    sub.end_date = date(2026, 10, 31)  # grace until 15 November, Monday 16 is read only
+    sub.save()
+    moment = at(7, 45)
+    with time_machine.travel(moment, tick=False):
+        res = scene.scan(moment)
+    body = res.json()
+    assert (body["result"], body["refusal_code"]) == ("refused", "SUBSCRIPTION_EXPIRED")
+    assert body["message"] == "Abonnement expiré"

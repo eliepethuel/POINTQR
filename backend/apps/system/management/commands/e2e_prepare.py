@@ -22,7 +22,7 @@ from apps.kiosks.services import create_pairing_code
 from apps.organization.models import Agent, Site
 from apps.organization.services import ensure_badge_key
 from apps.schedules.models import Schedule
-from apps.system.demo import DEMO_PASSWORD, DEMO_TOTP_SECRET, _company, _site, _user
+from apps.system.fixtures import TEST_PASSWORD, TEST_TOTP_SECRET, make_company, make_site, make_user
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
 from common.crypto import b64url, decrypt, encrypt, new_secret_key
@@ -43,29 +43,28 @@ class Command(BaseCommand):
         with transaction.atomic():
             company = Company.objects.filter(code=CODE).first()
             if company is None:
-                company = _company("Recette E2E", "recette-e2e", CODE, "Test", "enterprise", 500)
-                company.subscriptions.update(max_kiosks=500)
+                company = make_company(
+                    "Recette E2E", "recette-e2e", CODE, "Test", "enterprise", 500
+                )
             with tenant_context(company.id):
                 payload = _dataset(company, options["agents"])
         self.stdout.write(json.dumps(payload))
 
 
 def _dataset(company: Company, count: int) -> dict[str, Any]:
-    site = Site.objects.first() or _site(
+    site = Site.objects.first() or make_site(
         "Siège E2E", "Plateau, Abidjan", LATITUDE, LONGITUDE, radius=300
     )
     schedule = Schedule.objects.first() or Schedule.objects.create(
         name="Journée", start_time=clock(7, 30), end_time=clock(16, 30)
     )
     staff: dict[str, list[str]] = {
-        "admin": [Role.COMPANY_ADMIN],
-        "rh": [Role.HR],
-        "manager": [Role.MANAGER],
-        "auditeur": [Role.AUDITOR],
+        "admin": [Role.OWNER],
+        "rh": [Role.ADMIN],
     }
     for username, roles in staff.items():
         if not User.objects.filter(username=username).exists():
-            _user(company, username, roles, display_name=f"{username} E2E")
+            make_user(company, username, roles, display_name=f"{username} E2E")
     kiosk = Kiosk.objects.filter(site=site, name="Borne de test").first() or Kiosk.objects.create(
         site=site,
         name="Borne de test",
@@ -87,7 +86,7 @@ def _dataset(company: Company, count: int) -> dict[str, Any]:
         ensure_badge_key(agent)
         agent.save()
         username = f"agent{run}{i}"
-        _user(company, username, [Role.AGENT], agent=agent, display_name=agent.full_name)
+        make_user(company, username, [Role.AGENT], agent=agent, display_name=agent.full_name)
         agents.append({"username": username, "name": agent.full_name})
     # EF-09: an agent without any account yet, invited by HR during the test.
     newcomer = Agent(
@@ -102,10 +101,10 @@ def _dataset(company: Company, count: int) -> dict[str, Any]:
     code, _ = create_pairing_code(site, f"Tablette {run}", actor=None)
     return {
         "company_code": company.code,
-        "password": DEMO_PASSWORD,
-        "totp_secret": DEMO_TOTP_SECRET,
+        "password": TEST_PASSWORD,
+        "totp_secret": TEST_TOTP_SECRET,
         "hr": "rh",
-        "staff": {"admin": "admin", "hr": "rh", "manager": "manager", "auditor": "auditeur"},
+        "staff": {"owner": "admin", "admin": "rh"},
         "agents": agents,
         "newcomer": {"name": newcomer.full_name, "username": newcomer.employee_number.lower()},
         "pairing_code": code,

@@ -8,6 +8,7 @@
  * * `fraud` - Tentative de fraude
  * * `request` - Demande
  * * `report` - Rapport prêt
+ * * `subscription` - Abonnement
  */
 export type NotificationKindEnum =
-  'missing_exit' | 'absent_alert' | 'early_leave' | 'fraud' | 'request' | 'report';
+  'missing_exit' | 'absent_alert' | 'early_leave' | 'fraud' | 'request' | 'report' | 'subscription';

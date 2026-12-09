@@ -65,14 +65,17 @@ jobs:
         run: |
           uv run python manage.py spectacular --file openapi.yaml --validate
           git diff --exit-code openapi.yaml
-      - uses: actions/upload-artifact@v5
-        with:
-          name: openapi
-          path: backend/openapi.yaml
+
+  contract:
+    # backend/ publishes the API contract, frontend/ keeps its own copy: they must not drift.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: The frontend copy of the API contract matches the backend's
+        run: diff -u backend/openapi.yaml frontend/openapi.yaml
 
   frontend:
     runs-on: ubuntu-24.04
-    needs: backend
     defaults:
       run:
         working-directory: frontend
@@ -100,7 +103,7 @@ jobs:
   docker:
     # Phase 6 (ADR-0014): build the images, start the whole stack, smoke-test it.
     runs-on: ubuntu-24.04
-    needs: [backend, frontend]
+    needs: [backend, frontend, contract]
     steps:
       - uses: actions/checkout@v5
       - name: Environment with random secrets
@@ -135,12 +138,12 @@ jobs:
         with:
           node-version: "24.22.3"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: e2e/package-lock.json
       - name: Install Playwright
-        working-directory: frontend
+        working-directory: e2e
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: End-to-end tests in the browser, against the containerised stack
-        working-directory: frontend
+        working-directory: e2e
         env:
           E2E_BASE_URL: http://localhost:8080
           E2E_PREPARE: docker compose exec -T -e POINTQR_E2E=1 backend python manage.py e2e_prepare
@@ -152,8 +155,8 @@ jobs:
         with:
           name: playwright-report
           path: |
-            frontend/playwright-report
-            frontend/test-results
+            e2e/playwright-report
+            e2e/test-results
           retention-days: 7
       - name: Logs on failure
         if: failure()

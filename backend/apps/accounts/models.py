@@ -11,15 +11,17 @@ from common.models import TenantModel
 
 
 class Role(models.TextChoices):
-    COMPANY_ADMIN = "company_admin", "Administrateur entreprise"
-    HR = "hr", "Gestionnaire RH"
-    MANAGER = "manager", "Manager"
+    """The roles of a company account (ADR-0016). The kiosk is a machine account, not a user."""
+
+    OWNER = "owner", "Administrateur principal"
+    ADMIN = "admin", "Administrateur secondaire"
     AGENT = "agent", "Agent"
-    AUDITOR = "auditor", "Auditeur"
 
 
+#: Roles allowed to administer the company: the main administrator and the secondary ones.
+ADMIN_ROLES = frozenset({Role.OWNER, Role.ADMIN})
 #: Roles for which two-factor authentication is mandatory (ENF-09).
-MFA_REQUIRED_ROLES = frozenset({Role.COMPANY_ADMIN, Role.HR})
+MFA_REQUIRED_ROLES = ADMIN_ROLES
 
 
 def build_login(company_slug: str | None, username: str) -> str:
@@ -80,6 +82,12 @@ class User(AbstractBaseUser):
         verbose_name = "utilisateur"
         constraints = [
             models.UniqueConstraint(fields=["company", "username"], name="user_unique_per_company"),
+            # At most one main administrator per company (RG-17; « at least one » is a service rule).
+            models.UniqueConstraint(
+                fields=["company"],
+                condition=models.Q(roles__contains=["owner"]),
+                name="one_owner_per_company",
+            ),
             models.CheckConstraint(
                 condition=models.Q(is_superadmin=True) | models.Q(company__isnull=False),
                 name="user_has_company_unless_superadmin",
@@ -91,6 +99,15 @@ class User(AbstractBaseUser):
 
     def has_role(self, *roles: str) -> bool:
         return any(r in self.roles for r in roles)
+
+    @property
+    def is_owner(self) -> bool:
+        return Role.OWNER in self.roles
+
+    @property
+    def is_admin(self) -> bool:
+        """Main or secondary administrator."""
+        return any(r in ADMIN_ROLES for r in self.roles)
 
     @property
     def mfa_required(self) -> bool:

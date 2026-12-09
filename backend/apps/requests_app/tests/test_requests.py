@@ -20,7 +20,7 @@ DAY = date(2026, 11, 16)
 
 @pytest.fixture
 def team(scene, make_client):
-    """Aya's unit has a manager (Kofi); HR exists."""
+    """Kofi is an administrator who also checks in; another administrator (« rh ») exists."""
     unit = factories.OrgUnitFactory(company=scene.company, name="Informatique")
     with tenant_context(scene.company.id):
         scene.agent.org_unit = unit
@@ -29,10 +29,10 @@ def team(scene, make_client):
         scene.other_agent.save()
         unit.manager = scene.other_agent
         unit.save()
-    scene.other_user.roles = [Role.MANAGER, Role.AGENT]
+    scene.other_user.roles = [Role.ADMIN, Role.AGENT]
     with tenant_context(scene.company.id):
         scene.other_user.save()
-    hr_user = factories.make_user(scene.company, Role.HR, username="rh")
+    hr_user = factories.make_user(scene.company, Role.ADMIN, username="rh")
     return scene, hr_user
 
 
@@ -62,7 +62,8 @@ def test_R7_hr_correction_keeps_the_original_and_is_audited(scene, hr_x):
         assert day.late_minutes == 0
 
 
-def test_two_level_circuit_manager_then_hr(team):
+def test_one_level_circuit_by_an_administrator(team):
+    """RG-22: one decision by any administrator; the agent cannot decide."""
     scene, hr_user = team
     with time_machine.travel(at(8, 10), tick=False):
         scene.scan(at(8, 10))
@@ -82,31 +83,21 @@ def test_two_level_circuit_manager_then_hr(team):
         )
         assert created.status_code == 201, created.content
         req = created.json()
-        assert req["status"] == "pending_manager" and req["attachment_url"]
-        # The agent cannot validate their own request; the manager can.
+        assert req["status"] == "pending" and req["attachment_url"]
+        # The agent cannot validate their own request; an administrator can.
         assert (
             scene.agent_client.post(
                 f"/api/v1/requests/{req['id']}/decide/", {"approve": True}, format="json"
             ).status_code
             == 403
         )
-        step1 = scene.other_client.post(
-            f"/api/v1/requests/{req['id']}/decide/", {"approve": True}, format="json"
+        final = scene.other_client.post(
+            f"/api/v1/requests/{req['id']}/decide/",
+            {"approve": True, "comment": "Justifié"},
+            format="json",
         ).json()
-        assert step1["status"] == "pending_hr"
-        from conftest import client_for
-
-        final = (
-            client_for(hr_user)
-            .post(
-                f"/api/v1/requests/{req['id']}/decide/",
-                {"approve": True, "comment": "Justifié"},
-                format="json",
-            )
-            .json()
-        )
     assert final["status"] == "approved"
-    assert [d["level"] for d in final["decisions"]] == ["manager", "hr"]
+    assert [d["decided_by_name"] for d in final["decisions"]] == [scene.other_user.display_name]
     with tenant_context(scene.company.id):
         day = WorkDay.objects.get(agent=scene.agent, date=DAY)
         assert (day.status, day.late_minutes) == ("late_justified", 40)  # RG-11: minutes kept
@@ -117,8 +108,6 @@ def test_two_level_circuit_manager_then_hr(team):
 
 def test_single_level_circuit(team):
     scene, _ = team
-    scene.company.approval_levels = 1
-    scene.company.save()
     with time_machine.travel(at(9, 0), tick=False):
         req = scene.agent_client.post(
             "/api/v1/requests/",
@@ -139,8 +128,6 @@ def test_single_level_circuit(team):
 def test_forgotten_exit_correction_request(team):
     """R6 continued: the agent asks to add the missing exit, the circuit validates it."""
     scene, hr_user = team
-    scene.company.approval_levels = 1
-    scene.company.save()
     with time_machine.travel(at(7, 30), tick=False):
         scene.scan(at(7, 30))
     with time_machine.travel(at(8, 0, day=17), tick=False):
@@ -258,25 +245,15 @@ def test_agent_exports_their_history_as_csv(scene):
     assert len(history["checkins"]) == 1
 
 
-def test_audit_log_is_read_only_and_restricted(scene, admin_x, hr_x, make_client):
-    hr_x.post(
-        "/api/v1/sites/", {"name": "Tentative", "latitude": "1", "longitude": "1"}, format="json"
-    )
+def test_audit_log_is_read_only_and_restricted(scene, admin_x, hr_x):
     admin_x.post(
         "/api/v1/sites/", {"name": "Annexe", "latitude": "5.3", "longitude": "-4.0"}, format="json"
     )
-    auditor = make_client(scene.company, Role.AUDITOR)
-    rows = auditor.get("/api/v1/audit-logs/").json()["results"]
+    rows = hr_x.get("/api/v1/audit-logs/").json()["results"]
     assert any(r["action"] == "site.created" for r in rows)
-    assert hr_x.get("/api/v1/audit-logs/").status_code == 403
+    assert scene.agent_client.get("/api/v1/audit-logs/").status_code == 403
     entry = rows[0]["id"]
     assert admin_x.delete(f"/api/v1/audit-logs/{entry}/").status_code in (403, 405)
-    assert (
-        auditor.post(
-            "/api/v1/sites/", {"name": "x", "latitude": "1", "longitude": "1"}, format="json"
-        ).status_code
-        == 403
-    )
 
 
 def test_schedule_time_used_in_lateness(scene):
@@ -309,8 +286,6 @@ def test_failed_correction_leaves_the_request_pending(team, monkeypatch):
     from common.exceptions import DomainError
 
     scene, _ = team
-    scene.company.approval_levels = 1
-    scene.company.save()
     with time_machine.travel(at(8, 0, day=17), tick=False):
         req = scene.agent_client.post(
             "/api/v1/requests/",
@@ -335,6 +310,33 @@ def test_failed_correction_leaves_the_request_pending(team, monkeypatch):
     assert res.status_code == 400
     with tenant_context(scene.company.id):
         kept = Request.objects.get(id=req["id"])
-        assert kept.status == Request.Status.PENDING_MANAGER
+        assert kept.status == Request.Status.PENDING
         assert kept.resulting_checkin_id is None
         assert not RequestDecision.objects.filter(request=kept).exists()
+
+
+def test_an_administrator_does_not_validate_their_own_request(team):
+    """Unless they are the only administrator: a one-person structure must not stay blocked."""
+    scene, hr_user = team
+    with time_machine.travel(at(9, 0), tick=False):
+        req = scene.other_client.post(
+            "/api/v1/requests/",
+            {
+                "kind": "justification",
+                "category": "absence",
+                "target_date": "2026-11-16",
+                "reason": "Mission à Yamoussoukro",
+            },
+            format="json",
+        ).json()
+        own = scene.other_client.post(
+            f"/api/v1/requests/{req['id']}/decide/", {"approve": True}, format="json"
+        )
+        assert own.status_code == 403
+        with tenant_context(scene.company.id):
+            hr_user.is_active = False
+            hr_user.save()
+        alone = scene.other_client.post(
+            f"/api/v1/requests/{req['id']}/decide/", {"approve": True}, format="json"
+        )
+    assert alone.status_code == 200 and alone.json()["status"] == "approved"

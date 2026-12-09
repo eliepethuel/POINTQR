@@ -7,7 +7,7 @@ export
 OWNER_DB = DATABASE_URL=$(MIGRATION_DATABASE_URL)
 
 .PHONY: env db-init install migrate api worker beat front test test-back test-front lint lint-back \
-        lint-front format openapi client seed e2e docker-up docker-down docker-seed
+        lint-front format openapi client superadmin e2e docker-up docker-down
 
 env:
 	@./infra/scripts/init-env.sh
@@ -20,6 +20,7 @@ db-init:
 install:
 	cd backend && uv sync --frozen
 	cd frontend && npm ci --no-audit --no-fund
+	cd e2e && npm ci --no-audit --no-fund
 
 migrate:
 	cd backend && $(OWNER_DB) uv run python manage.py migrate --noinput
@@ -36,8 +37,8 @@ beat:
 front:
 	cd frontend && npm start
 
-seed:
-	cd backend && $(OWNER_DB) uv run python manage.py seed_demo
+superadmin:
+	cd backend && $(OWNER_DB) uv run python manage.py create_superadmin
 
 test: test-back test-front
 
@@ -65,10 +66,11 @@ openapi:
 	  uv run python manage.py spectacular --file openapi.yaml --validate
 
 client: openapi
+	cp backend/openapi.yaml frontend/openapi.yaml
 	cd frontend && npm run api:generate
 
 e2e:
-	cd frontend && npx playwright test
+	cd e2e && npx playwright test
 
 # Full stack in containers on http://localhost:8080 (ADR-0014)
 docker-up:
@@ -77,5 +79,3 @@ docker-up:
 docker-down:
 	docker compose down
 
-docker-seed:
-	docker compose --profile demo run --rm seed

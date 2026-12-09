@@ -45,7 +45,7 @@ export class KioskPage {
   private readonly staff = inject(Session);
   private readonly router = inject(Router);
   /** An administrator turned their own device into a kiosk (EF-55): let them leave it. */
-  protected readonly canLeave = computed(() => this.staff.hasRole('company_admin'));
+  protected readonly canLeave = computed(() => this.staff.hasRole('owner', 'admin'));
   private readonly theme = inject(ThemeService);
 
   protected readonly token = signal<string | null>(null);

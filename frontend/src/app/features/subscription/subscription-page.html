@@ -1,0 +1,133 @@
+<pq-page-header
+  title="Abonnement"
+  eyebrow="Administration"
+  subtitle="Votre offre, son usage et les fonctions incluses."
+/>
+
+@if (state.value(); as s) {
+  <section class="pq-card status" [class]="'is-' + s.status">
+    <div>
+      <p class="eyebrow">Offre actuelle</p>
+      <h2>{{ s.offer?.name ?? 'Aucune offre' }}</h2>
+      @if (s.offer) {
+        <p class="muted">{{ priceOf(s.offer) }}</p>
+      }
+    </div>
+    <div class="state">
+      <span
+        class="pq-badge"
+        [class.pq-badge-success]="s.status === 'active'"
+        [class.pq-badge-highlight]="s.status === 'trial' || s.status === 'grace'"
+        [class.pq-badge-danger]="s.status === 'read_only' || s.status === 'none'"
+        >{{ s.status_label }}</span
+      >
+      @switch (s.status) {
+        @case ('trial') {
+          <p>Essai jusqu'au {{ s.trial_ends_on | date: 'dd/MM/yyyy' }}, puis offre Gratuit.</p>
+        }
+        @case ('grace') {
+          <p>
+            Échu le {{ s.end_date | date: 'dd/MM/yyyy' }}. Les pointages continuent jusqu'au
+            {{ s.grace_ends_on | date: 'dd/MM/yyyy' }} : renouvelez avant cette date.
+          </p>
+        }
+        @case ('read_only') {
+          <p>
+            Lecture seule depuis le {{ s.grace_ends_on | date: 'dd/MM/yyyy' }} : les pointages sont
+            refusés, vos données restent consultables et exportables.
+          </p>
+        }
+        @default {
+          @if (s.end_date) {
+            <p>Jusqu'au {{ s.end_date | date: 'dd/MM/yyyy' }}.</p>
+          } @else {
+            <p>Sans échéance.</p>
+          }
+        }
+      }
+    </div>
+  </section>
+
+  <section class="usage">
+    @for (limit of s.usage; track limit.resource; let i = $index) {
+      <article class="pq-card meter" pqRevealOnScroll [revealIndex]="i" [class]="tone(limit)">
+        <p class="eyebrow">{{ resourceLabels[limit.resource] }}</p>
+        <p class="figure pq-mono">
+          {{ limit.used }}<span> / {{ limitOf(limit.limit) }}</span>
+        </p>
+        @if (limit.limit) {
+          <div
+            class="bar"
+            role="progressbar"
+            [attr.aria-valuenow]="percent(limit)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-label]="resourceLabels[limit.resource]"
+          >
+            <span [style.transform]="'scaleX(' + percent(limit) / 100 + ')'"></span>
+          </div>
+        }
+        @if (limit.blocked) {
+          <p class="hint">Limite atteinte : les ajouts sont bloqués.</p>
+        } @else if (tone(limit) === 'warn') {
+          <p class="hint">Plus de 80 % utilisés.</p>
+        }
+      </article>
+    }
+  </section>
+
+  <section class="pq-card">
+    <h3>Fonctions</h3>
+    <ul class="features">
+      @for (feature of allFeatures; track feature) {
+        <li [class.off]="!has(feature)">
+          <span aria-hidden="true">{{ has(feature) ? '✓' : '—' }}</span>
+          {{ featureLabels[feature] }}
+          @if (!has(feature)) {
+            <span class="sr-only">(non incluse)</span>
+          }
+        </li>
+      }
+    </ul>
+    <p class="muted">Bornes illimitées dans toutes les offres.</p>
+  </section>
+}
+
+<section class="pq-card">
+  <h3>Changer d'offre</h3>
+  <p class="muted">
+    Contactez l'équipe PointQR pour changer d'offre. Un passage à une offre inférieure demande
+    d'abord de désactiver les agents ou sites en trop ; rien n'est jamais supprimé.
+  </p>
+  <div class="offers">
+    @for (offer of offers(); track offer.id) {
+      <article class="offer" [class.current]="offer.code === state.value()?.offer?.code">
+        <h4>{{ offer.name }}</h4>
+        <p class="price">{{ priceOf(offer) }}</p>
+        <p class="muted">{{ capacityOf(offer) }}</p>
+        @if (offer.code === state.value()?.offer?.code) {
+          <span class="pq-badge pq-badge-accent">offre actuelle</span>
+        }
+      </article>
+    }
+  </div>
+</section>
+
+@if (isOwner() && history.value(); as events) {
+  <section class="pq-card">
+    <h3>Historique</h3>
+    <ol class="history">
+      @for (event of events; track event.id) {
+        <li>
+          <span class="pq-mono muted">{{ event.created_at | date: 'dd/MM/yyyy' }}</span>
+          {{ eventLabels[event.kind] ?? event.kind }}
+          @if (event.after?.offer) {
+            : {{ offerName(event.after.offer) }}
+          }
+        </li>
+      } @empty {
+        <li class="muted">Aucun changement.</li>
+      }
+    </ol>
+  </section>
+}

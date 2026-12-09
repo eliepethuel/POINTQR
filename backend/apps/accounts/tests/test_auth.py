@@ -53,7 +53,7 @@ def test_same_username_in_two_companies_is_isolated(company_x, company_y):
 
 
 def test_hr_must_enrol_then_verify_totp(company_x):
-    user = make_user(company_x, Role.HR, username="rh")
+    user = make_user(company_x, Role.ADMIN, username="rh")
     client = APIClient()
     res = client.post(LOGIN, {"company_code": "MINX", "username": "rh", "password": PASSWORD})
     body = res.json()
@@ -71,7 +71,7 @@ def test_hr_must_enrol_then_verify_totp(company_x):
 
 
 def test_privileged_endpoint_refuses_token_without_mfa(company_x, make_client):
-    client = make_client(company_x, Role.HR, mfa=False)
+    client = make_client(company_x, Role.ADMIN, mfa=False)
     assert client.get(reverse("v1:agent-list")).status_code == 403
 
 

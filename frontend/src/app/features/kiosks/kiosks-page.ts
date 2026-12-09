@@ -234,7 +234,7 @@ export class KiosksPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly session = inject(Session);
-  protected readonly canEdit = computed(() => this.session.hasRole('company_admin'));
+  protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly kiosks = resource({
     loader: () => this.api.invoke(kiosksList, { limit: 100 }),
   });

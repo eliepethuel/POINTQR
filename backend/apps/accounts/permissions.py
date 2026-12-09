@@ -1,4 +1,4 @@
-"""Role-based permissions (section 4). MFA is required for admin and HR actions (ENF-09)."""
+"""Role-based permissions (ADR-0016). MFA is required for administrators (ENF-09)."""
 
 from typing import Any
 
@@ -47,10 +47,10 @@ def role_permission(*roles: str, read: tuple[str, ...] = ()) -> type[HasRole]:
     )
 
 
-IsCompanyAdmin = role_permission(Role.COMPANY_ADMIN)
-IsHrOrAdmin = role_permission(Role.COMPANY_ADMIN, Role.HR, read=(Role.AUDITOR,))
-IsManagerOrAbove = role_permission(Role.COMPANY_ADMIN, Role.HR, Role.MANAGER, read=(Role.AUDITOR,))
-ConfigReadable = role_permission(Role.COMPANY_ADMIN, read=(Role.HR, Role.MANAGER, Role.AUDITOR))
+#: The main administrator only: subscription, other administrators, role transfer (ADR-0016).
+IsOwner = role_permission(Role.OWNER)
+#: Any administrator, main or secondary: settings, agents, validations, reports.
+IsAdmin = role_permission(Role.OWNER, Role.ADMIN)
 
 
 class IsPlatformAdmin(BasePermission):

@@ -131,6 +131,9 @@ def test_invite_all_skips_active_and_pending_accounts(company_x, hr_x, agent, cl
     assert hr_x.post("/api/v1/agents/invite-all/").json()["invited"] == 0
 
 
-def test_only_hr_and_admin_can_invite(company_x, make_client, agent):
-    manager = make_client(company_x, Role.MANAGER)
-    assert manager.post(f"/api/v1/agents/{agent.id}/invite/").status_code == 403
+def test_only_administrators_can_invite(company_x, make_client, agent):
+    other = factories.AgentFactory(company=company_x)
+    an_agent = make_client(company_x, Role.AGENT, agent=other)
+    assert an_agent.post(f"/api/v1/agents/{agent.id}/invite/").status_code == 403
+    invite = make_client(company_x, Role.ADMIN).post(f"/api/v1/agents/{agent.id}/invite/")
+    assert invite.status_code == 200

@@ -60,9 +60,8 @@ ignore = ["RUF012", "RUF001", "RUF002", "RUF003", "E501", "N818"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106", "PT011", "PT012", "PT018", "N805", "N802", "F811", "RUF059"]
 "config/settings/*.py" = ["F403", "F405"]
-# Public demonstration data: fixed credentials and a deterministic RNG are intended.
-"apps/system/demo.py" = ["S105", "S311", "E501"]
-"**/demo.py" = ["S311", "E501"]
+# Automated-test fixtures (e2e, load test): fixed public test credentials are intended.
+"apps/system/fixtures.py" = ["S105"]
 "**/management/commands/*.py" = ["E501"]
 
 [tool.pytest.ini_options]

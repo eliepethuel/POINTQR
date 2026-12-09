@@ -179,3 +179,82 @@ def logout(raw: str | None) -> None:
         return
     with contextlib.suppress(TokenError):
         RefreshToken(raw).blacklist()  # type: ignore[arg-type]
+
+
+# --- Company roles (ADR-0016, RG-17) -------------------------------------------------------
+
+
+def check_account_change(
+    actor: User, target: User | None, roles: list[str], *, active: bool = True
+) -> None:
+    """Who may give which role. ``target`` is None for a new account.
+
+    - the main administrator role only moves through ``transfer_ownership``;
+    - naming, changing or removing a secondary administrator is for the main administrator;
+    - the main administrator cannot be deactivated (transfer the role first).
+    """
+    from .models import Role
+
+    before = set(target.roles) if target else set()
+    after = set(roles)
+    if (Role.OWNER in after) != (Role.OWNER in before):
+        raise DomainError(
+            "Le rôle d'administrateur principal se transfère depuis son propre compte.",
+            code="owner_transfer_only",
+            status_code=400,
+        )
+    if target is not None and target.is_owner and not active:
+        raise DomainError(
+            "L'administrateur principal ne peut pas être désactivé : transférez d'abord son rôle.",
+            code="owner_required",
+            status_code=400,
+        )
+    touches_admin = Role.ADMIN in before or Role.ADMIN in after
+    if touches_admin and not actor.is_owner:
+        raise DomainError(
+            "Seul l'administrateur principal nomme ou retire les administrateurs.",
+            code="owner_only",
+            status_code=403,
+        )
+    # A new secondary administrator takes a slot of the offer (§11.1).
+    was_counted = (
+        Role.ADMIN in before and Role.OWNER not in before and bool(target and target.is_active)
+    )
+    counted = Role.ADMIN in after and Role.OWNER not in after and active
+    if counted and not was_counted and actor.company is not None:
+        from apps.tenancy import lifecycle
+
+        lifecycle.check_limit(actor.company, "admins")
+
+
+def transfer_ownership(actor: User, target: User, *, request: HttpRequest | None = None) -> User:
+    """The main administrator hands their role over (RG-17, EF-54); they stay administrator."""
+    from .models import Role
+
+    if not actor.is_owner:
+        raise DomainError(
+            "Seul l'administrateur principal peut transférer son rôle.",
+            code="owner_only",
+            status_code=403,
+        )
+    if target.id == actor.id or not target.is_active or target.company_id != actor.company_id:
+        raise DomainError(
+            "Choisissez un autre compte actif de l'entreprise.",
+            code="invalid_target",
+            status_code=400,
+        )
+    keep_agent = [Role.AGENT] if Role.AGENT in actor.roles else []
+    actor.roles = sorted({Role.ADMIN, *keep_agent})
+    actor.save(update_fields=["roles"])  # free the unique « one owner » slot first
+    target_agent = [Role.AGENT] if Role.AGENT in target.roles else []
+    target.roles = sorted({Role.OWNER, *target_agent})
+    target.save(update_fields=["roles"])
+    record(
+        "company.owner_transferred",
+        target,
+        actor=actor,
+        request=request,
+        before={"owner": actor.username},
+        after={"owner": target.username},
+    )
+    return target

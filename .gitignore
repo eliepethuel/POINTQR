@@ -21,8 +21,10 @@ node_modules/
 frontend/dist/
 frontend/.angular/
 frontend/coverage/
-frontend/test-results/
-frontend/playwright-report/
+e2e/test-results/
+e2e/playwright-report/
+e2e/tests/.data.json
+e2e/tests/__screenshots__/
 
 # OS / IDE
 .DS_Store

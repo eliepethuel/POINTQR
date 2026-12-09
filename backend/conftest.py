@@ -54,9 +54,11 @@ def make_client() -> Callable[..., APIClient]:
 
 @pytest.fixture
 def admin_x(company_x: Company, make_client: Callable[..., APIClient]) -> APIClient:
-    return make_client(company_x, Role.COMPANY_ADMIN)
+    """The main administrator of company X (ADR-0016)."""
+    return make_client(company_x, Role.OWNER)
 
 
 @pytest.fixture
 def hr_x(company_x: Company, make_client: Callable[..., APIClient]) -> APIClient:
-    return make_client(company_x, Role.HR)
+    """A secondary administrator of company X (the former « RH » role)."""
+    return make_client(company_x, Role.ADMIN)
