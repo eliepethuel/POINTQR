@@ -22,6 +22,7 @@ ALLOWED_PREFIXES = (
     "/api/v1/kiosk/heartbeat/",
     "/api/v1/reports/",
     "/api/v1/notifications/",
+    "/api/v1/billing/",  # an expired company must be able to pay (EF-61)
 )
 
 

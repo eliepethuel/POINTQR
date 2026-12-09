@@ -107,7 +107,9 @@ class _Limit(serializers.Serializer[Any]):
 class SubscriptionStateSerializer(serializers.Serializer[Any]):
     """What the administrators see of their subscription (EF-58, RG-24)."""
 
-    status = serializers.ChoiceField(choices=["trial", "active", "grace", "read_only", "none"])
+    status = serializers.ChoiceField(
+        choices=["trial", "active", "grace", "read_only", "none", "archived"]
+    )
     status_label = serializers.CharField()
     offer = OfferSerializer(allow_null=True)
     billing = serializers.CharField(allow_null=True)
@@ -117,6 +119,8 @@ class SubscriptionStateSerializer(serializers.Serializer[Any]):
     features = serializers.ListField(child=serializers.CharField())
     usage = _Limit(many=True)
     warnings = _Limit(many=True)
+    mobile_money = serializers.BooleanField()
+    extra_site_price = serializers.IntegerField()
 
 
 class CompanySerializer(serializers.ModelSerializer[Company]):

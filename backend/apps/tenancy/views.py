@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.conf import settings
 from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
@@ -418,6 +419,9 @@ def subscription_payload(company: Company) -> dict[str, Any]:
             for r in ("agents", "sites", "admins")
         ],
         "warnings": lifecycle.warnings(company),
+        # EF-61: transfer always; Mobile Money once a provider is configured.
+        "mobile_money": bool(settings.PAYMENT_PROVIDER),
+        "extra_site_price": settings.EXTRA_SITE_MONTHLY_PRICE,
     }
 
 
