@@ -169,7 +169,7 @@ rôles ; un manager qui pointe aussi garde le rôle « Agent ».
 ## 4. Installer une borne
 
 Une borne est une tablette ou un écran fixé à l'entrée. Elle affiche un QR code qui change
-**toutes les 30 secondes**.
+**toutes les 10 secondes**. Un QR n'est plus accepté 30 secondes après son apparition.
 
 1. Dans le back-office, ouvrez `Bornes` et cliquez sur **Nouvelle borne**. Choisissez le site et un
    nom (par exemple « Entrée principale »), puis cliquez sur **Générer le code**.
@@ -235,7 +235,7 @@ téléphone lié ; la confiance est notée « moyenne ».
 | Mode | Comment ça marche | Confiance |
 |---|---|---|
 | A — borne + téléphone | l'agent scanne le QR de la borne | élevée |
-| B — QR personnel | l'application affiche un QR qui change toutes les 30 s, la borne le scanne (utile sans connexion) | élevée |
+| B — QR personnel | l'application affiche un QR qui change toutes les 10 s, la borne le scanne (utile sans connexion) | élevée |
 | C — badge imprimé | carte QR, scannée par la borne | moyenne |
 | D — QR de site affiché seul | voir §5 | moyenne |
 
@@ -373,7 +373,7 @@ Connexion sans code entreprise, puis `/plateforme`.
 
 | Message | Cause | Que faire |
 |---|---|---|
-| QR expiré | le QR date de plus de 30 s (photo, capture d'écran) | scanner la borne directement |
+| QR expiré | le QR a plus de 30 s (photo, capture d'écran) | scanner la borne directement |
 | QR déjà utilisé | même QR, même téléphone, scanné deux fois | attendre le QR suivant |
 | QR invalide | ce n'est pas un QR PointQR, ou il a été modifié | scanner la borne de votre site |
 | Borne révoquée | la borne a été désactivée | prévenir l'administrateur |
