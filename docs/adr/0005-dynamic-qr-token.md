@@ -1,6 +1,6 @@
 # ADR-0005 — Format du jeton QR dynamique et anti-rejeu
 
-- Statut : accepté
+- Statut : accepté, fenêtre modifiée par ADR-0015 (10 s, 3 fenêtres acceptées)
 - Date : 2026-11-20
 
 ## Décision
