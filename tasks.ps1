@@ -188,7 +188,12 @@ switch ($Target) {
     try { Invoke-Checked $Backend { uv run python manage.py spectacular --file openapi.yaml --validate } }
     finally { Remove-Item Env:DJANGO_SETTINGS_MODULE -ErrorAction SilentlyContinue }
   }
-  'client'     { & $PSCommandPath openapi; Invoke-Checked $Frontend { npm run api:generate } }
+  'client'     {
+    # The frontend owns a copy of the API contract: it never reads the backend folder itself.
+    & $PSCommandPath openapi
+    Copy-Item (Join-Path $Backend 'openapi.yaml') (Join-Path $Frontend 'openapi.yaml')
+    Invoke-Checked $Frontend { npm run api:generate }
+  }
   'e2e'        { Invoke-Checked $Frontend { npx playwright test } }
   'docker-up'  { Invoke-Checked $Root { docker compose up -d --build } }
   'docker-down' { Invoke-Checked $Root { docker compose down } }

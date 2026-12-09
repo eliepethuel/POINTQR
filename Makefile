@@ -65,6 +65,7 @@ openapi:
 	  uv run python manage.py spectacular --file openapi.yaml --validate
 
 client: openapi
+	cp backend/openapi.yaml frontend/openapi.yaml
 	cd frontend && npm run api:generate
 
 e2e:
