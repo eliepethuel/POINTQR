@@ -57,6 +57,9 @@ api_v1: list[URLPattern | URLResolver] = [
     path("auth/", include((auth_urls, "auth"))),
     path("settings/company/", tenancy.CompanySettingsView.as_view(), name="company-settings"),
     path("offers/", tenancy.PublicOffersView.as_view(), name="offers"),
+    path("signup/", tenancy.SignupView.as_view(), name="signup"),
+    path("signup/confirm/", tenancy.SignupConfirmView.as_view(), name="signup-confirm"),
+    path("signup/legal/", tenancy.LegalVersionsView.as_view(), name="signup-legal"),
     path("subscription/", tenancy.MySubscriptionView.as_view(), name="subscription"),
     path(
         "subscription/history/",

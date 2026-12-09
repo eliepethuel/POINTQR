@@ -9,8 +9,16 @@ from django.db import models
 
 class Company(models.Model):
     class Status(models.TextChoices):
+        PENDING = "pending", "En attente"  # self sign-up, e-mail not confirmed yet (EF-50)
         ACTIVE = "active", "Active"
         SUSPENDED = "suspended", "Suspendue"
+
+    class Size(models.TextChoices):
+        XS = "1-10", "1 à 10 personnes"
+        S = "11-50", "11 à 50 personnes"
+        M = "51-200", "51 à 200 personnes"
+        L = "201-500", "201 à 500 personnes"
+        XL = "500+", "Plus de 500 personnes"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     legal_name = models.CharField("raison sociale", max_length=200)
@@ -35,6 +43,9 @@ class Company(models.Model):
     contact_phone = models.CharField("téléphone du contact", max_length=32, blank=True)
     logo = models.FileField("logo", upload_to="logos/", blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    size = models.CharField("taille", max_length=8, choices=Size.choices, blank=True)
+    #: Set when the main administrator finishes (or skips) the setup assistant (EF-04).
+    setup_completed_at = models.DateTimeField("mise en place terminée le", null=True, blank=True)
 
     # Settings (all values are defaults the company can change)
     primary_color = models.CharField(max_length=7, default="#7C5CFF")
@@ -192,3 +203,31 @@ class SubscriptionEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.company} — {self.kind}"
+
+
+class Signup(models.Model):
+    """A self sign-up (EF-50, EF-51, ADR-0018): the e-mail to confirm and the legal acceptance.
+
+    Platform table (no company column for RLS): it is read before the company is active.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.OneToOneField(Company, on_delete=models.CASCADE, related_name="signup")
+    email = models.EmailField("e-mail de l'administrateur principal", db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    #: ENF-24: versions of the CGU and of the data processing agreement accepted, with proof.
+    terms_version = models.CharField("version des CGU", max_length=20)
+    dpa_version = models.CharField("version du contrat de traitement", max_length=20)
+    accepted_at = models.DateTimeField("acceptées le")
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "inscription"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.company} — {self.email}"
