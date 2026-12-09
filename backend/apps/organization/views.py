@@ -12,6 +12,9 @@ from rest_framework.response import Response
 
 from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
+from apps.tenancy import lifecycle
+from apps.tenancy.models import Feature
+from common.request import company_of
 
 from . import selectors, services
 from .importer import import_agents
@@ -76,11 +79,17 @@ class SiteViewSet(AuditedModelViewSet):
         return selectors.sites_with_counts()
 
     def perform_create(self, serializer: Any) -> None:
+        lifecycle.check_limit(company_of(self.request), "sites")
         site = Site(**serializer.validated_data)
         services.ensure_site_key(site)
         site.save()
         serializer.instance = site
         record("site.created", site, actor=self.request.user, request=self.request._request)
+
+    def perform_update(self, serializer: Any) -> None:
+        if not serializer.instance.is_active and serializer.validated_data.get("is_active"):
+            lifecycle.check_limit(company_of(self.request), "sites")  # reactivation takes a slot
+        super().perform_update(serializer)
 
 
 class OrgUnitViewSet(AuditedModelViewSet):
@@ -115,11 +124,22 @@ class AgentViewSet(AuditedModelViewSet):
         return qs
 
     def perform_create(self, serializer: Any) -> None:
+        if serializer.validated_data.get("status", Agent.Status.ACTIVE) == Agent.Status.ACTIVE:
+            lifecycle.check_limit(company_of(self.request), "agents")
         agent = Agent(**serializer.validated_data)
         services.ensure_badge_key(agent)
         agent.save()
         serializer.instance = agent
         record("agent.created", agent, actor=self.request.user, request=self.request._request)
+
+    def perform_update(self, serializer: Any) -> None:
+        reactivated = (
+            serializer.instance.status != Agent.Status.ACTIVE
+            and serializer.validated_data.get("status") == Agent.Status.ACTIVE
+        )
+        if reactivated:
+            lifecycle.check_limit(company_of(self.request), "agents")  # RG-21 / RG-24
+        super().perform_update(serializer)
 
     def perform_destroy(self, instance: Agent) -> None:
         # Agents are never deleted (their check-ins are kept for 5 years): deactivate instead.
@@ -144,8 +164,15 @@ class AgentViewSet(AuditedModelViewSet):
         payload = ImportRequestSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         upload = payload.validated_data["file"]
+        company = company_of(request)
+        lifecycle.require(company, Feature.EXCEL_IMPORT)
         try:
-            report = import_agents(upload.name, upload, dry_run=payload.validated_data["dry_run"])
+            report = import_agents(
+                upload.name,
+                upload,
+                dry_run=payload.validated_data["dry_run"],
+                check_new=lambda n: lifecycle.check_limit(company, "agents", n),
+            )
         except ValueError as exc:
             return Response(
                 {
