@@ -4,15 +4,14 @@ from django.db import transaction
 from django.db.models import QuerySet
 from rest_framework import mixins, serializers, viewsets
 
-from apps.accounts.models import Role
-from apps.accounts.permissions import role_permission
+from apps.accounts.permissions import IsAdmin
 from common.downloads import signed_url
 from common.request import company_of
 
 from . import tasks
 from .models import ReportJob, ReportSchedule
 
-ReportUsers = role_permission(Role.COMPANY_ADMIN, Role.HR, read=(Role.AUDITOR,))
+ReportUsers = IsAdmin
 
 
 class ReportJobSerializer(serializers.ModelSerializer[ReportJob]):

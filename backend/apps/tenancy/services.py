@@ -39,7 +39,7 @@ def onboard_company(data: dict[str, Any], *, actor: Any, request: Any = None) ->
                 company=company,
                 email=data.get("admin_email", ""),
                 display_name="Administrateur",
-                roles=[Role.COMPANY_ADMIN],
+                roles=[Role.OWNER],
             )
             record("company.onboarded", company, actor=actor, request=request)
     return company

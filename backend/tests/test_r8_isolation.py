@@ -18,7 +18,7 @@ from tests import factories
 
 pytestmark = pytest.mark.django_db
 
-PRIVILEGED_ROLES = (Role.COMPANY_ADMIN, Role.HR, Role.MANAGER, Role.AUDITOR, Role.AGENT)
+PRIVILEGED_ROLES = (Role.ADMIN, Role.ADMIN, Role.ADMIN, Role.ADMIN, Role.AGENT)
 
 #: Models served by platform-only routes (super-admin console), out of the tenant scope.
 PLATFORM_MODELS = {Company, Subscription}

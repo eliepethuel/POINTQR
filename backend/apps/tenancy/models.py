@@ -43,12 +43,6 @@ class Company(models.Model):
         default=150,
         validators=[MinValueValidator(20), MaxValueValidator(5000)],
     )
-    approval_levels = models.PositiveSmallIntegerField(
-        "niveaux de validation",
-        default=2,
-        validators=[MinValueValidator(1), MaxValueValidator(2)],
-        help_text="1 = manager seul, 2 = manager puis RH (EF-31).",
-    )
     wifi_check_enabled = models.BooleanField("contrôle Wi-Fi", default=False)
     break_checkins_enabled = models.BooleanField("pointage des pauses", default=False)
     retention_checkins_years = models.PositiveSmallIntegerField(default=5)

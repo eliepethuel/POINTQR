@@ -43,11 +43,18 @@ def test_admin_creates_site_and_it_is_audited(admin_x, company_x):
         assert AuditLog.objects.filter(action="site.created").count() == 1
 
 
-def test_hr_cannot_change_site_configuration(hr_x, company_x):
+def test_an_agent_cannot_change_site_configuration(company_x, make_client):
     site = SiteFactory(company=company_x)
-    res = hr_x.patch(reverse("v1:site-detail", args=[site.id]), {"radius_m": 999}, format="json")
+    agent = make_client(company_x, Role.AGENT, agent=AgentFactory(company=company_x))
+    res = agent.patch(reverse("v1:site-detail", args=[site.id]), {"radius_m": 999}, format="json")
     assert res.status_code == 403
-    assert hr_x.get(reverse("v1:site-list")).status_code == 200
+    assert agent.get(reverse("v1:site-list")).status_code == 403
+
+
+def test_a_secondary_administrator_configures_sites(hr_x, company_x):
+    site = SiteFactory(company=company_x)
+    res = hr_x.patch(reverse("v1:site-detail", args=[site.id]), {"radius_m": 300}, format="json")
+    assert res.status_code == 200 and res.json()["radius_m"] == 300
 
 
 def test_org_tree_nests_units(admin_x, company_x):
@@ -109,18 +116,14 @@ def test_csv_import_with_semicolons(hr_x, company_x):
     assert res.json()["created"] == 1
 
 
-def test_manager_sees_only_their_units(company_x, make_client):
+def test_an_administrator_sees_the_whole_company(company_x, make_client):
+    """No per-unit scope in v1.2 (ADR-0016): an administrator sees every agent."""
     unit = OrgUnitFactory(company=company_x)
     other = OrgUnitFactory(company=company_x)
-    manager_agent = AgentFactory(company=company_x, org_unit=unit)
-    with tenant_context(company_x.id):
-        unit.manager = manager_agent
-        unit.save()
-    mine = AgentFactory(company=company_x, org_unit=unit)
+    AgentFactory(company=company_x, org_unit=unit)
     AgentFactory(company=company_x, org_unit=other)
-    client = make_client(company_x, Role.MANAGER, agent=manager_agent)
-    ids = {a["id"] for a in client.get(reverse("v1:agent-list")).json()["results"]}
-    assert str(mine.id) in ids and len(ids) == 2
+    client = make_client(company_x, Role.ADMIN)
+    assert client.get(reverse("v1:agent-list")).json()["count"] == 2
 
 
 def test_agents_are_deactivated_not_deleted(hr_x, company_x):
@@ -172,14 +175,53 @@ def test_users_management_by_admin(admin_x, company_x):
     res = admin_x.post(
         reverse("v1:user-list"),
         {
-            "username": "Manager1",
+            "username": "Adjoint1",
             "password": "Tres-secret-2026",
-            "roles": ["manager", "agent"],
+            "roles": ["admin", "agent"],
         },
         format="json",
     )
     assert res.status_code == 201, res.content
-    assert res.json()["roles"] == ["agent", "manager"]
+    assert res.json()["roles"] == ["admin", "agent"]
     make_user(company_x, Role.AGENT, username="other")
     names = {u["username"] for u in admin_x.get(reverse("v1:user-list")).json()["results"]}
-    assert {"manager1", "other"} <= names
+    assert {"adjoint1", "other"} <= names
+
+
+def test_only_the_owner_names_secondary_administrators(hr_x):
+    """RG-17 / ADR-0016: a secondary administrator cannot create another one."""
+    res = hr_x.post(
+        reverse("v1:user-list"),
+        {"username": "adjoint2", "password": "Tres-secret-2026", "roles": ["admin"]},
+        format="json",
+    )
+    assert res.status_code == 403 and res.json()["code"] == "owner_only"
+
+
+def test_the_owner_role_only_moves_by_transfer(admin_x, company_x):
+    res = admin_x.post(
+        reverse("v1:user-list"),
+        {"username": "second", "password": "Tres-secret-2026", "roles": ["owner"]},
+        format="json",
+    )
+    assert res.status_code == 400 and res.json()["code"] == "owner_transfer_only"
+    me = admin_x.get(reverse("v1:auth:me")).json()
+    deactivate = admin_x.patch(
+        reverse("v1:user-detail", args=[me["id"]]), {"is_active": False}, format="json"
+    )
+    assert deactivate.status_code == 400 and deactivate.json()["code"] == "owner_required"
+
+
+def test_the_owner_transfers_their_role_and_stays_administrator(admin_x, company_x):
+    from apps.accounts.models import User
+
+    target = make_user(company_x, Role.ADMIN, Role.AGENT, username="successeur")
+    res = admin_x.post(reverse("v1:user-make-owner", args=[target.id]))
+    assert res.status_code == 200, res.content
+    assert res.json()["roles"] == ["agent", "owner"]
+    with tenant_context(company_x.id):
+        owners = User.objects.filter(roles__contains=[Role.OWNER])
+        assert [u.username for u in owners] == ["successeur"]
+    # The former owner is now a secondary administrator: they cannot transfer any more.
+    again = admin_x.post(reverse("v1:user-make-owner", args=[target.id]))
+    assert again.status_code == 403

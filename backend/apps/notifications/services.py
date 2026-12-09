@@ -56,18 +56,13 @@ def notify_agent(
     return notify([user], kind, title, body, link, email=True) if user else []
 
 
-def managers_of(agent: Agent) -> list[User]:
-    """Responsible of the agent's unit and its parents, then HR as a fallback."""
-    managers: list[User] = []
-    unit = agent.org_unit
-    while unit is not None and not managers:
-        manager = unit.manager
-        if manager is not None and getattr(manager, "user", None) and manager.id != agent.id:
-            managers.append(manager.user)
-        unit = unit.parent
-    if not managers:
-        managers = list(User.objects.filter(roles__contains=[Role.HR], is_active=True))
-    return managers
+def administrators() -> list[User]:
+    """Who handles requests, anomalies and alerts: every active administrator (ADR-0016)."""
+    return list(
+        User.objects.filter(roles__overlap=[Role.OWNER, Role.ADMIN], is_active=True).order_by(
+            "created_at"
+        )
+    )
 
 
 def mark_read(user: User, ids: Iterable[Any] | None = None) -> int:

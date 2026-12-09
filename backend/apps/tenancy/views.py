@@ -8,7 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import ConfigReadable, IsPlatformAdmin
+from apps.accounts.permissions import IsAdmin, IsPlatformAdmin
 from apps.audit.services import record
 
 from . import services
@@ -114,7 +114,7 @@ class PlatformStatsView(APIView):
 class CompanySettingsView(APIView):
     """GET for every member (branding), PATCH for the company administrator."""
 
-    permission_classes = [ConfigReadable]
+    permission_classes = [IsAdmin]
 
     def get_permissions(self) -> Any:
         if self.request.method == "GET":

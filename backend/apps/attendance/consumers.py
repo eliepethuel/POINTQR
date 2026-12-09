@@ -3,38 +3,28 @@ scope only (checkin.accepted, checkin.refused, kiosk.status, request.created).""
 
 from typing import Any
 from urllib.parse import parse_qs
-from uuid import UUID
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken
 
-from .events import company_group, unit_group
-
-STAFF = {"company_admin", "hr", "manager", "auditor"}
-WIDE = {"company_admin", "hr", "auditor"}
+from .events import company_group
 
 
 @database_sync_to_async
 def _scope_for(user_id: str, company_id: str) -> list[str] | None:
-    from apps.accounts.models import User
-    from apps.organization.selectors import unit_descendant_ids
+    """Administrators follow the whole company live (ADR-0016); agents get nothing."""
+    from apps.accounts.models import ADMIN_ROLES, User
     from apps.tenancy.context import tenant_context
     from apps.tenancy.models import Company
 
     with tenant_context(company_id):
         company = Company.objects.filter(id=company_id, status=Company.Status.ACTIVE).first()
         user = User.objects.filter(id=user_id, is_active=True, company_id=company_id).first()
-        if company is None or user is None or not set(user.roles) & STAFF:
+        if company is None or user is None or not set(user.roles) & ADMIN_ROLES:
             return None
-        if set(user.roles) & WIDE:
-            return [company_group(company_id)]
-        units: set[UUID] = set()
-        if user.agent is not None:
-            for unit in user.agent.managed_units.all():
-                units |= unit_descendant_ids(unit.id)
-        return [unit_group(u) for u in units]
+        return [company_group(company_id)]
 
 
 class DashboardConsumer(AsyncJsonWebsocketConsumer):

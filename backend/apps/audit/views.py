@@ -7,13 +7,12 @@ from rest_framework import mixins, serializers, viewsets
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.accounts.models import Role
-from apps.accounts.permissions import role_permission
+from apps.accounts.permissions import IsAdmin
 from common.pagination import TimelineCursorPagination
 
 from .models import AuditLog
 
-AuditReaders = role_permission(read=(Role.COMPANY_ADMIN, Role.AUDITOR))
+AuditReaders = IsAdmin
 
 
 class AuditLogSerializer(serializers.ModelSerializer[AuditLog]):

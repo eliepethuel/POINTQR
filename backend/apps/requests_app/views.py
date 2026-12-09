@@ -8,8 +8,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.request import Request as DrfRequest
 from rest_framework.response import Response
 
-from apps.accounts.models import Role, User
-from apps.attendance.days_views import manager_scope
+from apps.accounts.models import User
 from apps.attendance.models import CheckIn, Direction
 from apps.organization.models import Agent
 from common.downloads import signed_url
@@ -25,7 +24,7 @@ class DecisionSerializer(serializers.ModelSerializer[RequestDecision]):
 
     class Meta:
         model = RequestDecision
-        fields = ["id", "level", "approved", "comment", "decided_by_name", "created_at"]
+        fields = ["id", "approved", "comment", "decided_by_name", "created_at"]
         read_only_fields = fields
 
 
@@ -113,17 +112,12 @@ class RequestViewSet(
     def get_queryset(self) -> QuerySet[Request]:
         qs = Request.objects.select_related("agent").prefetch_related("decisions__decided_by")
         user = self.request.user
-        if user.has_role(Role.COMPANY_ADMIN, Role.HR, Role.AUDITOR):  # type: ignore[union-attr]
-            pass
-        elif user.has_role(Role.MANAGER):  # type: ignore[union-attr]
-            scope = manager_scope(self.request) or set()
-            own = getattr(user, "agent_id", None)
-            qs = qs.filter(agent__org_unit_id__in=scope) | qs.filter(agent_id=own)
-        else:
+        if not user.is_admin:  # type: ignore[union-attr]
+            # An agent sees their own requests; administrators see the whole company.
             qs = qs.filter(agent_id=getattr(user, "agent_id", None))
         status = self.request.query_params.get("status")
         if status == "pending":
-            qs = qs.filter(status__in=[Request.Status.PENDING_MANAGER, Request.Status.PENDING_HR])
+            qs = qs.filter(status=Request.Status.PENDING)
         elif status:
             qs = qs.filter(status=status)
         return qs
@@ -145,7 +139,7 @@ class RequestViewSet(
         data.is_valid(raise_exception=True)
         v = data.validated_data
         user = cast(User, request.user)
-        if v.get("agent") and user.has_role(Role.HR, Role.COMPANY_ADMIN):
+        if v.get("agent") and user.is_admin:
             agent = Agent.objects.filter(id=v["agent"]).first()
         else:
             agent = getattr(user, "agent", None)

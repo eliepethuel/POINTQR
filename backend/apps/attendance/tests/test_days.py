@@ -64,7 +64,7 @@ def test_rg14_closed_period_is_frozen_until_reopened(
 ):
     period = hr_x.post("/api/v1/periods/", {"month": "2026-11-01"}, format="json").json()
     with time_machine.travel(at(23, 50, day=30), tick=False):
-        hr = make_client(scene.company, Role.HR)
+        hr = make_client(scene.company, Role.ADMIN)
         with django_capture_on_commit_callbacks(execute=True):
             closing = hr.post(f"/api/v1/periods/{period['id']}/close/")
         assert closing.status_code == 202  # recomputed and frozen by a background job
@@ -77,7 +77,7 @@ def test_rg14_closed_period_is_frozen_until_reopened(
         )
     assert frozen.status_code == 200
     assert (
-        hr_x.post(
+        scene.agent_client.post(
             f"/api/v1/periods/{period['id']}/reopen/", {"reason": "Erreur"}, format="json"
         ).status_code
         == 403
@@ -96,7 +96,7 @@ def test_dashboard_today_kpis(scene, make_client):
     with time_machine.travel(at(7, 52), tick=False):
         scene.scan(at(7, 52))
     with time_machine.travel(at(9, 0), tick=False):
-        body = make_client(scene.company, Role.HR).get("/api/v1/dashboard/today/").json()
+        body = make_client(scene.company, Role.ADMIN).get("/api/v1/dashboard/today/").json()
     assert body["kpis"]["present"] == 1
     assert body["kpis"]["late"] == 1
     assert body["kpis"]["absent"] == 1  # the other agent was expected at 07:30
@@ -108,22 +108,14 @@ def test_arrivals_chart_covers_night_arrivals(scene, make_client):
     """Office hours by default, widened to the hours that had arrivals (night shifts)."""
     with time_machine.travel(at(21, 30), tick=False):
         scene.scan(at(21, 30))
-        body = make_client(scene.company, Role.HR).get("/api/v1/dashboard/today/").json()
+        body = make_client(scene.company, Role.ADMIN).get("/api/v1/dashboard/today/").json()
     hours = {h["hour"]: h["count"] for h in body["arrivals_by_hour"]}
     assert hours[21] == 1
     assert min(hours) == 5 and max(hours) == 21
 
 
-def test_manager_dashboard_is_limited_to_their_units(scene, make_client):
-    unit = factories.OrgUnitFactory(company=scene.company)
-    manager = factories.AgentFactory(company=scene.company, org_unit=unit)
-    with tenant_context(scene.company.id):
-        unit.manager = manager
-        unit.save()
-    with time_machine.travel(at(7, 52), tick=False):
-        scene.scan(at(7, 52))
-        client = make_client(scene.company, Role.MANAGER, agent=manager)
-        assert client.get("/api/v1/dashboard/today/").json()["kpis"]["present"] == 0
+def test_an_agent_has_no_dashboard(scene):
+    assert scene.agent_client.get("/api/v1/dashboard/today/").status_code == 403
 
 
 def test_absence_alert_at_h_plus_30(scene, hr_x):
@@ -155,7 +147,7 @@ async def test_websocket_receives_checkin_events(company_x):
 
     from apps.attendance.events import company_group
 
-    user = await sync_to_async(factories.make_user)(company_x, Role.HR)
+    user = await sync_to_async(factories.make_user)(company_x, Role.ADMIN)
     token = (await sync_to_async(issue_tokens)(user, mfa=True)).access
     communicator = WebsocketCommunicator(
         application,

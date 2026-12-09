@@ -20,8 +20,7 @@ class Request(TenantModel):
         OVERTIME = "overtime", "Heures supplémentaires"
 
     class Status(models.TextChoices):
-        PENDING_MANAGER = "pending_manager", "En attente du manager"
-        PENDING_HR = "pending_hr", "En attente du RH"
+        PENDING = "pending", "En attente"
         APPROVED = "approved", "Validée"
         REJECTED = "rejected", "Refusée"
         CANCELLED = "cancelled", "Annulée"
@@ -40,7 +39,7 @@ class Request(TenantModel):
     requested_time = models.DateTimeField(null=True, blank=True)
     reason = models.TextField("motif")
     attachment = models.FileField("pièce jointe", upload_to="justificatifs/%Y/%m/", blank=True)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_MANAGER)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     created_by = models.ForeignKey(
         "accounts.User", on_delete=models.SET_NULL, null=True, related_name="+"
     )
@@ -61,12 +60,9 @@ class Request(TenantModel):
 
 
 class RequestDecision(TenantModel):
-    class Level(models.TextChoices):
-        MANAGER = "manager", "Manager"
-        HR = "hr", "RH"
+    """One decision by an administrator (single level, RG-22)."""
 
     request = models.ForeignKey(Request, on_delete=models.CASCADE, related_name="decisions")
-    level = models.CharField(max_length=8, choices=Level.choices)
     decided_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
     approved = models.BooleanField()
     comment = models.TextField(blank=True)

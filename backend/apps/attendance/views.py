@@ -10,9 +10,8 @@ from rest_framework.throttling import BaseThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import Role
-from apps.accounts.permissions import IsManagerOrAbove, role_permission
+from apps.accounts.permissions import IsAdmin, role_permission
 from apps.kiosks.views import outcome_payload
-from apps.organization import selectors as org_selectors
 from apps.organization.models import Agent, Device, DeviceChangeRequest
 from apps.organization.services import bind_device
 from common.crypto import b64url, decrypt
@@ -199,7 +198,7 @@ class CheckInViewSet(
     """Check-ins and anomalies (``result=refused``) for HR, managers (their scope) and auditors."""
 
     serializer_class = CheckInSerializer
-    permission_classes = [IsManagerOrAbove]
+    permission_classes = [IsAdmin]
     pagination_class = CheckInCursorPagination
     queryset = CheckIn.objects.none()
     filter_backends: list[Any] = []
@@ -218,14 +217,6 @@ class CheckInViewSet(
 
     def get_queryset(self) -> QuerySet[CheckIn]:
         qs = CheckIn.objects.select_related("agent", "site", "kiosk")
-        user = self.request.user
-        if not user.has_role(Role.COMPANY_ADMIN, Role.HR, Role.AUDITOR):  # type: ignore[union-attr]
-            units: set[Any] = set()
-            agent = getattr(user, "agent", None)
-            if agent is not None:
-                for unit in agent.managed_units.all():
-                    units |= org_selectors.unit_descendant_ids(unit.id)
-            qs = qs.filter(agent__org_unit_id__in=units)
         p = self.request.query_params
         if p.get("result"):
             qs = qs.filter(result=p["result"])
@@ -246,7 +237,7 @@ class CheckInViewSet(
 class SitePrintedQrView(APIView):
     """Mode D: the static site QR to print for small structures without a kiosk."""
 
-    permission_classes = [role_permission(Role.COMPANY_ADMIN)]
+    permission_classes = [IsAdmin]
 
     @extend_schema(operation_id="sites_printed_qr", responses=PrintedTokenSerializer)
     def get(self, request: Request, pk: Any) -> Response:
@@ -281,7 +272,7 @@ class SitePrintedQrView(APIView):
 class AgentBadgeView(APIView):
     """Mode C: the agent's printed badge QR (EF-11). Reprinting rotates it (rotate-badge)."""
 
-    permission_classes = [role_permission(Role.COMPANY_ADMIN, Role.HR)]
+    permission_classes = [IsAdmin]
 
     @extend_schema(operation_id="agents_badge", responses=PrintedTokenSerializer)
     def get(self, request: Request, pk: Any) -> Response:
