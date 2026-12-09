@@ -1,0 +1,224 @@
+@if (simulated(); as p) {
+  <section class="pq-card sandbox" role="status">
+    <p>
+      <strong>Simulation locale</strong> du paiement {{ methods[p.method] }} {{ p.reference }} ({{
+        fcfa(p.amount_ttc)
+      }}
+      TTC).
+    </p>
+    <button type="button" class="pq-btn pq-btn-highlight" [disabled]="busy()" (click)="simulate(p)">
+      Simuler un paiement réussi
+    </button>
+  </section>
+}
+
+<section class="pq-card">
+  <h3>Payer ou changer d'offre</h3>
+  <form class="form" (ngSubmit)="quote() ? place() : compute()">
+    <div class="pq-grid-2">
+      <label class="pq-field"
+        ><span class="pq-label">Commande</span>
+        <select class="pq-select" name="kind" [(ngModel)]="order.kind" (ngModelChange)="changed()">
+          <option value="subscription">Abonnement (nouvelle offre ou renouvellement)</option>
+          <option value="extra_site">
+            Sites supplémentaires ({{ fcfa(extraSitePrice()) }} HT / site / mois)
+          </option>
+        </select></label
+      >
+      @if (order.kind === 'subscription') {
+        <label class="pq-field"
+          ><span class="pq-label">Offre</span>
+          <select
+            class="pq-select"
+            name="offer"
+            [(ngModel)]="order.offer"
+            (ngModelChange)="changed()"
+            required
+          >
+            <option value="" disabled>Choisir…</option>
+            @for (o of payable(); track o.id) {
+              <option [value]="o.code">
+                {{ o.name }}{{ o.code === currentOffer() ? ' (actuelle)' : '' }}
+              </option>
+            }
+          </select></label
+        >
+        @if (!isEducation()) {
+          <label class="pq-field"
+            ><span class="pq-label">Facturation</span>
+            <select
+              class="pq-select"
+              name="billing"
+              [(ngModel)]="order.billing"
+              (ngModelChange)="changed()"
+            >
+              <option value="monthly">Mensuelle</option>
+              <option value="annual">Annuelle (10 mois payés pour 12)</option>
+            </select></label
+          >
+        }
+      } @else {
+        <label class="pq-field"
+          ><span class="pq-label">Nombre de sites</span>
+          <input
+            class="pq-input"
+            type="number"
+            min="1"
+            max="20"
+            name="quantity"
+            [(ngModel)]="order.quantity"
+            (ngModelChange)="changed()"
+        /></label>
+      }
+      @if (order.kind === 'extra_site' || (order.billing === 'monthly' && !isEducation())) {
+        <label class="pq-field"
+          ><span class="pq-label">Durée (mois)</span>
+          <input
+            class="pq-input"
+            type="number"
+            min="1"
+            max="12"
+            name="months"
+            [(ngModel)]="order.months"
+            (ngModelChange)="changed()"
+        /></label>
+      }
+      <label class="pq-field"
+        ><span class="pq-label">Paiement</span>
+        <select
+          class="pq-select"
+          name="method"
+          [(ngModel)]="order.method"
+          (ngModelChange)="changed()"
+        >
+          <option value="transfer">Virement</option>
+          @if (mobileMoney()) {
+            <option value="wave">Wave</option>
+            <option value="orange_money">Orange Money</option>
+            <option value="mtn_momo">MTN MoMo</option>
+          }
+        </select></label
+      >
+    </div>
+    @if (!mobileMoney()) {
+      <p class="muted">Le paiement Mobile Money arrive bientôt : réglez par virement.</p>
+    }
+
+    @if (quote(); as q) {
+      <dl class="quote">
+        <dt>{{ q.designation }}</dt>
+        <dd>{{ fcfa(q.amount_ht) }} HT</dd>
+        @if (q.discount) {
+          <dt>Remise pionnier</dt>
+          <dd>− {{ fcfa(q.discount) }}</dd>
+        }
+        <dt>TVA {{ rate(q.vat_rate) }} %</dt>
+        <dd>{{ fcfa(q.vat) }}</dd>
+        <dt class="total">Total TTC</dt>
+        <dd class="total">{{ fcfa(q.amount_ttc) }}</dd>
+      </dl>
+    }
+    <div class="nav">
+      <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">
+        {{ quote() ? 'Commander' : 'Calculer le montant' }}
+      </button>
+    </div>
+  </form>
+
+  @if (placed(); as p) {
+    <div class="placed" role="status">
+      <p>
+        Commande <strong class="pq-mono">{{ p.payment.reference }}</strong> enregistrée :
+        {{ fcfa(p.payment.amount_ttc) }} TTC.
+      </p>
+      @if (p.transfer_details) {
+        <p>
+          Faites le virement en indiquant la référence
+          <strong class="pq-mono">{{ p.payment.reference }}</strong>. La commande sera activée dès
+          réception, et la facture disponible ici.
+        </p>
+        <p class="muted">{{ p.transfer_details }}</p>
+      }
+    </div>
+  }
+</section>
+
+<section class="pq-card">
+  <h3>Paiements et factures</h3>
+  @if ((payments.value()?.results ?? []).length === 0) {
+    <p class="muted">Aucun paiement pour le moment.</p>
+  } @else {
+    <table class="pq-table">
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Commande</th>
+          <th>Montant TTC</th>
+          <th>Moyen</th>
+          <th>État</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of payments.value()?.results ?? []; track p.id) {
+          <tr>
+            <td class="pq-mono">{{ p.reference }}</td>
+            <td>
+              {{ p.kind === 'subscription' ? p.offer_name : p.quantity + ' site(s)' }} ·
+              {{ p.months }} mois<br /><span class="muted">{{
+                p.created_at | date: 'dd/MM/yyyy'
+              }}</span>
+            </td>
+            <td>{{ fcfa(p.amount_ttc) }}</td>
+            <td>{{ methods[p.method] }}</td>
+            <td>
+              <span
+                class="pq-badge"
+                [class.pq-badge-success]="p.status === 'paid'"
+                [class.pq-badge-highlight]="p.status === 'pending'"
+                [class.pq-badge-danger]="p.status === 'failed'"
+                >{{ statuses[p.status] }}</span
+              >
+            </td>
+            <td class="actions">
+              @if (p.status === 'pending') {
+                <button type="button" class="pq-btn pq-btn-sm pq-btn-ghost" (click)="cancel(p)">
+                  Annuler
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if ((invoices.value()?.results ?? []).length) {
+    <h4>Factures</h4>
+    <ul class="invoices">
+      @for (i of invoices.value()?.results ?? []; track i.id) {
+        <li>
+          <span class="pq-mono">{{ i.number }}</span> · {{ i.label }} ·
+          {{ i.period_start | date: 'dd/MM/yyyy' }} au {{ i.period_end | date: 'dd/MM/yyyy' }} ·
+          <strong>{{ fcfa(i.amount_ttc) }} TTC</strong>
+          <button type="button" class="pq-btn pq-btn-sm" (click)="download(i)">PDF</button>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="pq-card">
+  <h3>Exporter toutes les données</h3>
+  <p class="muted">
+    Agents, sites, horaires, comptes, pointages, journées, demandes, journal d'audit et factures,
+    dans une archive ZIP de fichiers CSV. Disponible dans toutes les offres, même en lecture seule.
+  </p>
+  <div class="nav start">
+    <button type="button" class="pq-btn" [disabled]="exporting()" (click)="exportAll()">
+      {{ exporting() ? 'Préparation de l’archive…' : 'Préparer l’export complet' }}
+    </button>
+    @if (exportUrl(); as url) {
+      <a class="pq-btn pq-btn-highlight" [href]="url">Télécharger l'archive</a>
+    }
+  </div>
+</section>
