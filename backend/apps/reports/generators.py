@@ -461,3 +461,173 @@ def badges_pdf(
             progress(10 + int(85 * index / max(1, len(agents))))
     pdf.save()
     return buffer.getvalue()
+
+
+# --- full export of the company's data (EF-64, ENF-25) --------------------------------------
+
+#: (file name, model path, fields) — every table of the company, never a secret: no password,
+#: no badge or kiosk key, no device fingerprint.
+FULL_EXPORT: list[tuple[str, str, list[str]]] = [
+    (
+        "sites.csv",
+        "organization.Site",
+        ["id", "name", "address", "latitude", "longitude", "radius_m", "is_active"],
+    ),
+    ("services.csv", "organization.OrgUnit", ["id", "name", "kind", "parent_id"]),
+    (
+        "horaires.csv",
+        "schedules.Schedule",
+        ["id", "name", "start_time", "end_time", "break_minutes", "late_tolerance_min", "weekdays"],
+    ),
+    (
+        "agents.csv",
+        "organization.Agent",
+        [
+            "id",
+            "employee_number",
+            "last_name",
+            "first_names",
+            "job_title",
+            "email",
+            "phone",
+            "site_id",
+            "org_unit_id",
+            "schedule_id",
+            "status",
+        ],
+    ),
+    (
+        "comptes.csv",
+        "accounts.User",
+        [
+            "id",
+            "username",
+            "display_name",
+            "email",
+            "roles",
+            "agent_id",
+            "is_active",
+            "last_login",
+            "created_at",
+        ],
+    ),
+    (
+        "pointages.csv",
+        "attendance.CheckIn",
+        [
+            "id",
+            "agent_id",
+            "site_id",
+            "kiosk_id",
+            "direction",
+            "mode",
+            "trust",
+            "result",
+            "refusal_code",
+            "server_ts",
+            "effective_ts",
+            "offline",
+            "latitude",
+            "longitude",
+            "accuracy_m",
+            "distance_m",
+        ],
+    ),
+    (
+        "journees.csv",
+        "attendance.WorkDay",
+        [
+            "id",
+            "agent_id",
+            "date",
+            "status",
+            "first_in",
+            "last_out",
+            "late_minutes",
+            "worked_minutes",
+            "overtime_minutes",
+        ],
+    ),
+    (
+        "demandes.csv",
+        "requests_app.Request",
+        ["id", "agent_id", "kind", "category", "date", "status", "reason", "created_at"],
+    ),
+    (
+        "journal_audit.csv",
+        "audit.AuditLog",
+        ["created_at", "actor_label", "action", "object_type", "object_id", "ip_address"],
+    ),
+]
+
+
+def full_export_zip(
+    company: Company,
+    start: date | None = None,
+    end: date | None = None,
+    *,
+    unit_id: UUID | None = None,
+    agent_id: UUID | None = None,
+    progress: Progress = lambda _: None,
+) -> bytes:
+    """A ZIP of CSV files (UTF-8, « ; ») with all the data of the company (end of contract)."""
+    import zipfile
+
+    from django.apps import apps as django_apps
+
+    from apps.billing.models import Invoice
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for i, (name, model_path, fields) in enumerate(FULL_EXPORT):
+            model = django_apps.get_model(model_path)
+            existing = {f.attname for f in model._meta.concrete_fields}
+            columns = [f for f in fields if f in existing]
+            qs = model.objects.all()
+            if model_path == "accounts.User":
+                qs = qs.filter(company=company)
+            archive.writestr(name, _csv(columns, qs.values_list(*columns).iterator()))
+            progress(10 + int(80 * (i + 1) / len(FULL_EXPORT)))
+        invoices = Invoice.objects.filter(company=company).values_list(
+            "number",
+            "label",
+            "period_start",
+            "period_end",
+            "amount_ht",
+            "vat",
+            "amount_ttc",
+            "issued_at",
+        )
+        archive.writestr(
+            "factures.csv",
+            _csv(
+                [
+                    "number",
+                    "label",
+                    "period_start",
+                    "period_end",
+                    "amount_ht",
+                    "vat",
+                    "amount_ttc",
+                    "issued_at",
+                ],
+                invoices,
+            ),
+        )
+        archive.writestr(
+            "LISEZMOI.txt",
+            f"Export complet de {company.legal_name} ({company.code}), généré par PointQR.\n"
+            "Un fichier CSV par type de données, séparateur « ; », encodage UTF-8.\n"
+            "Les identifiants (id) relient les fichiers entre eux.\n",
+        )
+    return buffer.getvalue()
+
+
+def _csv(columns: list[str], rows: Any) -> str:
+    out = io.StringIO()
+    out.write("﻿")
+    writer = csv.writer(out, delimiter=";")
+    writer.writerow(columns)
+    for row in rows:
+        writer.writerow(["" if v is None else v for v in row])
+    return out.getvalue()
