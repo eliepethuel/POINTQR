@@ -7,20 +7,25 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdmin, IsOwner, IsPlatformAdmin
 from apps.audit.services import record
 
-from . import lifecycle, services
-from .models import Company, Feature, Offer, Subscription
+from . import lifecycle, services, signup
+from .models import Company, Feature, Offer, Signup, Subscription
 from .serializers import (
     AssignOfferSerializer,
     CompanySerializer,
     CompanySettingsSerializer,
+    LegalVersionsSerializer,
     OfferSerializer,
     OnboardingSerializer,
     PlatformStatsSerializer,
+    SignupConfirmedSerializer,
+    SignupConfirmSerializer,
+    SignupSerializer,
     SubscriptionEventSerializer,
     SubscriptionSerializer,
     SubscriptionStateSerializer,
@@ -128,6 +133,8 @@ class PlatformStatsView(APIView):
 
     @extend_schema(operation_id="platform_stats", responses=PlatformStatsSerializer)
     def get(self, request: Request) -> Response:
+        from datetime import timedelta
+
         from django.utils import timezone
 
         from apps.organization.models import Agent
@@ -138,6 +145,10 @@ class PlatformStatsView(APIView):
             # Platform scope (RLS SELECT policy) lets the editor read aggregates, never modify.
             "agents": Agent.objects.count(),
             "checkins_today": 0,
+            "pending_companies": Company.objects.filter(status=Company.Status.PENDING).count(),
+            "signups_last_7_days": Signup.objects.filter(
+                created_at__gte=timezone.now() - timedelta(days=7)
+            ).count(),
         }
         try:
             from apps.attendance.models import CheckIn
@@ -290,3 +301,67 @@ class MySubscriptionHistoryView(APIView):
         company = request._request.company  # type: ignore[attr-defined]
         events = company.subscription_events.select_related("author")
         return Response(SubscriptionEventSerializer(events, many=True).data)
+
+
+# --- self sign-up (EF-50, EF-51, ADR-0018) ----------------------------------------------------
+
+
+class SignupView(APIView):
+    """« Créer mon entreprise »: always 202, whether the address is new or already known."""
+
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "signup"
+
+    @extend_schema(operation_id="signup_create", request=SignupSerializer, responses={202: None})
+    def post(self, request: Request) -> Response:
+        payload = SignupSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        if not payload.validated_data.get("website"):  # a filled honeypot is silently ignored
+            signup.register(payload.validated_data, request=request._request)
+        return Response(status=202)
+
+
+class SignupConfirmView(APIView):
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(
+        operation_id="signup_confirm",
+        request=SignupConfirmSerializer,
+        responses=SignupConfirmedSerializer,
+    )
+    def post(self, request: Request) -> Response:
+        payload = SignupConfirmSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        done = signup.confirm(payload.validated_data["token"], request=request._request)
+        return Response(
+            {
+                "company_code": done.company.code,
+                "company_name": done.company.legal_name,
+                "username": done.username,
+            }
+        )
+
+
+class LegalVersionsView(APIView):
+    """Versions of the CGU and of the data processing agreement in force (ENF-24)."""
+
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(operation_id="signup_legal", responses=LegalVersionsSerializer)
+    def get(self, request: Request) -> Response:
+        from django.conf import settings
+
+        return Response(
+            {
+                "terms_version": settings.TERMS_VERSION,
+                "dpa_version": settings.DPA_VERSION,
+                "trial_days": settings.SIGNUP_TRIAL_DAYS,
+                "signup_enabled": settings.SIGNUP_ENABLED,
+            }
+        )

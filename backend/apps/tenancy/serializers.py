@@ -5,6 +5,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from . import signup
 from .models import Company, Feature, Offer, Subscription, SubscriptionEvent
 
 
@@ -174,8 +175,25 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
             "break_checkins_enabled",
             "retention_checkins_years",
             "retention_gps_months",
+            "setup_completed",
         ]
         read_only_fields = ["id", "slug", "code"]
+
+    #: EF-04: false until the main administrator finishes or skips the setup assistant.
+    setup_completed = serializers.BooleanField(required=False)
+
+    def to_representation(self, instance: Company) -> dict[str, Any]:
+        data = super().to_representation(instance)
+        data["setup_completed"] = instance.setup_completed_at is not None
+        return data
+
+    def update(self, instance: Company, validated_data: dict[str, Any]) -> Company:
+        done = validated_data.pop("setup_completed", None)
+        if done is not None:
+            from django.utils import timezone
+
+            instance.setup_completed_at = timezone.now() if done else None
+        return super().update(instance, validated_data)
 
     def validate_primary_color(self, value: str) -> str:
         if not HEX_COLOR.match(value):
@@ -183,6 +201,48 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
         return value.upper()
 
     validate_highlight_color = validate_primary_color
+
+
+class SignupSerializer(serializers.Serializer[Any]):
+    """EF-50: what a visitor fills in on « Créer mon entreprise »."""
+
+    legal_name = serializers.CharField(max_length=200)
+    sector = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    country = serializers.ChoiceField(choices=sorted(signup.TIMEZONES), default="CI")
+    phone = serializers.CharField(max_length=32)
+    company_email = serializers.EmailField(required=False, allow_blank=True)
+    size = serializers.ChoiceField(choices=Company.Size.choices)
+    full_name = serializers.CharField(max_length=120)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=10, max_length=128)
+    accept_terms = serializers.BooleanField()
+    accept_dpa = serializers.BooleanField()
+    #: Honeypot: hidden from people, filled in by naive robots (ENF-11).
+    website = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs.get("accept_terms") or not attrs.get("accept_dpa"):
+            raise serializers.ValidationError(
+                "Acceptez les CGU et le contrat de traitement des données pour continuer."
+            )
+        return attrs
+
+
+class SignupConfirmSerializer(serializers.Serializer[Any]):
+    token = serializers.CharField(max_length=200)
+
+
+class SignupConfirmedSerializer(serializers.Serializer[Any]):
+    company_code = serializers.CharField()
+    company_name = serializers.CharField()
+    username = serializers.CharField()
+
+
+class LegalVersionsSerializer(serializers.Serializer[Any]):
+    terms_version = serializers.CharField()
+    dpa_version = serializers.CharField()
+    trial_days = serializers.IntegerField()
+    signup_enabled = serializers.BooleanField()
 
 
 class OnboardingSerializer(serializers.Serializer[Any]):
@@ -231,5 +291,7 @@ class PlatformStatsSerializer(serializers.Serializer[Any]):
     active_companies = serializers.IntegerField()
     agents = serializers.IntegerField()
     checkins_today = serializers.IntegerField()
+    pending_companies = serializers.IntegerField(help_text="Inscriptions à confirmer.")
+    signups_last_7_days = serializers.IntegerField()
     by_offer = _CountSerializer(many=True)
     by_status = _CountSerializer(many=True)
