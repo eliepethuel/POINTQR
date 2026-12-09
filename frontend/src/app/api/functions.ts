@@ -243,6 +243,12 @@ export type { CompanySettingsGet$Params as CompanySettingsGet$Params } from './f
 export { companySettingsGet as companySettingsGet } from './fn/settings/company-settings-get';
 export type { CompanySettingsUpdate$Params as CompanySettingsUpdate$Params } from './fn/settings/company-settings-update';
 export { companySettingsUpdate as companySettingsUpdate } from './fn/settings/company-settings-update';
+export type { SignupCreate$Params as SignupCreate$Params } from './fn/signup/signup-create';
+export { signupCreate as signupCreate } from './fn/signup/signup-create';
+export type { SignupConfirm$Params as SignupConfirm$Params } from './fn/signup/signup-confirm';
+export { signupConfirm as signupConfirm } from './fn/signup/signup-confirm';
+export type { SignupLegal$Params as SignupLegal$Params } from './fn/signup/signup-legal';
+export { signupLegal as signupLegal } from './fn/signup/signup-legal';
 export type { SitesList$Params as SitesList$Params } from './fn/sites/sites-list';
 export { sitesList as sitesList } from './fn/sites/sites-list';
 export type { SitesCreate$Params as SitesCreate$Params } from './fn/sites/sites-create';

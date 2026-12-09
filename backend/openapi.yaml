@@ -3002,6 +3002,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompanySettings'
           description: ''
+  /api/v1/signup/:
+    post:
+      operationId: signup_create
+      description: '« Créer mon entreprise »: always 202, whether the address is new
+        or already known.'
+      tags:
+      - signup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/signup/confirm/:
+    post:
+      operationId: signup_confirm
+      tags:
+      - signup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupConfirmed'
+          description: ''
+  /api/v1/signup/legal/:
+    get:
+      operationId: signup_legal
+      description: Versions of the CGU and of the data processing agreement in force
+        (ENF-24).
+      tags:
+      - signup
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalVersions'
+          description: ''
   /api/v1/sites/:
     get:
       operationId: sites_list
@@ -4337,6 +4391,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        setup_completed:
+          type: boolean
       required:
       - code
       - id
@@ -4344,10 +4400,12 @@ components:
       - slug
     CompanyStatusEnum:
       enum:
+      - pending
       - active
       - suspended
       type: string
       description: |-
+        * `pending` - En attente
         * `active` - Active
         * `suspended` - Suspendue
     CorrectionRequest:
@@ -4375,6 +4433,36 @@ components:
       - direction
       - effective_ts
       - reason
+    CountryEnum:
+      enum:
+      - BF
+      - BJ
+      - CD
+      - CG
+      - CI
+      - CM
+      - FR
+      - GA
+      - GN
+      - ML
+      - NE
+      - SN
+      - TG
+      type: string
+      description: |-
+        * `BF` - BF
+        * `BJ` - BJ
+        * `CD` - CD
+        * `CG` - CG
+        * `CI` - CI
+        * `CM` - CM
+        * `FR` - FR
+        * `GA` - GA
+        * `GN` - GN
+        * `ML` - ML
+        * `NE` - NE
+        * `SN` - SN
+        * `TG` - TG
     Dashboard:
       type: object
       properties:
@@ -4944,6 +5032,22 @@ components:
       description: |-
         * `active` - Active
         * `revoked` - Révoquée
+    LegalVersions:
+      type: object
+      properties:
+        terms_version:
+          type: string
+        dpa_version:
+          type: string
+        trial_days:
+          type: integer
+        signup_enabled:
+          type: boolean
+      required:
+      - dpa_version
+      - signup_enabled
+      - terms_version
+      - trial_days
     LoginRequest:
       type: object
       properties:
@@ -6180,6 +6284,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        setup_completed:
+          type: boolean
     PatchedExceptionRequest:
       type: object
       properties:
@@ -6571,6 +6677,11 @@ components:
           type: integer
         checkins_today:
           type: integer
+        pending_companies:
+          type: integer
+          description: Inscriptions à confirmer.
+        signups_last_7_days:
+          type: integer
         by_offer:
           type: array
           items:
@@ -6586,6 +6697,8 @@ components:
       - by_status
       - checkins_today
       - companies
+      - pending_companies
+      - signups_last_7_days
     PrintedToken:
       type: object
       properties:
@@ -7101,6 +7214,83 @@ components:
           title: Seuil d'heures supplémentaires (min)
       required:
       - name
+    SignupConfirmRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - token
+    SignupConfirmed:
+      type: object
+      properties:
+        company_code:
+          type: string
+        company_name:
+          type: string
+        username:
+          type: string
+      required:
+      - company_code
+      - company_name
+      - username
+    SignupRequest:
+      type: object
+      description: 'EF-50: what a visitor fills in on « Créer mon entreprise ».'
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        sector:
+          type: string
+          maxLength: 120
+        country:
+          allOf:
+          - $ref: '#/components/schemas/CountryEnum'
+          default: CI
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 32
+        company_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        size:
+          $ref: '#/components/schemas/SizeEnum'
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 10
+          maxLength: 128
+        accept_terms:
+          type: boolean
+        accept_dpa:
+          type: boolean
+        website:
+          type: string
+      required:
+      - accept_dpa
+      - accept_terms
+      - email
+      - full_name
+      - legal_name
+      - password
+      - phone
+      - size
     Site:
       type: object
       properties:
@@ -7183,6 +7373,20 @@ components:
       - latitude
       - longitude
       - name
+    SizeEnum:
+      enum:
+      - 1-10
+      - 11-50
+      - 51-200
+      - 201-500
+      - 500+
+      type: string
+      description: |-
+        * `1-10` - 1 à 10 personnes
+        * `11-50` - 11 à 50 personnes
+        * `51-200` - 51 à 200 personnes
+        * `201-500` - 201 à 500 personnes
+        * `500+` - Plus de 500 personnes
     StepEnum:
       enum:
       - authenticated
