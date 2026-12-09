@@ -5,5 +5,6 @@
  * * `pending` - En attente
  * * `active` - Active
  * * `suspended` - Suspendue
+ * * `archived` - Archivée
  */
-export type CompanyStatusEnum = 'pending' | 'active' | 'suspended';
+export type CompanyStatusEnum = 'pending' | 'active' | 'suspended' | 'archived';

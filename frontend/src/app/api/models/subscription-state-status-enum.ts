@@ -7,5 +7,7 @@
  * * `grace` - grace
  * * `read_only` - read_only
  * * `none` - none
+ * * `archived` - archived
  */
-export type SubscriptionStateStatusEnum = 'trial' | 'active' | 'grace' | 'read_only' | 'none';
+export type SubscriptionStateStatusEnum =
+  'trial' | 'active' | 'grace' | 'read_only' | 'none' | 'archived';

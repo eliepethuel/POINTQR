@@ -11,8 +11,10 @@ import { SubscriptionStateStatusEnum } from '../models/subscription-state-status
 export interface SubscriptionState {
   billing: string | null;
   end_date: string | null;
+  extra_site_price: number;
   features: Array<string>;
   grace_ends_on: string | null;
+  mobile_money: boolean;
   offer: Offer | null;
   status: SubscriptionStateStatusEnum;
   status_label: string;

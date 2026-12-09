@@ -7,5 +7,7 @@
  * * `payroll` - Éléments variables de paie (Excel)
  * * `checkins` - Pointages (CSV)
  * * `badges` - Planche de badges QR (PDF)
+ * * `full_export` - Export complet des données (ZIP)
  */
-export type ReportKindEnum = 'punctuality' | 'monthly_sheet' | 'payroll' | 'checkins' | 'badges';
+export type ReportKindEnum =
+  'punctuality' | 'monthly_sheet' | 'payroll' | 'checkins' | 'badges' | 'full_export';

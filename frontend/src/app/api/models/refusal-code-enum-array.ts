@@ -8,6 +8,7 @@ import { RefusalCodeEnum } from './refusal-code-enum';
  */
 export const REFUSAL_CODE_ENUM: RefusalCodeEnum[] = [
   'COMPANY_SUSPENDED',
+  'COMPANY_ARCHIVED',
   'SUBSCRIPTION_EXPIRED',
   'TOKEN_INVALID',
   'TOKEN_EXPIRED',
