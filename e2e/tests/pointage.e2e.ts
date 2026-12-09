@@ -38,11 +38,15 @@ test.describe.serial('Pointage de bout en bout', () => {
     await expect(p.getByRole('button', { name: 'Pointer' })).toBeVisible();
   }
 
-  /** A phone held in front of a QR films it again and again until the app answers. */
+  /**
+   * A phone held in front of a QR films it until the app answers, closer or further each time:
+   * the decoder misses some codes at one size and reads them at another.
+   */
   async function scan(p: Page, token: string): Promise<void> {
     const dialog = p.getByRole('alertdialog');
-    for (let i = 0; i < 5 && !(await dialog.isVisible()); i++) {
-      await showToCamera(p, { token });
+    for (const scale of [8, 10, 6, 12, 7, 9]) {
+      if (await dialog.isVisible()) break;
+      await showToCamera(p, { token, scale });
       await dialog.waitFor({ timeout: 3_000 }).catch(() => undefined);
     }
   }
@@ -53,6 +57,8 @@ test.describe.serial('Pointage de bout en bout', () => {
     const text = await dialog.innerText();
     await clearCamera(p); // the agent lowers the phone
     await dialog.getByRole('button', { name: 'Terminé' }).click();
+    // Wait for the closing animation: the next scan must not mistake it for a fresh answer.
+    await expect(dialog).toBeHidden();
     return text;
   }
 
