@@ -13,6 +13,7 @@ export interface PatchedCompanySettingsRequest {
   primary_color?: string;
   retention_checkins_years?: number;
   retention_gps_months?: number;
+  setup_completed?: boolean;
   timezone?: string;
   wifi_check_enabled?: boolean;
 }
