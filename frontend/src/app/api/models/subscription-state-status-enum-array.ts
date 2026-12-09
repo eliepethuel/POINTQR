@@ -12,4 +12,5 @@ export const SUBSCRIPTION_STATE_STATUS_ENUM: SubscriptionStateStatusEnum[] = [
   'grace',
   'read_only',
   'none',
+  'archived',
 ];

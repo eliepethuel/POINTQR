@@ -646,6 +646,257 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/billing/addons/:
+    get:
+      operationId: billing_addons
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AddOn'
+          description: ''
+  /api/v1/billing/invoices/:
+    get:
+      operationId: billing_invoices_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceList'
+          description: ''
+  /api/v1/billing/invoices/{id}/:
+    get:
+      operationId: billing_invoices_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/billing/invoices/{id}/pdf/:
+    get:
+      operationId: billing_invoice_pdf
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/billing/payments/:
+    get:
+      operationId: billing_payments_list
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+  /api/v1/billing/payments/{id}/:
+    get:
+      operationId: billing_payments_retrieve
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/billing/payments/{id}/cancel/:
+    post:
+      operationId: billing_cancel
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/billing/payments/{id}/sandbox-complete/:
+    post:
+      operationId: billing_sandbox_complete
+      description: Local simulation of a successful Mobile Money payment (never in
+        production).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/billing/payments/order/:
+    post:
+      operationId: billing_order
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacedOrder'
+          description: ''
+  /api/v1/billing/quote/:
+    post:
+      operationId: billing_quote
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+          description: ''
   /api/v1/checkins/:
     get:
       operationId: checkins_list
@@ -2470,6 +2721,100 @@ paths:
               schema:
                 $ref: '#/components/schemas/Offer'
           description: ''
+  /api/v1/platform/payments/:
+    get:
+      operationId: platform_payments_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+  /api/v1/platform/payments/{id}/confirm/:
+    post:
+      operationId: platform_payments_confirm
+      description: 'A transfer arrived on the account: the Finance team activates
+        the order (EF-61).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/platform/payments/{id}/reject/:
+    post:
+      operationId: platform_payments_reject
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
   /api/v1/platform/renewals/:
     get:
       operationId: platform_renewals
@@ -4162,6 +4507,39 @@ components:
       - company_code
       - password
       - token
+    AddOn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AddOnKindEnum'
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+      required:
+      - end_date
+      - id
+      - kind
+      - quantity
+      - start_date
+    AddOnKindEnum:
+      enum:
+      - extra_site
+      type: string
+      description: '* `extra_site` - Site supplémentaire'
     Agent:
       type: object
       properties:
@@ -5036,11 +5414,19 @@ components:
       - pending
       - active
       - suspended
+      - archived
       type: string
       description: |-
         * `pending` - En attente
         * `active` - Active
         * `suspended` - Suspendue
+        * `archived` - Archivée
+    ConfirmPaymentRequest:
+      type: object
+      properties:
+        provider_reference:
+          type: string
+          maxLength: 120
     CorrectionRequest:
       type: object
       properties:
@@ -5587,6 +5973,66 @@ components:
       - invited
       - skipped
       - without_email
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Numéro
+        reference:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+          title: Désignation
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+        period_end:
+          type: string
+          format: date
+          readOnly: true
+        amount_ht:
+          type: integer
+          readOnly: true
+        discount:
+          type: integer
+          readOnly: true
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+        vat:
+          type: integer
+          readOnly: true
+        amount_ttc:
+          type: integer
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_ht
+      - amount_ttc
+      - discount
+      - id
+      - issued_at
+      - label
+      - number
+      - period_end
+      - period_start
+      - reference
+      - vat
+      - vat_rate
     JoinCode:
       type: object
       properties:
@@ -5765,6 +6211,14 @@ components:
       required:
       - state
       - username
+    Kind0b3Enum:
+      enum:
+      - subscription
+      - extra_site
+      type: string
+      description: |-
+        * `subscription` - Abonnement
+        * `extra_site` - Site supplémentaire
     Kiosk:
       type: object
       properties:
@@ -5974,6 +6428,18 @@ components:
       - roles
       - support_ends_at
       - username
+    MethodEnum:
+      enum:
+      - transfer
+      - wave
+      - orange_money
+      - mtn_momo
+      type: string
+      description: |-
+        * `transfer` - Virement
+        * `wave` - Wave
+        * `orange_money` - Orange Money
+        * `mtn_momo` - MTN MoMo
     MfaVerifyRequest:
       type: object
       properties:
@@ -6362,6 +6828,36 @@ components:
       - code
       - legal_name
       - slug
+    OrderRequest:
+      type: object
+      description: What the main administrator orders (EF-61, EF-63).
+      properties:
+        kind:
+          $ref: '#/components/schemas/Kind0b3Enum'
+        offer:
+          type: string
+          minLength: 1
+          nullable: true
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          default: monthly
+        months:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
+        quantity:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 1
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          default: transfer
+      required:
+      - kind
     OrgTreeNode:
       type: object
       properties:
@@ -6627,6 +7123,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Holiday'
+    PaginatedInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
     PaginatedJoinCodeList:
       type: object
       required:
@@ -6719,6 +7238,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrgUnit'
+    PaginatedPaymentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
     PaginatedPeriodList:
       type: object
       required:
@@ -7477,6 +8019,122 @@ components:
           type: string
           writeOnly: true
           minLength: 10
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        company_name:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/Kind0b3Enum'
+          readOnly: true
+        offer_name:
+          type: string
+          readOnly: true
+          default: ''
+        billing:
+          type: string
+          readOnly: true
+        months:
+          type: integer
+          readOnly: true
+          title: Mois
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité
+        amount_ht:
+          type: integer
+          readOnly: true
+          title: Montant HT
+        discount:
+          type: integer
+          readOnly: true
+          title: Remise
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Taux de TVA
+        vat:
+          type: integer
+          readOnly: true
+          title: TVA
+        amount_ttc:
+          type: integer
+          readOnly: true
+          title: Montant TTC
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          readOnly: true
+        provider_reference:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        invoice_id:
+          type: string
+          nullable: true
+          readOnly: true
+        invoice_number:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - amount_ht
+      - amount_ttc
+      - billing
+      - company_name
+      - created_at
+      - discount
+      - id
+      - invoice_id
+      - invoice_number
+      - kind
+      - method
+      - months
+      - offer_name
+      - paid_at
+      - provider_reference
+      - quantity
+      - reference
+      - status
+      - vat
+      - vat_rate
+    PaymentStatusEnum:
+      enum:
+      - pending
+      - paid
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - En attente
+        * `paid` - Payé
+        * `failed` - Échoué
+        * `cancelled` - Annulé
     Period:
       type: object
       properties:
@@ -7598,6 +8256,21 @@ components:
         * `this` - this
         * `other` - other
         * `change_pending` - change_pending
+    PlacedOrder:
+      type: object
+      properties:
+        payment:
+          $ref: '#/components/schemas/Payment'
+        transfer_details:
+          type: string
+          nullable: true
+        checkout_url:
+          type: string
+          nullable: true
+      required:
+      - checkout_url
+      - payment
+      - transfer_details
     PlatformRoleEnum:
       enum:
       - superadmin
@@ -7651,6 +8324,42 @@ components:
       required:
       - caption
       - token
+    Quote:
+      type: object
+      properties:
+        kind:
+          type: string
+        designation:
+          type: string
+        billing:
+          type: string
+        months:
+          type: integer
+        quantity:
+          type: integer
+        amount_ht:
+          type: integer
+        discount:
+          type: integer
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+        vat:
+          type: integer
+        amount_ttc:
+          type: integer
+      required:
+      - amount_ht
+      - amount_ttc
+      - billing
+      - designation
+      - discount
+      - kind
+      - months
+      - quantity
+      - vat
+      - vat_rate
     RangeEnum:
       enum:
       - general
@@ -7678,6 +8387,7 @@ components:
     RefusalCodeEnum:
       enum:
       - COMPANY_SUSPENDED
+      - COMPANY_ARCHIVED
       - SUBSCRIPTION_EXPIRED
       - TOKEN_INVALID
       - TOKEN_EXPIRED
@@ -7699,6 +8409,7 @@ components:
       type: string
       description: |-
         * `COMPANY_SUSPENDED` - Entreprise suspendue
+        * `COMPANY_ARCHIVED` - Espace archivé
         * `SUBSCRIPTION_EXPIRED` - Abonnement expiré
         * `TOKEN_INVALID` - QR invalide
         * `TOKEN_EXPIRED` - QR expiré
@@ -7858,6 +8569,7 @@ components:
       - payroll
       - checkins
       - badges
+      - full_export
       type: string
       description: |-
         * `punctuality` - Ponctualité (Excel)
@@ -7865,6 +8577,7 @@ components:
         * `payroll` - Éléments variables de paie (Excel)
         * `checkins` - Pointages (CSV)
         * `badges` - Planche de badges QR (PDF)
+        * `full_export` - Export complet des données (ZIP)
     ReportSchedule:
       type: object
       properties:
@@ -8522,11 +9235,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/_Limit'
+        mobile_money:
+          type: boolean
+        extra_site_price:
+          type: integer
       required:
       - billing
       - end_date
+      - extra_site_price
       - features
       - grace_ends_on
+      - mobile_money
       - offer
       - status
       - status_label
@@ -8540,6 +9259,7 @@ components:
       - grace
       - read_only
       - none
+      - archived
       type: string
       description: |-
         * `trial` - trial
@@ -8547,6 +9267,7 @@ components:
         * `grace` - grace
         * `read_only` - read_only
         * `none` - none
+        * `archived` - archived
     SubscriptionStatusEnum:
       enum:
       - trial
