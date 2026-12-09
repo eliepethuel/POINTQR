@@ -14,6 +14,7 @@ from apps.accounts.permissions import IsAdmin, role_permission
 from apps.kiosks.views import outcome_payload
 from apps.organization.models import Agent, Device, DeviceChangeRequest
 from apps.organization.services import bind_device
+from apps.tenancy import lifecycle
 from common.crypto import b64url, decrypt
 from common.exceptions import DomainError
 from common.pagination import TimelineCursorPagination
@@ -217,6 +218,9 @@ class CheckInViewSet(
 
     def get_queryset(self) -> QuerySet[CheckIn]:
         qs = CheckIn.objects.select_related("agent", "site", "kiosk")
+        floor = lifecycle.history_floor(company_of(self.request))  # 3 months on Gratuit
+        if floor is not None:
+            qs = qs.filter(effective_ts__date__gte=floor)
         p = self.request.query_params
         if p.get("result"):
             qs = qs.filter(result=p["result"])
