@@ -1,0 +1,15 @@
+{
+  "name": "pointqr-e2e",
+  "private": true,
+  "description": "PointQR end-to-end tests: the whole stack, driven through the browser.",
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.6",
+    "qrcode": "^1.5.4"
+  }
+}
