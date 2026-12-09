@@ -74,7 +74,6 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
             "highlight_color",
             "logo",
             "default_radius_m",
-            "approval_levels",
             "wifi_check_enabled",
             "break_checkins_enabled",
             "retention_checkins_years",
