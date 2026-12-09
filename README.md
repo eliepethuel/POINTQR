@@ -59,11 +59,10 @@ Windows (PowerShell) :
 .\tasks.ps1 db-init   # base + rôles (demande le mot de passe du superutilisateur PostgreSQL)
 .\tasks.ps1 install   # dépendances backend, frontend et tests de bout en bout
 .\tasks.ps1 migrate
-.\tasks.ps1 seed      # données de démonstration (quelques minutes : historique de 2 mois)
 .\tasks.ps1 dev       # ouvre API, worker, beat, front et Garnet dans des fenêtres séparées
 ```
 
-Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate seed`, puis
+Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate`, puis
 `make api`, `make worker`, `make beat`, `make front` dans des terminaux séparés).
 
 | URL | Service |
@@ -79,9 +78,8 @@ Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate see
 ## Avec Docker
 
 ```powershell
-.	asks.ps1 env           # ou make env : .env avec des secrets aléatoires
-.	asks.ps1 docker-up     # docker compose up -d --build
-.	asks.ps1 docker-seed   # données de démonstration (quelques minutes)
+.\tasks.ps1 env           # ou make env : .env avec des secrets aléatoires
+.\tasks.ps1 docker-up     # docker compose up -d --build
 ```
 
 | URL | Service |
@@ -90,30 +88,8 @@ Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate see
 | http://localhost:8025 | e-mails envoyés (Mailpit) |
 
 Services : PostgreSQL 16, Redis 7, stockage S3 (SeaweedFS), migrations, API (uvicorn), worker
-et beat Celery, nginx, Mailpit..
-Arrêt : `.	asks.ps1 docker-down` (les volumes de données sont conservés).
-
-## Comptes de démonstration
-
-Données **fictives**, créées par `seed`. Mot de passe de tous les comptes :
-`Demo-PointQR-2026`. Les comptes admin, RH et éditeur demandent un code TOTP : ajoutez le
-secret `PQRDEMOPQRDEMOPQRDEMOPQRDEMOPQRD` à une application d'authentification.
-
-| Entreprise (code) | Identifiant | Rôle |
-|---|---|---|
-| Ministère X (`MINX`) | `admin` | administrateur de l'entreprise |
-| | `rh` | ressources humaines |
-| | `manager` | responsable d'équipe |
-| | `agent` | agent |
-| | `auditeur` | lecture seule |
-| PME Y (`PMEY`) | `admin`, `agent` | administrateur, agent |
-| — | `editeur` | équipe PointQR (super-admin) |
-
-Parcours conseillé :
-connectez-vous en `rh` (MINX), ouvrez **Bornes**, générez un code d'appairage et saisissez-le sur
-`/kiosk` ; dans **Agents**, invitez un agent et scannez son QR d'activation avec un téléphone,
-choisissez un mot de passe, liez le téléphone et scannez le QR de la borne. Le pointage apparaît
-aussitôt sur le tableau de bord.
+et beat Celery, nginx, Mailpit.
+Arrêt : `.\tasks.ps1 docker-down` (les volumes de données sont conservés).
 
 ## Commandes utiles
 
@@ -125,7 +101,7 @@ aussitôt sur le tableau de bord.
 | `openapi` | exporte `backend/openapi.yaml`, le contrat d'API |
 | `client` | régénère le client Angular typé (`frontend/src/app/api/`, jamais modifié à la main) |
 | `db-reset` | recrée la base vide |
-| `docker-up`, `docker-down`, `docker-seed` | pile complète en conteneurs |
+| `docker-up`, `docker-down` | pile complète en conteneurs |
 
 ## Recette
 
