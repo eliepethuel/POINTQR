@@ -12,6 +12,7 @@ class ReportJob(TenantModel):
         PAYROLL = "payroll", "Éléments variables de paie (Excel)"
         CHECKINS = "checkins", "Pointages (CSV)"
         BADGES = "badges", "Planche de badges QR (PDF)"
+        FULL_EXPORT = "full_export", "Export complet des données (ZIP)"
 
     class Status(models.TextChoices):
         PENDING = "pending", "En attente"

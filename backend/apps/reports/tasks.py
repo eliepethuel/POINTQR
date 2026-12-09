@@ -26,6 +26,7 @@ BUILDERS: dict[str, tuple[Any, str]] = {
     ReportJob.Kind.CHECKINS: (generators.checkins_csv, "csv"),
     ReportJob.Kind.MONTHLY_SHEET: (generators.monthly_sheet_pdf, "pdf"),
     ReportJob.Kind.BADGES: (generators.badges_pdf, "pdf"),
+    ReportJob.Kind.FULL_EXPORT: (generators.full_export_zip, "zip"),
 }
 
 
