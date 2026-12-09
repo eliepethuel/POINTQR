@@ -288,6 +288,8 @@ def _check_location(site: Site, scan: PhoneScan, base: dict[str, Any], pending: 
         scan.latitude, scan.longitude, float(site.latitude), float(site.longitude)
     )
     base["distance_m"] = round(distance)
+    if scan.accuracy_m is not None and scan.accuracy_m > site.radius_m:
+        raise Refusal(RefusalCode.LOCATION_ACCURACY_LOW)
     if distance > site.radius_m:
         raise Refusal(RefusalCode.OUT_OF_ZONE)
 

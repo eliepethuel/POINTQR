@@ -32,6 +32,7 @@ const REFUSAL_LABELS: Record<string, string> = {
   TOKEN_REPLAYED: 'QR rejoué',
   TOKEN_INVALID: 'QR invalide',
   OUT_OF_ZONE: 'Hors zone',
+  LOCATION_ACCURACY_LOW: 'Précision GPS insuffisante',
   DEVICE_MISMATCH: 'Appareil non autorisé',
   DEVICE_NOT_BOUND: 'Téléphone non activé',
   MOCK_LOCATION: 'Position simulée',
