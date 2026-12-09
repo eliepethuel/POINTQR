@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
 from apps.organization.models import Agent
+from apps.tenancy import lifecycle
 from common.exceptions import DomainError
 from common.request import company_of
 
@@ -110,6 +111,9 @@ class WorkDayViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[WorkDay]):
         qs = WorkDay.objects.select_related("agent", "agent__org_unit").order_by(
             "-date", "agent__last_name"
         )
+        floor = lifecycle.history_floor(company_of(self.request))  # 3 months on Gratuit
+        if floor is not None:
+            qs = qs.filter(date__gte=floor)
         return _period_filters(qs, self.request.query_params)
 
     @extend_schema(parameters=PERIOD_PARAMS)

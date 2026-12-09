@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdmin
+from apps.tenancy import lifecycle
 from common.exceptions import DomainError
 from common.request import company_of
 
@@ -48,6 +49,10 @@ class MyHistoryView(APIView):
         checkins = (
             CheckIn.objects.filter(agent=agent).select_related("site").order_by("-effective_ts")
         )
+        floor = lifecycle.history_floor(company_of(request))  # 3 months on Gratuit
+        if floor is not None:
+            days = days.filter(date__gte=floor)
+            checkins = checkins.filter(effective_ts__date__gte=floor)
         if request.query_params.get("start"):
             days = days.filter(date__gte=request.query_params["start"])
             checkins = checkins.filter(effective_ts__date__gte=request.query_params["start"])
