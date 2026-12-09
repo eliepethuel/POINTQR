@@ -7,7 +7,7 @@ export
 OWNER_DB = DATABASE_URL=$(MIGRATION_DATABASE_URL)
 
 .PHONY: env db-init install migrate api worker beat front test test-back test-front lint lint-back \
-        lint-front format openapi client seed e2e docker-up docker-down docker-seed
+        lint-front format openapi client e2e docker-up docker-down
 
 env:
 	@./infra/scripts/init-env.sh
@@ -36,9 +36,6 @@ beat:
 
 front:
 	cd frontend && npm start
-
-seed:
-	cd backend && $(OWNER_DB) uv run python manage.py seed_demo
 
 test: test-back test-front
 
@@ -79,5 +76,3 @@ docker-up:
 docker-down:
 	docker compose down
 
-docker-seed:
-	docker compose --profile demo run --rm seed

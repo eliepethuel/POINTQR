@@ -1,6 +1,5 @@
 # PointQR full stack (ADR-0014). Reads secrets from .env (`tasks.ps1 env` / `make env`).
 #   docker compose up -d --build          → http://localhost:8080
-#   docker compose --profile demo run --rm seed
 name: pointqr
 
 x-app: &app
@@ -136,13 +135,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-
-  # Demo dataset (a few minutes): docker compose --profile demo run --rm seed
-  seed:
-    <<: *app
-    profiles: [demo]
-    restart: "no"
-    command: ["sh", "-c", "DATABASE_URL=$$MIGRATION_DATABASE_URL python manage.py seed_demo"]
 
 volumes:
   s3data:

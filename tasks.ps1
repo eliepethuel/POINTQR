@@ -14,16 +14,15 @@
     openapi   export backend/openapi.yaml
     client    copy the API contract to the frontend and regenerate its typed client
     e2e       end-to-end tests in the browser (e2e/, needs the running stack)
-    seed      load demo data
-    docker-up | docker-down | docker-seed   full stack in containers on :8080 (ADR-0014)
+    docker-up | docker-down   full stack in containers on :8080 (ADR-0014)
 .EXAMPLE
   .\tasks.ps1 env; .\tasks.ps1 db-init; .\tasks.ps1 install; .\tasks.ps1 migrate; .\tasks.ps1 dev
 #>
 param(
   [Parameter(Position = 0)]
   [ValidateSet('env', 'db-init', 'db-reset', 'install', 'migrate', 'dev', 'api', 'worker', 'beat', 'front',
-    'redis', 'shell', 'seed', 'test', 'test-back', 'test-front', 'lint', 'lint-back', 'lint-front',
-    'format', 'openapi', 'client', 'e2e', 'docker-up', 'docker-down', 'docker-seed', 'help')]
+    'redis', 'shell', 'test', 'test-back', 'test-front', 'lint', 'lint-back', 'lint-front',
+    'format', 'openapi', 'client', 'e2e', 'docker-up', 'docker-down', 'help')]
   [string]$Target = 'help'
 )
 $ErrorActionPreference = 'Stop'
@@ -170,7 +169,6 @@ switch ($Target) {
   'beat'       { Invoke-Checked $Backend { uv run celery -A config beat -l info } }
   'front'      { Invoke-Checked $Frontend { npm start } }
   'shell'      { Invoke-Checked $Backend { uv run python manage.py shell } }
-  'seed'       { Invoke-BackendAsOwner @('python', 'manage.py', 'seed_demo') }
   'test-back'  {
     Invoke-BackendAsOwner @('pytest', '--cov', '--cov-report=term-missing:skip-covered') 'config.settings.test'
   }
@@ -200,6 +198,5 @@ switch ($Target) {
   'e2e'        { Invoke-Checked $E2E { npx playwright test } }
   'docker-up'  { Invoke-Checked $Root { docker compose up -d --build } }
   'docker-down' { Invoke-Checked $Root { docker compose down } }
-  'docker-seed' { Invoke-Checked $Root { docker compose --profile demo run --rm seed } }
   default      { Get-Help $PSCommandPath -Detailed }
 }
