@@ -5,6 +5,8 @@ from django.db.models import QuerySet
 from rest_framework import mixins, serializers, viewsets
 
 from apps.accounts.permissions import IsAdmin
+from apps.tenancy import lifecycle
+from apps.tenancy.models import Feature
 from common.downloads import signed_url
 from common.request import company_of
 
@@ -12,6 +14,7 @@ from . import tasks
 from .models import ReportJob, ReportSchedule
 
 ReportUsers = IsAdmin
+SIMPLE_EXPORTS = {ReportJob.Kind.CHECKINS, ReportJob.Kind.BADGES}
 
 
 class ReportJobSerializer(serializers.ModelSerializer[ReportJob]):
@@ -78,8 +81,11 @@ class ReportJobViewSet(
         return ReportJob.objects.all()
 
     def perform_create(self, serializer: Any) -> None:
-        job = serializer.save(requested_by=self.request.user)
         company = company_of(self.request)
+        # The simple export (check-ins CSV) and the badges are in every offer (§11.2, §11.3).
+        if serializer.validated_data["kind"] not in SIMPLE_EXPORTS:
+            lifecycle.require(company, Feature.FULL_REPORTS)
+        job = serializer.save(requested_by=self.request.user)
         transaction.on_commit(lambda: tasks.generate.delay(str(company.id), str(job.id)))
 
 
@@ -105,3 +111,7 @@ class ReportScheduleViewSet(viewsets.ModelViewSet[ReportSchedule]):
 
     def get_queryset(self) -> QuerySet[ReportSchedule]:
         return ReportSchedule.objects.all()
+
+    def perform_create(self, serializer: Any) -> None:
+        lifecycle.require(company_of(self.request), Feature.SCHEDULED_REPORTS)  # EF-38
+        serializer.save()
