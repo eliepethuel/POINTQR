@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, roleGuard, superadminGuard } from './core/auth/guards';
+import { authGuard, guestGuard, roleGuard, setupGuard, superadminGuard } from './core/auth/guards';
 
 const STAFF = ['owner', 'admin'];
 
@@ -15,6 +15,30 @@ export const routes: Routes = [
     title: 'Connexion · PointQR',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'inscription',
+    title: 'Créer mon entreprise · PointQR',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/signup/signup-page').then((m) => m.SignupPage),
+  },
+  {
+    path: 'inscription/confirmer',
+    title: "Confirmation de l'inscription · PointQR",
+    loadComponent: () =>
+      import('./features/signup/signup-confirm-page').then((m) => m.SignupConfirmPage),
+  },
+  {
+    path: 'cgu',
+    title: "Conditions générales d'utilisation · PointQR",
+    data: { doc: 'cgu' },
+    loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
+  },
+  {
+    path: 'traitement-des-donnees',
+    title: 'Contrat de traitement des données · PointQR',
+    data: { doc: 'dpa' },
+    loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
   },
   {
     path: 'activation',
@@ -70,6 +94,7 @@ export const routes: Routes = [
         path: 'tableau-de-bord',
         title: 'Tableau de bord · PointQR',
         data: { roles: STAFF },
+        canActivate: [setupGuard],
         loadComponent: () =>
           import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
       },
@@ -160,6 +185,12 @@ export const routes: Routes = [
         title: 'Mon historique · PointQR',
         data: { roles: ['agent'] },
         loadComponent: () => import('./features/me/my-history-page').then((m) => m.MyHistoryPage),
+      },
+      {
+        path: 'demarrage',
+        title: 'Mise en place · PointQR',
+        data: { roles: ['owner', 'admin'] },
+        loadComponent: () => import('./features/setup/setup-page').then((m) => m.SetupPage),
       },
       {
         path: 'abonnement',

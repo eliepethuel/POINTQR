@@ -29,6 +29,12 @@ import { ToastService } from '../../shared/ui/toast';
 
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
 
+const COMPANY_STATUS: Record<string, string> = {
+  pending: 'en attente',
+  active: 'active',
+  suspended: 'suspendue',
+};
+
 const EVENT_LABELS: Record<string, string> = {
   offer_assigned: 'Offre attribuée',
   offer_changed: "Changement d'offre",
@@ -47,6 +53,7 @@ const EVENT_LABELS: Record<string, string> = {
   styleUrl: './platform-page.css',
 })
 export class PlatformPage {
+  protected readonly statusLabels = COMPANY_STATUS;
   protected readonly featureLabels = FEATURE_LABELS;
   protected readonly features = Object.keys(FEATURE_LABELS) as FeaturesEnum[];
   protected readonly eventLabels = EVENT_LABELS;
@@ -116,7 +123,7 @@ export class PlatformPage {
   }
 
   protected async toggle(company: Company): Promise<void> {
-    const suspend = company.status === 'active';
+    const suspend = company.status !== 'suspended';
     if (
       suspend &&
       !confirm(
