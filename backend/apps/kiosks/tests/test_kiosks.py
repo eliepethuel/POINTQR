@@ -1,6 +1,7 @@
 import pytest
 from rest_framework.test import APIClient
 
+from apps.accounts.models import Role
 from apps.kiosks.models import Kiosk
 from apps.tenancy.context import tenant_context
 from tests import factories
@@ -71,14 +72,10 @@ def test_kiosk_of_company_x_is_unknown_in_company_y(company_x, company_y, admin_
     assert wrong_tenant.post("/api/v1/kiosk/heartbeat/", {}, format="json").status_code == 401
 
 
-def test_subscription_limits_kiosks(company_x, admin_x):
-    sub = company_x.subscriptions.first()
-    sub.max_kiosks = 1
-    sub.save()
-    site = factories.SiteFactory(company=company_x)
-    assert _pair(company_x, admin_x, site).status_code == 201
-    res = admin_x.post(
-        "/api/v1/kiosks/pairing-codes/", {"site": str(site.id), "name": "Deux"}, format="json"
-    )
-    assert res.status_code == 402
-    assert res.json()["code"] == "quota_exceeded"
+def test_kiosks_are_unlimited_even_on_the_free_offer(make_client):
+    """§11.1: any screen can be a kiosk, in every offer."""
+    company = factories.CompanyFactory(subscription="gratuit")
+    owner = make_client(company, Role.OWNER)
+    site = factories.SiteFactory(company=company)
+    for _ in range(3):
+        assert _pair(company, owner, site).status_code == 201

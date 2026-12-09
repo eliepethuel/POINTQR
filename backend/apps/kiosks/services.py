@@ -13,8 +13,6 @@ from django.utils import timezone
 from apps.attendance import events
 from apps.audit.services import record
 from apps.organization.models import Site
-from apps.tenancy.models import Company
-from apps.tenancy.services import check_quota
 from common.crypto import b64url, decrypt, encrypt, new_secret_key
 from common.exceptions import DomainError
 
@@ -30,8 +28,6 @@ def _hash(value: str) -> str:
 def create_pairing_code(
     site: Site, name: str, *, actor: Any, request: Any = None
 ) -> tuple[str, KioskPairingCode]:
-    company = Company.objects.get(id=site.company_id)
-    check_quota(company, "kiosks", Kiosk.objects.filter(status=Kiosk.Status.ACTIVE).count())
     for _ in range(10):
         code = f"{secrets.randbelow(1_000_000):06d}"
         if not KioskPairingCode.objects.filter(

@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.contrib.postgres.fields import ArrayField
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
@@ -63,37 +64,131 @@ class Company(models.Model):
         return self.status == self.Status.ACTIVE
 
 
+class Feature(models.TextChoices):
+    """Functions that depend on the offer (§11.2). Check-in security never does (§11.3)."""
+
+    FULL_HISTORY = "full_history", "Historique complet (3 mois sinon)"
+    EXCEL_IMPORT = "excel_import", "Import Excel des agents"
+    FULL_REPORTS = "full_reports", "Rapports de ponctualité, exports PDF et Excel complets"
+    MULTISITE = "multisite", "Suivi et rapports multisites"
+    SCHEDULED_REPORTS = "scheduled_reports", "Rapports programmés par e-mail"
+    BRANDING = "branding", "Logo et couleurs de l'entreprise"
+    ADVANCED_STATS = "advanced_stats", "Statistiques consolidées avancées"
+    DEPLOYMENT_SUPPORT = "deployment_support", "Accompagnement au déploiement"
+
+
+class Offer(models.Model):
+    """Catalogue of offers, editable from the console without a developer (EF-44, ADR-0017).
+
+    An empty limit means « on contract » (offer Sur mesure). Prices are in FCFA, before tax.
+    """
+
+    class Range(models.TextChoices):
+        GENERAL = "general", "Générale"
+        EDUCATION = "education", "Éducation"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.SlugField(max_length=40, unique=True)
+    name = models.CharField("nom", max_length=80)
+    range = models.CharField("gamme", max_length=16, choices=Range.choices, default=Range.GENERAL)
+    description = models.CharField(max_length=200, blank=True)
+    max_agents = models.PositiveIntegerField("agents actifs", null=True, blank=True)
+    max_sites = models.PositiveIntegerField("sites", null=True, blank=True)
+    max_admins = models.PositiveIntegerField("administrateurs secondaires", null=True, blank=True)
+    monthly_price = models.PositiveIntegerField("prix mensuel HT", null=True, blank=True)
+    annual_price = models.PositiveIntegerField(
+        "prix annuel HT", null=True, blank=True, help_text="Par année scolaire pour l'Éducation."
+    )
+    features = ArrayField(
+        models.CharField(max_length=32, choices=Feature.choices), default=list, blank=True
+    )
+    is_free = models.BooleanField("offre gratuite", default=False)
+    on_quote = models.BooleanField("sur devis", default=False)
+    highlighted = models.BooleanField(
+        "mise en avant", default=False, help_text="Affichée d'emblée sur la page des prix."
+    )
+    published = models.BooleanField("publiée", default=True)
+    is_active = models.BooleanField(
+        "active", default=True, help_text="Désactivée : plus attribuable."
+    )
+    display_order = models.PositiveSmallIntegerField("ordre", default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "offre"
+        ordering = ["display_order", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class Subscription(models.Model):
-    class Plan(models.TextChoices):
-        STARTER = "starter", "Essentiel"
-        BUSINESS = "business", "Entreprise"
-        ENTERPRISE = "enterprise", "Grand compte"
+    """A company's contract: the offer, and a copy of its limits and functions (ADR-0017)."""
 
     class Status(models.TextChoices):
+        TRIAL = "trial", "Essai"
         ACTIVE = "active", "Actif"
-        EXPIRED = "expired", "Expiré"
         CANCELLED = "cancelled", "Résilié"
+
+    class Billing(models.TextChoices):
+        MONTHLY = "monthly", "Mensuel"
+        ANNUAL = "annual", "Annuel"
+        SCHOOL_YEAR = "school_year", "Année scolaire"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="subscriptions")
-    plan = models.CharField(max_length=16, choices=Plan.choices, default=Plan.STARTER)
-    max_agents = models.PositiveIntegerField(default=50)
-    max_sites = models.PositiveIntegerField(default=1)
-    max_kiosks = models.PositiveIntegerField(default=1)
+    offer = models.ForeignKey(Offer, on_delete=models.PROTECT, related_name="subscriptions")
+    max_agents = models.PositiveIntegerField(null=True, blank=True)
+    max_sites = models.PositiveIntegerField(null=True, blank=True)
+    max_admins = models.PositiveIntegerField(null=True, blank=True)
+    features = ArrayField(
+        models.CharField(max_length=32, choices=Feature.choices), default=list, blank=True
+    )
+    billing = models.CharField(max_length=16, choices=Billing.choices, default=Billing.MONTHLY)
     start_date = models.DateField()
-    end_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True, help_text="Vide : sans échéance (Gratuit).")
+    trial_ends_on = models.DateField(null=True, blank=True)
+    pioneer_discount = models.BooleanField("remise pionnier (−30 %)", default=False)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "abonnement"
-        ordering = ["-start_date"]
+        ordering = ["-start_date", "-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(end_date__gte=models.F("start_date")),
+                condition=models.Q(end_date__isnull=True)
+                | models.Q(end_date__gte=models.F("start_date")),
                 name="subscription_dates_ordered",
             )
         ]
 
     def __str__(self) -> str:
-        return f"{self.company} — {self.get_plan_display()}"
+        return f"{self.company} — {self.offer}"
+
+
+class SubscriptionEvent(models.Model):
+    """History of a company's subscription: offer, limits, dates, status, with author (v1.2)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(
+        Company, on_delete=models.CASCADE, related_name="subscription_events"
+    )
+    subscription = models.ForeignKey(
+        Subscription, on_delete=models.SET_NULL, null=True, blank=True, related_name="events"
+    )
+    kind = models.CharField(max_length=40)
+    author = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "événement d'abonnement"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.company} — {self.kind}"

@@ -5,7 +5,9 @@ from typing import Any
 from django.db import transaction
 
 from apps.audit.services import record
+from common.exceptions import DomainError
 
+from . import lifecycle
 from .context import tenant_context
 from .models import Company, Subscription
 
@@ -23,14 +25,18 @@ def onboard_company(data: dict[str, Any], *, actor: Any, request: Any = None) ->
             contact_name=data.get("contact_name", ""),
             contact_email=data.get("contact_email", ""),
         )
-        Subscription.objects.create(
-            company=company,
-            plan=data["plan"],
-            max_agents=data["max_agents"],
-            max_sites=data["max_sites"],
-            max_kiosks=data["max_kiosks"],
-            start_date=data["start_date"],
-            end_date=data["end_date"],
+        offer = data.get("offer") or lifecycle.free_offer()
+        if offer is None:
+            raise DomainError("Aucune offre n'est configurée.", code="no_offer")
+        lifecycle.assign_offer(
+            company,
+            offer,
+            author=actor,
+            billing=data.get("billing", Subscription.Billing.MONTHLY),
+            start_date=data.get("start_date"),
+            end_date=data.get("end_date"),
+            trial_days=data.get("trial_days", 0),
+            pioneer_discount=data.get("pioneer_discount", False),
         )
         with tenant_context(company.id):
             User.objects.create_user(
@@ -60,19 +66,3 @@ def set_status(company: Company, status: str, *, actor: Any, request: Any = None
             after={"status": status},
         )
     return company
-
-
-def check_quota(company: Company, resource: str, current: int) -> None:
-    """Subscription limits (EF-02): number of agents, sites and kiosks."""
-    from common.exceptions import DomainError
-
-    sub = company.subscriptions.filter(status=Subscription.Status.ACTIVE).first()
-    if sub is None:
-        raise DomainError("Aucun abonnement actif.", code="no_subscription", status_code=402)
-    limit = {"agents": sub.max_agents, "sites": sub.max_sites, "kiosks": sub.max_kiosks}[resource]
-    if current >= limit:
-        raise DomainError(
-            f"Limite de l'abonnement atteinte ({limit} {resource}).",
-            code="quota_exceeded",
-            status_code=402,
-        )

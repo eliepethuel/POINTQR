@@ -41,6 +41,7 @@ router.register("platform/companies", tenancy.CompanyViewSet, basename="platform
 router.register(
     "platform/subscriptions", tenancy.SubscriptionViewSet, basename="platform-subscription"
 )
+router.register("platform/offers", tenancy.OfferViewSet, basename="platform-offer")
 
 auth_urls = [
     path("login/", accounts.LoginView.as_view(), name="login"),
@@ -55,6 +56,13 @@ api_v1: list[URLPattern | URLResolver] = [
     path("", include("apps.system.urls")),
     path("auth/", include((auth_urls, "auth"))),
     path("settings/company/", tenancy.CompanySettingsView.as_view(), name="company-settings"),
+    path("offers/", tenancy.PublicOffersView.as_view(), name="offers"),
+    path("subscription/", tenancy.MySubscriptionView.as_view(), name="subscription"),
+    path(
+        "subscription/history/",
+        tenancy.MySubscriptionHistoryView.as_view(),
+        name="subscription-history",
+    ),
     path("platform/stats/", tenancy.PlatformStatsView.as_view(), name="platform-stats"),
     path("me/history/", me_views.MyHistoryView.as_view(), name="me-history"),
     path("me/export/", me_views.MyExportView.as_view(), name="me-export"),

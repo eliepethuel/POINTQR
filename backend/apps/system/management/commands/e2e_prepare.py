@@ -46,7 +46,6 @@ class Command(BaseCommand):
                 company = make_company(
                     "Recette E2E", "recette-e2e", CODE, "Test", "enterprise", 500
                 )
-                company.subscriptions.update(max_kiosks=500)
             with tenant_context(company.id):
                 payload = _dataset(company, options["agents"])
         self.stdout.write(json.dumps(payload))
@@ -105,7 +104,7 @@ def _dataset(company: Company, count: int) -> dict[str, Any]:
         "password": TEST_PASSWORD,
         "totp_secret": TEST_TOTP_SECRET,
         "hr": "rh",
-        "staff": {"admin": "admin", "hr": "rh", "manager": "manager", "auditor": "auditeur"},
+        "staff": {"owner": "admin", "admin": "rh"},
         "agents": agents,
         "newcomer": {"name": newcomer.full_name, "username": newcomer.employee_number.lower()},
         "pairing_code": code,
