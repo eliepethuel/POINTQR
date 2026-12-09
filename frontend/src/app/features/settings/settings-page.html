@@ -132,9 +132,14 @@
         name="wifi"
         [ngModel]="form().wifi_check_enabled"
         (ngModelChange)="patch({ wifi_check_enabled: $event })"
+        [disabled]="!form().wifi_check_enabled || saving()"
       />
       Exiger un Wi-Fi autorisé en second facteur</label
     >
+    <p class="pq-hint">
+      La PWA ne peut pas lire le réseau Wi-Fi du téléphone. Ce contrôle ne peut pas être activé ici
+      ; désactivez-le s'il est déjà actif.
+    </p>
     <label class="check"
       ><input
         type="checkbox"

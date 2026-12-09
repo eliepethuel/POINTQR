@@ -42,6 +42,7 @@ class RefusalCode(models.TextChoices):
     DEVICE_NOT_BOUND = "DEVICE_NOT_BOUND", "Téléphone non activé"
     DEVICE_MISMATCH = "DEVICE_MISMATCH", "Appareil non autorisé"
     LOCATION_MISSING = "LOCATION_MISSING", "Position absente"
+    LOCATION_ACCURACY_LOW = "LOCATION_ACCURACY_LOW", "Précision GPS insuffisante"
     MOCK_LOCATION = "MOCK_LOCATION", "Position simulée"
     OUT_OF_ZONE = "OUT_OF_ZONE", "Hors zone"
     WIFI_NOT_ALLOWED = "WIFI_NOT_ALLOWED", "Wi-Fi non autorisé"

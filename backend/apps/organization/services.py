@@ -23,6 +23,22 @@ def ensure_site_key(site: Site) -> None:
         site.static_qr_key = encrypt(new_secret_key())
 
 
+def rotate_site_qr(site: Site, *, actor: Any, request: Any = None) -> Site:
+    """Reprinting the site QR (mode D) invalidates every sheet printed before (EF-56)."""
+    ensure_site_key(site)
+    # The version is part of the signed message: older sheets are recognised and refused.
+    site.static_qr_version += 1
+    site.save(update_fields=["static_qr_key", "static_qr_version", "updated_at"])
+    record(
+        "site.printed_qr_rotated",
+        site,
+        actor=actor,
+        request=request,
+        after={"static_qr_version": site.static_qr_version},
+    )
+    return site
+
+
 def ensure_badge_key(agent: Agent) -> None:
     if not agent.badge_key:
         agent.badge_key = encrypt(new_secret_key())

@@ -82,6 +82,7 @@
             [ngModel]="d.wifi"
             (ngModelChange)="patch({ wifi: $event })"
         /></label>
+        <p class="pq-hint">La PWA ne peut pas vérifier le réseau Wi-Fi du téléphone.</p>
         <div class="actions">
           <button type="submit" class="pq-btn pq-btn-primary" [disabled]="saving() || !d.name">
             Enregistrer
@@ -104,7 +105,17 @@
           </p>
         </div>
         @if (canEdit()) {
-          <button type="button" class="pq-btn pq-btn-sm" (click)="startEdit(site)">Modifier</button>
+          <div class="site-actions">
+            <button type="button" class="pq-btn pq-btn-sm" (click)="startEdit(site)">
+              Modifier
+            </button>
+            <a
+              class="pq-btn pq-btn-ghost pq-btn-sm"
+              [routerLink]="['/impression/site', site.id]"
+              title="Feuille A4 à afficher à l'entrée, sans borne"
+              >QR à imprimer</a
+            >
+          </div>
         }
       </article>
     } @empty {

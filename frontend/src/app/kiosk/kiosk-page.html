@@ -38,13 +38,23 @@
         </div>
         <time class="clock pq-mono">{{ clock() }}</time>
       </header>
+      @if (canLeave()) {
+        <nav class="leave" aria-label="Mode borne">
+          <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="leave()">
+            Retour à l'administration
+          </button>
+          <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="stopHere()">
+            Arrêter la borne ici
+          </button>
+        </nav>
+      }
 
       <section class="stage">
         <div class="qr-wrap">
           @if (token(); as value) {
             <pq-qr-canvas
               [value]="value"
-              label="QR code de pointage, renouvelé toutes les 30 secondes"
+              label="QR code de pointage, renouvelé toutes les 10 secondes"
             />
           }
           <pq-countdown-ring [fraction]="fraction()" [remaining]="remaining()" />

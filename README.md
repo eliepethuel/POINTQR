@@ -15,11 +15,12 @@ entreprises de Côte d'Ivoire, sans aucune donnée biométrique.
 
 ## Fonctionnalités
 
-- **Pointage en 4 modes** : A borne + téléphone (QR renouvelé toutes les 30 s), B QR personnel
+- **Pointage en 4 modes** : A borne + téléphone (QR renouvelé toutes les 10 s, valable 30 s), B QR personnel
   scanné par la borne, C badge imprimé, D QR de site affiché seul.
 - **Anti-fraude** : jeton HMAC à durée de vie courte, anti-rejeu Redis, un téléphone par agent
-  (changement validé par le RH), géorepérage, détection de position simulée, Wi-Fi en second
-  facteur, doublons < 2 min ignorés. Chaque refus est enregistré avec son motif.
+  (changement validé par le RH), géorepérage et contrôle de précision, doublons < 2 min ignorés.
+  Chaque refus est enregistré avec son motif. La PWA ne peut ni certifier le GPS ni lire le Wi-Fi
+  du téléphone ; ces contrôles ne sont pas des garanties de la version web.
 - **Règles de calcul** RG-01 à RG-15 : retards depuis l'heure prévue, tolérance, horaires de
   nuit, jours fériés, heures supplémentaires, clôture mensuelle des périodes.
 - **Borne hors-ligne** : file locale (IndexedDB) envoyée au retour du réseau, pointages
@@ -134,6 +135,9 @@ aussitôt sur le tableau de bord.
 | R9 — rapport mensuel de 500 agents en moins de 30 s | `backend/apps/reports/tests/test_reports.py` |
 | R10 — 2 000 pointages/min, p95 < 500 ms | `infra/locust/locustfile.py`, résultats dans [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | R1, R2, R3, R7 dans le navigateur, invitation (EF-09), chaque page de chaque rôle | `frontend/e2e/` (Playwright), exécutés en CI contre la pile Docker |
+| R11 — QR scanné 25 s après son apparition accepté, 35 s après refusé (ADR-0015) | `backend/apps/attendance/tests/test_tokens.py` |
+| R12 — précision GPS plus large que le rayon du site : refus | `backend/apps/attendance/tests/test_location_accuracy.py` |
+| R14 — l'appareil de l'administrateur devient une borne ; QR de site imprimé et remplacé | `frontend/e2e/mobile-kiosk.e2e.ts`, `site-qr-print.e2e.ts`, `test_recette_pointage.py` |
 
 ## Sécurité multi-entreprises
 
@@ -144,6 +148,7 @@ transaction (ADR-0012).
 
 ## Documentation
 
+- **[Projet de A à Z](docs/PROJET_A_Z.md)** : présentation complète du produit, de l'architecture, des fonctions, des limites, du lancement et des tests
 - **[Lancer le projet](docs/DEMARRAGE.md)** : Docker ou natif, pas à pas, et problèmes fréquents
 - **[Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)** : chaque écran, par rôle, et les motifs de refus
 - [Plan de réalisation](docs/PLAN.md)

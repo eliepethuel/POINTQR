@@ -82,7 +82,7 @@ Comptez moins d'une journée, dans cet ordre.
   - rayon de géorepérage par défaut, en mètres ;
   - circuit de validation des demandes : 1 niveau (manager) ou 2 niveaux (manager puis RH) ;
   - durée de conservation des pointages (en années) et des positions GPS brutes (en mois) ;
-  - **Exiger un Wi-Fi autorisé en second facteur** ;
+  - le contrôle Wi-Fi n'est pas disponible dans la PWA : laissez ce réglage désactivé ;
   - **Activer le pointage des pauses**.
 - **Mes préférences** (pour chaque utilisateur) : thème clair ou sombre, animations réduites.
 
@@ -92,8 +92,8 @@ Comptez moins d'une journée, dans cet ordre.
 2. Pour placer le site, cliquez sur la carte : la latitude et la longitude se remplissent seules.
 3. Réglez le **rayon de géorepérage**. Il vaut 150 m par défaut ; élargissez-le pour les bâtiments
    où le GPS est imprécis.
-4. *Facultatif* : renseignez les **Wi-Fi autorisés** (noms de réseaux séparés par des virgules).
-   Ils ne servent que si le second facteur Wi-Fi est activé dans les paramètres.
+4. Les réseaux Wi-Fi autorisés peuvent être conservés pour une application native. La PWA ne peut
+  pas lire le réseau utilisé par le téléphone ; ne les utilisez pas comme contrôle de pointage web.
 
 ### 3.3 Organigramme (`Organigramme`)
 
@@ -168,20 +168,37 @@ rôles ; un manager qui pointe aussi garde le rôle « Agent ».
 
 ## 4. Installer une borne
 
-Une borne est une tablette ou un écran fixé à l'entrée. Elle affiche un QR code qui change
-**toutes les 30 secondes**.
+Une borne est un écran placé à l'entrée. Elle affiche un QR code qui change
+**toutes les 10 secondes**. Un QR n'est plus accepté 30 secondes après son apparition.
+
+**Aucun matériel à acheter** : n'importe quel écran avec un navigateur convient — le PC de
+l'accueil, un ancien smartphone, une tablette ou une télévision connectée.
+
+### Utiliser votre propre appareil (borne mobile)
+
+Pratique au portail le matin, ou pour démarrer sans écran dédié.
+
+1. Sur votre téléphone ou votre PC, connectez-vous au back-office et ouvrez `Bornes`.
+2. Cliquez sur **Utiliser cet appareil**, choisissez le site, puis **Transformer cet appareil en
+   borne**. Aucun code à saisir : l'appareil affiche aussitôt le QR. L'écran reste allumé tant que
+   la borne est ouverte ; gardez l'appareil branché.
+3. **Retour à l'administration** ramène au back-office ; **Ouvrir la borne de cet appareil** la
+   rouvre plus tard. **Arrêter la borne ici** oublie l'appairage sur cet appareil (la borne reste
+   listée jusqu'à sa révocation).
+
+### Installer un écran fixe
 
 1. Dans le back-office, ouvrez `Bornes` et cliquez sur **Nouvelle borne**. Choisissez le site et un
    nom (par exemple « Entrée principale »), puis cliquez sur **Générer le code**.
-2. Sur la tablette, ouvrez `/kiosk`. À l'écran **Appairer cette borne**, saisissez le **code
+2. Sur l'écran choisi, ouvrez `/kiosk`. À l'écran **Appairer cette borne**, saisissez le **code
    entreprise** et le **code d'appairage à 6 chiffres**. Le code a une durée de validité limitée.
 3. La borne affiche alors « Scannez ce code avec l'application PointQR », avec un anneau qui
    décompte le temps restant avant le prochain QR.
 
 Pour la gestion courante, depuis `Bornes` :
 
-- **Régénérer la clé** : la borne récupère automatiquement sa nouvelle clé. Faites-le si la
-  tablette a pu être copiée.
+- **Régénérer la clé** : la borne récupère automatiquement sa nouvelle clé. Faites-le si
+  l'écran a pu être copié.
 - **Révoquer** : en cas de vol ou de perte. La tablette affiche « Cette borne a été révoquée par
   l'administrateur » et ses QR sont refusés.
 - **Hors-ligne** : la borne continue de lire les badges et les QR personnels, et garde ces
@@ -199,7 +216,13 @@ Pour la gestion courante, depuis `Bornes` :
    au moins, pas uniquement des chiffres), confirmez-le, puis appuyez sur **Activer mon accès**.
 3. Vous arrivez dans l'application. Appuyez sur **Activer ce téléphone** : un seul téléphone peut
    pointer pour vous, et tout changement devra ensuite être validé par le service RH (voir §9).
-   Vous pouvez ajouter l'application à l'écran d'accueil.
+4. Installez l'application : une carte **Installez PointQR** apparaît en haut de l'écran.
+   - **Android** (Chrome) : appuyez sur **Installer**.
+   - **iPhone** (Safari) : appuyez sur **Comment faire**, puis suivez les trois étapes : bouton
+     **Partager**, **Sur l'écran d'accueil**, **Ajouter**.
+   - La page `/installer` reprend ces étapes pour chaque appareil, ordinateur compris.
+
+   Si vous effacez les données du navigateur, le téléphone devra être activé à nouveau.
 
 Les fois suivantes, connectez-vous sur `/connexion` avec le code entreprise, votre identifiant et
 votre mot de passe.
@@ -230,12 +253,19 @@ Les autres onglets :
 Un **QR de site imprimé** peut être affiché au mur. Le contrôle repose alors sur la position et le
 téléphone lié ; la confiance est notée « moyenne ».
 
+1. Dans `Sites`, cliquez sur **QR à imprimer** à côté du site (administrateur uniquement).
+2. La feuille A4 s'affiche : nom du site, QR et consignes pour les agents. Cliquez sur
+   **Imprimer**, puis affichez la feuille à l'entrée.
+3. Ce QR ne change pas. Si la feuille a été photographiée ou emportée, cliquez sur **Générer une
+   nouvelle feuille** : les feuilles imprimées avant sont refusées dès cet instant (motif « QR
+   expiré »). Imprimez la nouvelle et retirez les anciennes.
+
 ## 6. Agents sans smartphone : badge et QR personnel
 
 | Mode | Comment ça marche | Confiance |
 |---|---|---|
 | A — borne + téléphone | l'agent scanne le QR de la borne | élevée |
-| B — QR personnel | l'application affiche un QR qui change toutes les 30 s, la borne le scanne (utile sans connexion) | élevée |
+| B — QR personnel | l'application affiche un QR qui change toutes les 10 s, la borne le scanne (utile sans connexion) | élevée |
 | C — badge imprimé | carte QR, scannée par la borne | moyenne |
 | D — QR de site affiché seul | voir §5 | moyenne |
 
@@ -373,7 +403,7 @@ Connexion sans code entreprise, puis `/plateforme`.
 
 | Message | Cause | Que faire |
 |---|---|---|
-| QR expiré | le QR date de plus de 30 s (photo, capture d'écran) | scanner la borne directement |
+| QR expiré | le QR a plus de 30 s (photo, capture d'écran) | scanner la borne directement |
 | QR déjà utilisé | même QR, même téléphone, scanné deux fois | attendre le QR suivant |
 | QR invalide | ce n'est pas un QR PointQR, ou il a été modifié | scanner la borne de votre site |
 | Borne révoquée | la borne a été désactivée | prévenir l'administrateur |

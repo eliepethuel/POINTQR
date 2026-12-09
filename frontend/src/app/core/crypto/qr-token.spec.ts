@@ -38,10 +38,10 @@ describe('qr-token', () => {
     expect(key.extractable).toBe(false);
   });
 
-  it('uses 30-second windows', () => {
+  it('uses 10-second windows', () => {
     const t0 = Date.UTC(2026, 10, 20, 7, 0, 0);
-    expect(windowOf(t0 + 29_000)).toBe(windowOf(t0));
-    expect(windowOf(t0 + 30_000)).toBe(windowOf(t0) + 1);
+    expect(windowOf(t0 + 9_000)).toBe(windowOf(t0));
+    expect(windowOf(t0 + 10_000)).toBe(windowOf(t0) + 1);
   });
 
   it('round-trips base64url', () => {

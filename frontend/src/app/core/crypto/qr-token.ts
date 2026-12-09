@@ -2,7 +2,7 @@
  * QR tokens computed in the browser with WebCrypto — byte-for-byte identical to
  * backend/apps/attendance/tokens.py (ADR-0005). The key is imported as non-extractable.
  */
-export const WINDOW_SECONDS = 30;
+export const WINDOW_SECONDS = 10;
 const SIGNATURE_BYTES = 16;
 
 export function windowOf(epochMs: number): number {

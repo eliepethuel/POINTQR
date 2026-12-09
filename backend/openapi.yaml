@@ -3040,6 +3040,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrintedToken'
           description: ''
+    post:
+      operationId: sites_printed_qr_rotate
+      description: 'New sheet to print: every sheet printed before is refused from
+        now on.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrintedToken'
+          description: ''
   /api/v1/users/:
     get:
       operationId: users_list
@@ -6157,6 +6179,7 @@ components:
       - DEVICE_NOT_BOUND
       - DEVICE_MISMATCH
       - LOCATION_MISSING
+      - LOCATION_ACCURACY_LOW
       - MOCK_LOCATION
       - OUT_OF_ZONE
       - WIFI_NOT_ALLOWED
@@ -6175,6 +6198,7 @@ components:
         * `DEVICE_NOT_BOUND` - Téléphone non activé
         * `DEVICE_MISMATCH` - Appareil non autorisé
         * `LOCATION_MISSING` - Position absente
+        * `LOCATION_ACCURACY_LOW` - Précision GPS insuffisante
         * `MOCK_LOCATION` - Position simulée
         * `OUT_OF_ZONE` - Hors zone
         * `WIFI_NOT_ALLOWED` - Wi-Fi non autorisé
