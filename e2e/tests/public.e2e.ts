@@ -5,9 +5,17 @@ test('le site vitrine se charge et mène à la connexion', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'Le pointage qui ne ment pas.',
   );
-  await page.getByRole('link', { name: 'Se connecter' }).click();
+  await expect(page.getByRole('heading', { name: /tarifs/i })).toBeVisible();
+  await page.getByRole('banner').getByRole('link', { name: 'Connexion' }).click();
   await expect(page).toHaveURL(/\/connexion/);
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+});
+
+test('le site vitrine mène à la création d’un compte', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('banner').getByRole('link', { name: 'Créer un compte' }).click();
+  await expect(page).toHaveURL(/\/inscription/);
+  await expect(page.getByRole('heading', { name: 'Créer mon entreprise' })).toBeVisible();
 });
 
 test('un mauvais mot de passe est refusé avec un message clair', async ({ page }) => {

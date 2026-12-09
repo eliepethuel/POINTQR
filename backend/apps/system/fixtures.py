@@ -7,6 +7,7 @@ import base64
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.accounts.models import User
@@ -54,6 +55,7 @@ def make_company(
         sector=sector,
         contact_name="Direction",
         contact_email=f"contact@{slug}.ci",
+        setup_completed_at=timezone.now(),  # prepared datasets need no setup assistant
     )
     from apps.tenancy import lifecycle
     from apps.tenancy.models import Offer
