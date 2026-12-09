@@ -9,7 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
+import { Session } from '../core/auth/session';
 import { WINDOW_SECONDS } from '../core/crypto/qr-token';
 import { problemMessage } from '../core/http/problem';
 import { ThemeService } from '../core/theme/theme';
@@ -40,6 +42,10 @@ interface Flash {
 })
 export class KioskPage {
   protected readonly session = inject(KioskSession);
+  private readonly staff = inject(Session);
+  private readonly router = inject(Router);
+  /** An administrator turned their own device into a kiosk (EF-55): let them leave it. */
+  protected readonly canLeave = computed(() => this.staff.hasRole('company_admin'));
   private readonly theme = inject(ThemeService);
 
   protected readonly token = signal<string | null>(null);
@@ -129,6 +135,23 @@ export class KioskPage {
     } catch (err) {
       this.show('ko', 'Pointage refusé', problemMessage(err));
     }
+  }
+
+  /** Back to the back-office; the device stays paired and can reopen the kiosk later. */
+  protected async leave(): Promise<void> {
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    await this.router.navigateByUrl('/app/bornes');
+  }
+
+  /** Forget the pairing on this device. The kiosk stays listed in the back-office until revoked. */
+  protected async stopHere(): Promise<void> {
+    if (
+      !confirm('Arrêter la borne sur cet appareil ? Il faudra un nouveau code pour la rouvrir.')
+    ) {
+      return;
+    }
+    await this.session.unpair();
+    await this.leave();
   }
 
   protected fullscreen(): Promise<void> {

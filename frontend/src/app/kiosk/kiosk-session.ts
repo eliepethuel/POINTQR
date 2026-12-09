@@ -89,6 +89,15 @@ export class KioskSession {
     }
   }
 
+  /** Whether this browser is already paired as a kiosk, without starting the machine timers. */
+  async storedKioskName(): Promise<string | null> {
+    try {
+      return (await idb.get<KioskConfig>('config', 'kiosk'))?.kioskName ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async pair(companyCode: string, code: string): Promise<void> {
     this.pairingCompanyCode = companyCode.trim().toUpperCase();
     const res = await this.api.invoke(kioskPair, { body: { code } });

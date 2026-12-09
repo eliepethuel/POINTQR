@@ -211,3 +211,12 @@
     opacity: 0.4;
   }
 }
+
+/* Administrator's own device used as a kiosk (EF-55). */
+.leave {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

@@ -4,11 +4,14 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { kiosksList } from '../../api/fn/kiosks/kiosks-list';
@@ -20,28 +23,69 @@ import type { Kiosk } from '../../api/models/kiosk';
 import type { PairingCode } from '../../api/models/pairing-code';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { KioskSession } from '../../kiosk/kiosk-session';
 import { RevealOnScroll } from '../../shared/motion';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 
-/** Kiosks: pairing by code, online status, revocation and key rotation (EF-42). */
+/**
+ * Kiosks: pairing by code, online status, revocation and key rotation (EF-42). Any screen can be a
+ * kiosk; « Utiliser cet appareil » turns the administrator's own phone or PC into one (EF-55).
+ */
 @Component({
   selector: 'pq-kiosks-page',
-  imports: [DatePipe, FormsModule, PageHeader, EmptyState, RevealOnScroll],
+  imports: [DatePipe, FormsModule, RouterLink, PageHeader, EmptyState, RevealOnScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
       title="Bornes"
       eyebrow="Administration"
-      subtitle="Tablettes fixées à l'entrée des sites."
+      subtitle="N'importe quel écran à l'entrée : PC, téléphone, tablette ou télévision."
     >
       @if (canEdit()) {
-        <button type="button" class="pq-btn pq-btn-primary" (click)="adding.set(true)">
+        @if (thisDevice(); as kioskName) {
+          <a class="pq-btn" routerLink="/kiosk" [attr.aria-label]="'Ouvrir la borne ' + kioskName">
+            Ouvrir la borne de cet appareil
+          </a>
+        } @else {
+          <button type="button" class="pq-btn" (click)="openMobile()">Utiliser cet appareil</button>
+        }
+        <button type="button" class="pq-btn pq-btn-primary" (click)="openAdd()">
           Nouvelle borne
         </button>
       }
     </pq-page-header>
+
+    @if (mobile()) {
+      <form class="pq-card form pq-pop-in" (ngSubmit)="useThisDevice()">
+        <p class="muted">
+          Cet appareil affichera le QR du site, par exemple au portail le matin. Gardez-le branché ;
+          l'écran reste allumé tant que la borne est ouverte.
+        </p>
+        <div class="pq-grid-2">
+          <label class="pq-field"
+            ><span class="pq-label">Site</span>
+            <select class="pq-select" name="mobileSite" [(ngModel)]="siteId" required>
+              @for (site of sites.value()?.results ?? []; track site.id) {
+                <option [value]="site.id">{{ site.name }}</option>
+              }
+            </select></label
+          >
+          <label class="pq-field"
+            ><span class="pq-label">Nom de la borne</span>
+            <input class="pq-input" name="mobileName" [(ngModel)]="name" required
+          /></label>
+        </div>
+        <button
+          type="submit"
+          class="pq-btn pq-btn-primary"
+          [disabled]="!siteId() || !name() || busy()"
+        >
+          Transformer cet appareil en borne
+        </button>
+      </form>
+    }
 
     @if (adding()) {
       <form class="pq-card form pq-pop-in" (ngSubmit)="createCode()">
@@ -64,13 +108,13 @@ import { ToastService } from '../../shared/ui/toast';
               placeholder="Entrée principale"
           /></label>
         </div>
-        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="!siteId || !name">
+        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="!siteId() || !name()">
           Générer le code
         </button>
         @if (code(); as c) {
           <div class="code pq-pop-in">
             <p class="muted">
-              Sur la tablette, ouvrez <code class="pq-mono">/kiosk</code> et saisissez :
+              Sur l'écran choisi, ouvrez <code class="pq-mono">/kiosk</code> et saisissez :
             </p>
             <p class="digits pq-mono" aria-label="Code d'appairage">{{ c.code }}</p>
             <p class="muted">
@@ -122,7 +166,7 @@ import { ToastService } from '../../shared/ui/toast';
       } @empty {
         <pq-empty-state
           title="Aucune borne"
-          message="Générez un code d'appairage puis saisissez-le sur la tablette."
+          message="Générez un code d'appairage puis saisissez-le sur l'écran de l'entrée, ou utilisez cet appareil."
         />
       }
     </section>
@@ -195,19 +239,65 @@ export class KiosksPage {
     loader: () => this.api.invoke(kiosksList, { limit: 100 }),
   });
   protected readonly sites = resource({ loader: () => this.api.invoke(sitesList, { limit: 100 }) });
+  private readonly kiosk = inject(KioskSession);
+  private readonly router = inject(Router);
   protected readonly adding = signal(false);
+  protected readonly mobile = signal(false);
+  protected readonly busy = signal(false);
+  /** Name of the kiosk this browser already runs, if any. */
+  protected readonly thisDevice = signal<string | null>(null);
   protected readonly code = signal<PairingCode | null>(null);
-  protected siteId = '';
-  protected name = '';
+  /** Signals: with a single site, the select shows it without the model ever being set. */
+  protected readonly siteId = signal('');
+  protected readonly name = signal('');
   constructor() {
     const poll = setInterval(() => this.kiosks.reload(), 20_000);
     inject(DestroyRef).onDestroy(() => clearInterval(poll));
+    void this.kiosk.storedKioskName().then((name) => this.thisDevice.set(name));
+    // Preselect the first site, so a company with one site never has to « change » the select.
+    effect(() => {
+      const first = this.sites.value()?.results[0]?.id;
+      if (first && !untracked(this.siteId)) this.siteId.set(first);
+    });
+  }
+
+  protected openAdd(): void {
+    this.mobile.set(false);
+    this.name.set('');
+    this.adding.set(true);
+  }
+
+  protected openMobile(): void {
+    this.adding.set(false);
+    this.code.set(null);
+    this.name.set('Borne mobile');
+    this.mobile.set(true);
+  }
+
+  /** EF-55: pair this very browser with a fresh code, then open the kiosk screen. */
+  protected async useThisDevice(): Promise<void> {
+    const companyCode = this.session.company()?.code;
+    if (!companyCode) return;
+    this.busy.set(true);
+    try {
+      const pairing = await this.api.invoke(kiosksPairingCode, {
+        body: { site: this.siteId(), name: this.name() },
+      });
+      await this.kiosk.pair(companyCode, pairing.code);
+      await this.router.navigateByUrl('/kiosk');
+    } catch (err) {
+      this.toast.error(problemMessage(err, 'Impossible de transformer cet appareil en borne.'));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async createCode(): Promise<void> {
     try {
       this.code.set(
-        await this.api.invoke(kiosksPairingCode, { body: { site: this.siteId, name: this.name } }),
+        await this.api.invoke(kiosksPairingCode, {
+          body: { site: this.siteId(), name: this.name() },
+        }),
       );
     } catch (err) {
       this.toast.error(problemMessage(err));
