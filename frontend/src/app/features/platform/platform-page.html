@@ -1,9 +1,9 @@
-<pq-page-header title="Entreprises clientes" eyebrow="Console PointQR">
-  @if (tab() === 'companies') {
+<pq-page-header title="Entreprises clientes" [eyebrow]="'Console PointQR · ' + roleLabel()">
+  @if (isAdmin() && tab() === 'companies') {
     <button type="button" class="pq-btn pq-btn-highlight" (click)="openWizard()">
       Nouvelle entreprise
     </button>
-  } @else {
+  } @else if (isAdmin() && tab() === 'offers') {
     <button type="button" class="pq-btn pq-btn-highlight" (click)="newOffer()">
       Nouvelle offre
     </button>
@@ -50,22 +50,16 @@
 }
 
 <div class="tabs" role="tablist" aria-label="Console">
-  <button
-    type="button"
-    role="tab"
-    [attr.aria-selected]="tab() === 'companies'"
-    (click)="tab.set('companies')"
-  >
-    Entreprises
-  </button>
-  <button
-    type="button"
-    role="tab"
-    [attr.aria-selected]="tab() === 'offers'"
-    (click)="tab.set('offers')"
-  >
-    Catalogue des offres
-  </button>
+  @for (t of tabs(); track t.key) {
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="tab() === t.key"
+      (click)="tab.set(t.key)"
+    >
+      {{ t.label }}
+    </button>
+  }
 </div>
 
 @if (tab() === 'companies') {
@@ -120,23 +114,34 @@
               </span>
             </td>
             <td class="actions">
-              <button type="button" class="pq-btn pq-btn-sm" (click)="openChange(company)">
-                Offre
-              </button>
-              <button
-                type="button"
-                class="pq-btn pq-btn-sm"
-                [class.pq-btn-danger]="company.status !== 'suspended'"
-                (click)="toggle(company)"
-              >
-                {{ company.status === 'suspended' ? 'Réactiver' : 'Suspendre' }}
-              </button>
+              @if (canSupport()) {
+                <button type="button" class="pq-btn pq-btn-sm" (click)="fileOf.set(company)">
+                  Fiche
+                </button>
+              }
+              @if (isAdmin()) {
+                <button type="button" class="pq-btn pq-btn-sm" (click)="openChange(company)">
+                  Offre
+                </button>
+                <button
+                  type="button"
+                  class="pq-btn pq-btn-sm"
+                  [class.pq-btn-danger]="company.status !== 'suspended'"
+                  (click)="toggle(company)"
+                >
+                  {{ company.status === 'suspended' ? 'Réactiver' : 'Suspendre' }}
+                </button>
+              }
             </td>
           </tr>
         }
       </tbody>
     </table>
   </section>
+} @else if (tab() === 'team') {
+  <pq-team-panel />
+} @else if (tab() === 'renewals') {
+  <pq-renewals-panel />
 } @else {
   <section class="pq-card">
     <table class="pq-table">
@@ -518,4 +523,14 @@
       </button>
     </div>
   </form>
+</pq-drawer>
+
+<pq-drawer
+  [open]="fileOf() !== null"
+  [title]="'Fiche — ' + (fileOf()?.legal_name ?? '')"
+  (closed)="fileOf.set(null)"
+>
+  @if (fileOf(); as c) {
+    <pq-company-file [companyId]="c.id" (changed)="companies.reload()" />
+  }
 </pq-drawer>
