@@ -207,6 +207,10 @@ SPECTACULAR_SETTINGS = {
         "RequestCategoryEnum": "apps.requests_app.models.Request.Category",
         "ReportKindEnum": "apps.reports.models.ReportJob.Kind",
         "NotificationKindEnum": "apps.notifications.models.Notification.Kind",
+        "PaymentKindEnum": "apps.billing.models.Payment.Kind",
+        "AddOnKindEnum": "apps.billing.models.AddOn.Kind",
+        "PaymentMethodEnum": "apps.billing.models.Payment.Method",
+        "PaymentStatusEnum": "apps.billing.models.Payment.Status",
     },
 }
 
