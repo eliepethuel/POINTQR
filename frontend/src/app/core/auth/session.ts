@@ -5,8 +5,10 @@ import { Api } from '../../api/api';
 import { authActivate } from '../../api/fn/auth/auth-activate';
 import { authLogin } from '../../api/fn/auth/auth-login';
 import { authLogout } from '../../api/fn/auth/auth-logout';
+import { authMe } from '../../api/fn/auth/auth-me';
 import { authMfaVerify } from '../../api/fn/auth/auth-mfa-verify';
 import { authRefresh } from '../../api/fn/auth/auth-refresh';
+import { authSupportEnd } from '../../api/fn/auth/auth-support-end';
 import type { AuthResponse } from '../../api/models/auth-response';
 import type { Me } from '../../api/models/me';
 import type { RoleEnum } from '../../api/models/role-enum';
@@ -36,8 +38,12 @@ export class Session {
   readonly roles = computed<readonly Role[]>(() => this.user()?.roles ?? []);
   readonly isSuperadmin = computed(() => this.user()?.is_superadmin ?? false);
   readonly company = computed(() => this.user()?.company ?? null);
+  readonly platformRole = computed(() => this.user()?.platform_role ?? '');
+  /** EF-48: end of the read-only support access this tab is in, if any. */
+  readonly supportEndsAt = computed(() => this.user()?.support_ends_at ?? null);
 
   private refreshing: Promise<boolean> | null = null;
+  private supportMode = false;
 
   token(): string | null {
     return this.accessToken();
@@ -92,8 +98,41 @@ export class Session {
     this.handle(res);
   }
 
+  /**
+   * EF-48: this tab reads a client's space with a support token (never refreshed, never stored).
+   * The team member's own session stays in their other tabs.
+   */
+  async startSupport(token: string): Promise<void> {
+    this.supportMode = true;
+    this.accessToken.set(token);
+    try {
+      this.user.set(await this.api.invoke(authMe));
+    } catch (err) {
+      this.supportMode = false;
+      this.clear();
+      throw err;
+    }
+  }
+
+  async endSupport(): Promise<void> {
+    try {
+      await this.api.invoke(authSupportEnd);
+    } catch {
+      /* already over */
+    }
+    this.supportMode = false;
+    this.clear();
+    if (await this.refresh()) await this.router.navigateByUrl('/plateforme');
+    else await this.router.navigateByUrl('/connexion');
+  }
+
   /** Silent refresh, shared by concurrent callers (single flight). */
   refresh(): Promise<boolean> {
+    if (this.supportMode) {
+      // The support access ended or expired: never fall back to the team member's session here.
+      this.clear();
+      return Promise.resolve(false);
+    }
     this.refreshing ??= this.api
       .invoke(authRefresh)
       .then((res) => {

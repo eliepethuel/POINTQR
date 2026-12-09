@@ -39,6 +39,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
   },
   {
+    path: 'assistance',
+    title: "Accès d'assistance · PointQR",
+    loadComponent: () => import('./features/platform/support-page').then((m) => m.SupportPage),
+  },
+  {
     path: 'cgu',
     title: "Conditions générales d'utilisation · PointQR",
     data: { doc: 'cgu' },
