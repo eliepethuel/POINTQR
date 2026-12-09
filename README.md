@@ -10,7 +10,14 @@ entreprises de Côte d'Ivoire, sans aucune donnée biométrique.
 |---|---|
 | `backend/` | API Django 5.2 LTS + DRF, Channels (WebSocket), Celery |
 | `frontend/` | Angular 22 : site vitrine, back-office, mode borne, application agent (PWA) |
+| `e2e/` | tests de bout en bout dans le navigateur (Playwright), sur la pile lancée |
 | `infra/` | rôles PostgreSQL, scripts d'environnement, test de charge Locust |
+
+Le backend et le frontend sont indépendants : chacun s'installe, se teste et se construit seul
+(voir [backend/README.md](backend/README.md) et [frontend/README.md](frontend/README.md)). Ils ne
+partagent que le contrat d'API : `backend/openapi.yaml` est publié par le backend, le frontend en
+garde une copie (`frontend/openapi.yaml`) d'où il génère son client ; la CI vérifie que les deux
+copies sont identiques.
 
 ## Fonctionnalités
 
@@ -50,7 +57,7 @@ Windows (PowerShell) :
 ```powershell
 .\tasks.ps1 env       # .env avec des secrets aléatoires (ajustez POSTGRES_PORT si besoin)
 .\tasks.ps1 db-init   # base + rôles (demande le mot de passe du superutilisateur PostgreSQL)
-.\tasks.ps1 install   # dépendances backend et frontend
+.\tasks.ps1 install   # dépendances backend, frontend et tests de bout en bout
 .\tasks.ps1 migrate
 .\tasks.ps1 seed      # données de démonstration (quelques minutes : historique de 2 mois)
 .\tasks.ps1 dev       # ouvre API, worker, beat, front et Garnet dans des fenêtres séparées
@@ -130,10 +137,10 @@ aussitôt sur le tableau de bord.
 | R8 — aucune route ne renvoie un objet d'une autre entreprise | `backend/tests/test_r8_isolation.py` (toutes les routes) |
 | R9 — rapport mensuel de 500 agents en moins de 30 s | `backend/apps/reports/tests/test_reports.py` |
 | R10 — 2 000 pointages/min, p95 < 500 ms | `infra/locust/locustfile.py`, résultats dans `infra/locust/r10_stats.csv` |
-| R1, R2, R3, R7 dans le navigateur, invitation (EF-09), chaque page de chaque rôle | `frontend/e2e/` (Playwright), exécutés en CI contre la pile Docker |
+| R1, R2, R3, R7 dans le navigateur, invitation (EF-09), chaque page de chaque rôle | `e2e/` (Playwright), exécutés en CI contre la pile Docker |
 | R11 — QR scanné 25 s après son apparition accepté, 35 s après refusé | `backend/apps/attendance/tests/test_tokens.py` |
 | R12 — précision GPS plus large que le rayon du site : refus | `backend/apps/attendance/tests/test_location_accuracy.py` |
-| R14 — l'appareil de l'administrateur devient une borne ; QR de site imprimé et remplacé | `frontend/e2e/mobile-kiosk.e2e.ts`, `site-qr-print.e2e.ts`, `test_recette_pointage.py` |
+| R14 — l'appareil de l'administrateur devient une borne ; QR de site imprimé et remplacé | `e2e/tests/mobile-kiosk.e2e.ts`, `site-qr-print.e2e.ts`, `test_recette_pointage.py` |
 
 ## Sécurité multi-entreprises
 
