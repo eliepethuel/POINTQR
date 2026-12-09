@@ -168,20 +168,37 @@ rôles ; un manager qui pointe aussi garde le rôle « Agent ».
 
 ## 4. Installer une borne
 
-Une borne est une tablette ou un écran fixé à l'entrée. Elle affiche un QR code qui change
+Une borne est un écran placé à l'entrée. Elle affiche un QR code qui change
 **toutes les 10 secondes**. Un QR n'est plus accepté 30 secondes après son apparition.
+
+**Aucun matériel à acheter** : n'importe quel écran avec un navigateur convient — le PC de
+l'accueil, un ancien smartphone, une tablette ou une télévision connectée.
+
+### Utiliser votre propre appareil (borne mobile)
+
+Pratique au portail le matin, ou pour démarrer sans écran dédié.
+
+1. Sur votre téléphone ou votre PC, connectez-vous au back-office et ouvrez `Bornes`.
+2. Cliquez sur **Utiliser cet appareil**, choisissez le site, puis **Transformer cet appareil en
+   borne**. Aucun code à saisir : l'appareil affiche aussitôt le QR. L'écran reste allumé tant que
+   la borne est ouverte ; gardez l'appareil branché.
+3. **Retour à l'administration** ramène au back-office ; **Ouvrir la borne de cet appareil** la
+   rouvre plus tard. **Arrêter la borne ici** oublie l'appairage sur cet appareil (la borne reste
+   listée jusqu'à sa révocation).
+
+### Installer un écran fixe
 
 1. Dans le back-office, ouvrez `Bornes` et cliquez sur **Nouvelle borne**. Choisissez le site et un
    nom (par exemple « Entrée principale »), puis cliquez sur **Générer le code**.
-2. Sur la tablette, ouvrez `/kiosk`. À l'écran **Appairer cette borne**, saisissez le **code
+2. Sur l'écran choisi, ouvrez `/kiosk`. À l'écran **Appairer cette borne**, saisissez le **code
    entreprise** et le **code d'appairage à 6 chiffres**. Le code a une durée de validité limitée.
 3. La borne affiche alors « Scannez ce code avec l'application PointQR », avec un anneau qui
    décompte le temps restant avant le prochain QR.
 
 Pour la gestion courante, depuis `Bornes` :
 
-- **Régénérer la clé** : la borne récupère automatiquement sa nouvelle clé. Faites-le si la
-  tablette a pu être copiée.
+- **Régénérer la clé** : la borne récupère automatiquement sa nouvelle clé. Faites-le si
+  l'écran a pu être copié.
 - **Révoquer** : en cas de vol ou de perte. La tablette affiche « Cette borne a été révoquée par
   l'administrateur » et ses QR sont refusés.
 - **Hors-ligne** : la borne continue de lire les badges et les QR personnels, et garde ces
