@@ -7,6 +7,7 @@ from openpyxl import Workbook
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -15,6 +16,7 @@ from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
 from apps.tenancy import lifecycle
 from apps.tenancy.models import Feature
+from common.renderers import OctetStreamRenderer
 from common.request import company_of
 
 from . import selectors, services
@@ -231,7 +233,12 @@ class AgentViewSet(AuditedModelViewSet):
     @extend_schema(
         operation_id="agents_import_template", responses={(200, "application/octet-stream"): bytes}
     )
-    @action(detail=False, methods=["get"], url_path="import-template")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="import-template",
+        renderer_classes=[OctetStreamRenderer, JSONRenderer],
+    )
     def import_template(self, request: Request) -> HttpResponse:
         workbook = Workbook()
         sheet = workbook.active
