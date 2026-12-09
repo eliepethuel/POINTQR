@@ -55,15 +55,17 @@ def make_company(
         contact_name="Direction",
         contact_email=f"contact@{slug}.ci",
     )
-    Subscription.objects.create(
-        company=company,
-        plan=plan,
-        max_agents=agents,
-        max_sites=5,
-        max_kiosks=5,
+    from apps.tenancy import lifecycle
+    from apps.tenancy.models import Offer
+
+    sub = lifecycle.assign_offer(
+        company,
+        Offer.objects.get(code=plan),
         start_date=date.today() - timedelta(days=60),
         end_date=date.today() + timedelta(days=305),
     )
+    if agents != sub.max_agents:  # a negotiated capacity, kept in the contract copy
+        Subscription.objects.filter(id=sub.id).update(max_agents=agents)
     return company
 
 
