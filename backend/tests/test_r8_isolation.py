@@ -13,15 +13,16 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
-from apps.tenancy.models import Company, Subscription
+from apps.tenancy.models import Company, Offer, Subscription
 from tests import factories
 
 pytestmark = pytest.mark.django_db
 
-PRIVILEGED_ROLES = (Role.ADMIN, Role.ADMIN, Role.ADMIN, Role.ADMIN, Role.AGENT)
+PRIVILEGED_ROLES = (Role.OWNER, Role.AGENT)
 
-#: Models served by platform-only routes (super-admin console), out of the tenant scope.
-PLATFORM_MODELS = {Company, Subscription}
+#: Platform tables (no company column): the companies, their contracts and the shared offer
+#: catalogue (ADR-0017), served by console or public routes.
+PLATFORM_MODELS = {Company, Subscription, Offer}
 
 
 def _factories() -> dict[type, Callable[[Company], Any]]:

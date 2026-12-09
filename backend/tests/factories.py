@@ -13,7 +13,7 @@ from apps.organization.models import Agent, Device, DeviceChangeRequest, OrgUnit
 from apps.organization.services import fingerprint_hash
 from apps.schedules.models import PublicHoliday, Schedule, ScheduleAssignment, ScheduleException
 from apps.tenancy.context import tenant_context
-from apps.tenancy.models import Company, Subscription
+from apps.tenancy.models import Company
 from common.crypto import encrypt, new_secret_key
 
 PASSWORD = "Pointqr-Test-2026!"
@@ -29,15 +29,17 @@ class CompanyFactory(DjangoModelFactory[Company]):
 
     @factory.post_generation
     def subscription(obj: Company, create: bool, extracted: Any, **kwargs: Any) -> None:
+        """``CompanyFactory(subscription="starter")`` picks an offer of the catalogue; by default
+        « Sur mesure » (no limit, every function) so that tests only meet the limits they test."""
         if create:
-            Subscription.objects.create(
-                company=obj,
-                plan="business",
-                max_agents=1000,
-                max_sites=20,
-                max_kiosks=20,
-                start_date=date.today() - timedelta(days=30),
-                end_date=date.today() + timedelta(days=335),
+            from apps.tenancy import lifecycle
+            from apps.tenancy.models import Offer
+
+            lifecycle.assign_offer(
+                obj,
+                Offer.objects.get(code=extracted or "sur-mesure"),
+                start_date=date(2025, 1, 1),
+                end_date=date.today() + timedelta(days=365),
             )
 
 
