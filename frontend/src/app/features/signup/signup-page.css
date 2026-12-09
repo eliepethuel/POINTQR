@@ -1,0 +1,84 @@
+.card.wide {
+  width: min(560px, 100%);
+}
+
+.steps {
+  display: flex;
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: var(--pq-text-muted);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steps span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--pq-surface-2);
+}
+.steps li.current {
+  color: var(--pq-text);
+}
+.steps li.current span {
+  background: var(--pq-accent);
+  color: var(--pq-accent-contrast);
+}
+.steps li.done span {
+  background: var(--pq-success);
+  color: #0e0f1a;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.hint,
+.small {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--pq-text-muted);
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.check input {
+  margin-top: 3px;
+  flex: none;
+}
+.check a,
+.small a {
+  color: var(--pq-accent);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.actions .submit {
+  flex: 1;
+  margin-top: 0;
+}
+
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
