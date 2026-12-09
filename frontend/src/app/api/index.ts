@@ -402,6 +402,8 @@ export type { SitesPartialUpdate$Params as SitesPartialUpdate$Params } from './f
 export { sitesPartialUpdate as sitesPartialUpdate } from './fn/sites/sites-partial-update';
 export type { SitesPrintedQr$Params as SitesPrintedQr$Params } from './fn/sites/sites-printed-qr';
 export { sitesPrintedQr as sitesPrintedQr } from './fn/sites/sites-printed-qr';
+export type { SitesPrintedQrRotate$Params as SitesPrintedQrRotate$Params } from './fn/sites/sites-printed-qr-rotate';
+export { sitesPrintedQrRotate as sitesPrintedQrRotate } from './fn/sites/sites-printed-qr-rotate';
 export type { UsersList$Params as UsersList$Params } from './fn/users/users-list';
 export { usersList as usersList } from './fn/users/users-list';
 export type { UsersCreate$Params as UsersCreate$Params } from './fn/users/users-create';

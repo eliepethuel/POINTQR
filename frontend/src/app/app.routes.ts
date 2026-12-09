@@ -27,6 +27,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/install/install-page').then((m) => m.InstallPage),
   },
   {
+    path: 'impression/site/:id',
+    title: 'QR du site à imprimer · PointQR',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['company_admin'] },
+    loadComponent: () =>
+      import('./features/print/site-qr-print-page').then((m) => m.SiteQrPrintPage),
+  },
+  {
     path: 'kiosk',
     title: 'Borne · PointQR',
     loadComponent: () => import('./kiosk/kiosk-page').then((m) => m.KioskPage),

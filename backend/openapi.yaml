@@ -3040,6 +3040,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrintedToken'
           description: ''
+    post:
+      operationId: sites_printed_qr_rotate
+      description: 'New sheet to print: every sheet printed before is refused from
+        now on.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sites
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrintedToken'
+          description: ''
   /api/v1/users/:
     get:
       operationId: users_list
