@@ -28,6 +28,10 @@
       <span class="pq-mono" [pqCountUp]="s.checkins_today"></span>
       <p>pointages aujourd'hui</p>
     </div>
+    <div class="pq-card kpi">
+      <span class="pq-mono" [pqCountUp]="s.signups_last_7_days"></span>
+      <p>inscriptions sur 7 jours · {{ s.pending_companies }} à confirmer</p>
+    </div>
   </div>
   <div class="breakdown">
     @for (row of s.by_status; track row.key) {
@@ -109,9 +113,10 @@
               <span
                 class="pq-badge"
                 [class.pq-badge-success]="company.status === 'active'"
+                [class.pq-badge-highlight]="company.status === 'pending'"
                 [class.pq-badge-danger]="company.status === 'suspended'"
               >
-                {{ company.status === 'active' ? 'active' : 'suspendue' }}
+                {{ statusLabels[company.status ?? 'active'] }}
               </span>
             </td>
             <td class="actions">
@@ -121,10 +126,10 @@
               <button
                 type="button"
                 class="pq-btn pq-btn-sm"
-                [class.pq-btn-danger]="company.status === 'active'"
+                [class.pq-btn-danger]="company.status !== 'suspended'"
                 (click)="toggle(company)"
               >
-                {{ company.status === 'active' ? 'Suspendre' : 'Réactiver' }}
+                {{ company.status === 'suspended' ? 'Réactiver' : 'Suspendre' }}
               </button>
             </td>
           </tr>
