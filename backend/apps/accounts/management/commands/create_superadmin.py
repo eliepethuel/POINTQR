@@ -18,6 +18,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--username", help="Identifiant ; demandé s'il est absent.")
+        parser.add_argument(
+            "--role",
+            choices=["superadmin", "support", "finance"],
+            default="superadmin",
+            help="Rôle dans l'équipe PointQR (EF-49) ; super-administrateur par défaut.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         username = (options.get("username") or input("Identifiant : ")).strip().lower()
@@ -31,8 +37,15 @@ class Command(BaseCommand):
         with transaction.atomic(), tenant_context(None, platform=True):
             if User.objects.filter(company__isnull=True, username=username).exists():
                 raise CommandError(f"Le compte « {username} » existe déjà.")
-            user = User.objects.create_superadmin(username, password, display_name=display_name)
-            record("user.superadmin_created", user, actor_label="create_superadmin")
+            user = User.objects.create_superadmin(
+                username, password, platform_role=options["role"], display_name=display_name
+            )
+            record(
+                "user.superadmin_created",
+                user,
+                actor_label="create_superadmin",
+                after={"role": options["role"]},
+            )
         self.stdout.write(
             self.style.SUCCESS(
                 f"Compte « {username} » créé. Connectez-vous sur /connexion en laissant le code "

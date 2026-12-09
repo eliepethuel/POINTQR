@@ -24,6 +24,14 @@ ADMIN_ROLES = frozenset({Role.OWNER, Role.ADMIN})
 MFA_REQUIRED_ROLES = ADMIN_ROLES
 
 
+class PlatformRole(models.TextChoices):
+    """Roles of the PointQR team (EF-49, ADR-0020); accounts without a company."""
+
+    SUPERADMIN = "superadmin", "Super-administrateur"
+    SUPPORT = "support", "Support"
+    FINANCE = "finance", "Finance"
+
+
 def build_login(company_slug: str | None, username: str) -> str:
     """Globally unique login: ``<company-slug>/<username>``; super-admins have no company."""
     username = username.strip().lower()
@@ -44,8 +52,17 @@ class UserManager(BaseUserManager["User"]):
         user.save(using=self._db)
         return user
 
-    def create_superadmin(self, username: str, password: str, **extra: Any) -> "User":
-        return self.create_user(username, password, company=None, is_superadmin=True, **extra)
+    def create_superadmin(
+        self, username: str, password: str, *, platform_role: str = "superadmin", **extra: Any
+    ) -> "User":
+        return self.create_user(
+            username,
+            password,
+            company=None,
+            is_superadmin=True,
+            platform_role=platform_role,
+            **extra,
+        )
 
 
 class User(AbstractBaseUser):
@@ -70,7 +87,11 @@ class User(AbstractBaseUser):
         models.CharField(max_length=32, choices=Role.choices), default=list, blank=True
     )
     is_active = models.BooleanField(default=True)
+    #: True for every PointQR team account (no company); the role says what it may do.
     is_superadmin = models.BooleanField(default=False)
+    platform_role = models.CharField(
+        "rôle éditeur", max_length=16, choices=PlatformRole.choices, blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "login"
