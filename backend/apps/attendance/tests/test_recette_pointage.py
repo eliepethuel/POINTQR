@@ -283,8 +283,9 @@ def test_mode_d_reprinting_the_site_qr_refuses_older_sheets(scene, admin_x):
 
 
 def test_only_an_administrator_prints_the_site_qr(scene, hr_x):
-    assert hr_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
-    assert hr_x.post(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert scene.agent_client.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert scene.agent_client.post(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert hr_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 200
 
 
 def test_checkins_are_append_only_in_the_database(scene):

@@ -60,10 +60,8 @@ def _dataset(company: Company, count: int) -> dict[str, Any]:
         name="Journée", start_time=clock(7, 30), end_time=clock(16, 30)
     )
     staff: dict[str, list[str]] = {
-        "admin": [Role.COMPANY_ADMIN],
-        "rh": [Role.HR],
-        "manager": [Role.MANAGER],
-        "auditeur": [Role.AUDITOR],
+        "admin": [Role.OWNER],
+        "rh": [Role.ADMIN],
     }
     for username, roles in staff.items():
         if not User.objects.filter(username=username).exists():
