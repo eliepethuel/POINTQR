@@ -192,3 +192,47 @@ def _join_registry() -> None:
 
 
 _join_registry()
+
+
+def _billing_registry() -> None:
+    from datetime import date
+    from decimal import Decimal
+
+    from apps.billing.models import Invoice, Payment
+
+    refs = iter(range(1, 100_000))
+
+    def payment(company: Company) -> Any:
+        n = next(refs)
+        return Payment.objects.create(
+            company=company,
+            reference=f"PQR-R8-{n:06d}",
+            kind=Payment.Kind.EXTRA_SITE,
+            amount_ht=5000,
+            vat_rate=Decimal("18"),
+            vat=900,
+            amount_ttc=5900,
+            method=Payment.Method.TRANSFER,
+        )
+
+    def invoice(company: Company) -> Any:
+        p = payment(company)
+        return Invoice.objects.create(
+            company=company,
+            payment=p,
+            number=f"R8-{p.reference}",
+            period_start=date(2026, 1, 1),
+            period_end=date(2026, 1, 31),
+            label="Test",
+            customer={},
+            amount_ht=5000,
+            vat_rate=Decimal("18"),
+            vat=900,
+            amount_ttc=5900,
+        )
+
+    FACTORIES[Payment] = payment
+    FACTORIES[Invoice] = invoice
+
+
+_billing_registry()
