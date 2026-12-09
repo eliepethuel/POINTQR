@@ -14,6 +14,7 @@ const ALL = {
   reports: { label: 'Rapports', path: '/app/rapports' },
   agents: { label: 'Agents', path: '/app/agents' },
   org: { label: 'Organigramme', path: '/app/organisation' },
+  memberships: { label: 'Adhésions', path: '/app/adhesions' },
   sites: { label: 'Sites', path: '/app/sites' },
   schedules: { label: 'Horaires', path: '/app/horaires' },
   kiosks: { label: 'Bornes', path: '/app/bornes' },

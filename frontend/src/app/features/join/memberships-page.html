@@ -1,0 +1,221 @@
+<pq-page-header
+  title="Adhésions"
+  eyebrow="Organisation"
+  subtitle="Codes collectifs pour rejoindre l'entreprise, et demandes à valider."
+>
+  <button type="button" class="pq-btn pq-btn-primary" (click)="openNew()">Nouveau code</button>
+</pq-page-header>
+
+<section class="pq-card">
+  <h2>À valider</h2>
+  @if ((pending.value()?.results ?? []).length === 0) {
+    <pq-empty-state
+      title="Aucune demande en attente"
+      message="Les personnes qui rejoignent avec un code collectif apparaissent ici."
+    />
+  } @else {
+    <table class="pq-table">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>E-mail</th>
+          <th>Téléphone</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (agent of pending.value()?.results ?? []; track agent.id) {
+          <tr>
+            <td>
+              <strong>{{ agent.last_name }} {{ agent.first_names }}</strong>
+            </td>
+            <td>{{ agent.email }}</td>
+            <td>{{ agent.phone || '—' }}</td>
+            <td class="actions">
+              <button
+                type="button"
+                class="pq-btn pq-btn-sm pq-btn-primary"
+                (click)="openApprove(agent)"
+              >
+                Valider
+              </button>
+              <button type="button" class="pq-btn pq-btn-sm pq-btn-danger" (click)="reject(agent)">
+                Refuser
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<section class="pq-card">
+  <h2>Codes d'adhésion</h2>
+  <p class="muted">
+    Affichez le QR ou communiquez le code : chaque personne crée son compte, puis attend votre
+    validation. Le code entreprise seul ne permet pas de rejoindre.
+  </p>
+  @if ((codes.value()?.results ?? []).length === 0) {
+    <pq-empty-state title="Aucun code" message="Créez un code pour une rentrée ou une embauche." />
+  } @else {
+    <table class="pq-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Libellé</th>
+          <th>Utilisations</th>
+          <th>Expire le</th>
+          <th>État</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (code of codes.value()?.results ?? []; track code.id) {
+          <tr>
+            <td class="pq-mono">
+              <strong>{{ code.code }}</strong>
+            </td>
+            <td>
+              {{ code.label || '—' }}
+              @if (code.email_domain) {
+                <br /><span class="muted">validation auto : &#64;{{ code.email_domain }}</span>
+              }
+            </td>
+            <td>{{ code.uses }}{{ code.max_uses ? ' / ' + code.max_uses : '' }}</td>
+            <td>{{ code.expires_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <span class="pq-badge" [class.pq-badge-success]="code.state === 'active'">{{
+                states[code.state] ?? code.state
+              }}</span>
+            </td>
+            <td class="actions">
+              @if (code.state === 'active') {
+                <button type="button" class="pq-btn pq-btn-sm" (click)="show(code)">
+                  Afficher
+                </button>
+                <button type="button" class="pq-btn pq-btn-sm pq-btn-ghost" (click)="revoke(code)">
+                  Révoquer
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<pq-drawer [open]="creating()" title="Nouveau code d'adhésion" (closed)="creating.set(false)">
+  <form class="form" (ngSubmit)="create()">
+    <label class="pq-field"
+      ><span class="pq-label">Libellé (facultatif)</span>
+      <input class="pq-input" name="label" [(ngModel)]="form.label" placeholder="Rentrée 2026"
+    /></label>
+    <div class="pq-grid-2">
+      <label class="pq-field"
+        ><span class="pq-label">Valable (jours)</span>
+        <input class="pq-input" type="number" min="1" max="90" name="days" [(ngModel)]="form.days"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Utilisations max. (vide = sans limite)</span>
+        <input class="pq-input" type="number" min="1" name="max" [(ngModel)]="form.max_uses"
+      /></label>
+    </div>
+    <label class="pq-field"
+      ><span class="pq-label">Site proposé</span>
+      <select class="pq-select" name="site" [(ngModel)]="form.site">
+        <option [ngValue]="null">—</option>
+        @for (s of sites.value()?.results ?? []; track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <label class="pq-field"
+      ><span class="pq-label">Domaine validé automatiquement (facultatif)</span>
+      <input
+        class="pq-input"
+        name="domain"
+        [(ngModel)]="form.email_domain"
+        placeholder="exemple.ci"
+      />
+      <span class="pq-hint"
+        >Une adresse confirmée de ce domaine est validée sans attendre un administrateur.</span
+      ></label
+    >
+    <div class="nav">
+      <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">Créer le code</button>
+    </div>
+  </form>
+</pq-drawer>
+
+<pq-drawer
+  [open]="shown() !== null"
+  [title]="'Code ' + (shown()?.code?.code ?? '')"
+  (closed)="shown.set(null)"
+>
+  @if (shown(); as s) {
+    <div class="show">
+      <img [src]="s.qr" alt="QR pour rejoindre l'entreprise" width="260" height="260" />
+      <p class="big pq-mono">{{ s.code.code }}</p>
+      <p class="muted">
+        À scanner avec l'appareil photo du téléphone, ou à saisir sur
+        <strong>/rejoindre</strong> avec le code entreprise.
+      </p>
+      <input class="pq-input pq-mono" [value]="s.code.link" readonly aria-label="Lien" />
+      <div class="nav">
+        <button type="button" class="pq-btn" (click)="copy(s.code.link)">Copier le lien</button>
+        <button type="button" class="pq-btn pq-btn-ghost" (click)="revoke(s.code)">Révoquer</button>
+      </div>
+    </div>
+  }
+</pq-drawer>
+
+<pq-drawer
+  [open]="approving() !== null"
+  [title]="'Valider ' + (approving()?.first_names ?? '') + ' ' + (approving()?.last_name ?? '')"
+  (closed)="approving.set(null)"
+>
+  <form class="form" (ngSubmit)="approve()" #f="ngForm">
+    <label class="pq-field"
+      ><span class="pq-label">Matricule</span>
+      <input class="pq-input pq-mono" name="number" [(ngModel)]="approval.employee_number" required
+    /></label>
+    <label class="pq-field"
+      ><span class="pq-label">Fonction</span>
+      <input class="pq-input" name="job" [(ngModel)]="approval.job_title"
+    /></label>
+    <label class="pq-field"
+      ><span class="pq-label">Site</span>
+      <select class="pq-select" name="site" [(ngModel)]="approval.site">
+        <option [ngValue]="null">—</option>
+        @for (s of sites.value()?.results ?? []; track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <label class="pq-field"
+      ><span class="pq-label">Horaire</span>
+      <select class="pq-select" name="schedule" [(ngModel)]="approval.schedule">
+        <option [ngValue]="null">—</option>
+        @for (s of schedules.value()?.results ?? []; track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <label class="pq-field"
+      ><span class="pq-label">Service</span>
+      <select class="pq-select" name="unit" [(ngModel)]="approval.org_unit">
+        <option [ngValue]="null">—</option>
+        @for (u of units.value()?.results ?? []; track u.id) {
+          <option [ngValue]="u.id">{{ u.name }}</option>
+        }
+      </select></label
+    >
+    <div class="nav">
+      <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !f.valid">
+        Valider l'adhésion
+      </button>
+    </div>
+  </form>
+</pq-drawer>
