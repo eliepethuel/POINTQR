@@ -6,13 +6,14 @@
     env       create .env with random secrets
     db-init   create database and roles (asks for the PostgreSQL superuser password)
     db-reset  development only: drop and recreate the schema
-    install   install backend and frontend dependencies
+    install   install backend, frontend and end-to-end test dependencies
     migrate   apply database migrations (owner role)
     dev       start Garnet, API, Celery worker + beat and Angular, each in its own window
     api | worker | beat | front | redis   start one process in the current window
     test | test-back | test-front | lint | lint-back | lint-front | format
     openapi   export backend/openapi.yaml
-    client    regenerate the typed Angular client from the schema
+    client    copy the API contract to the frontend and regenerate its typed client
+    e2e       end-to-end tests in the browser (e2e/, needs the running stack)
     seed      load demo data
     docker-up | docker-down | docker-seed   full stack in containers on :8080 (ADR-0014)
 .EXAMPLE
@@ -29,6 +30,7 @@ $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $Backend = Join-Path $Root 'backend'
 $Frontend = Join-Path $Root 'frontend'
+$E2E = Join-Path $Root 'e2e'
 
 function Invoke-Checked([string]$Dir, [scriptblock]$Block) {
   Push-Location $Dir
@@ -151,6 +153,7 @@ switch ($Target) {
   'install'    {
     Invoke-Checked $Backend { uv sync --frozen }
     Invoke-Checked $Frontend { npm ci --no-audit --no-fund }
+    Invoke-Checked $E2E { npm ci --no-audit --no-fund }
   }
   'migrate'    { Invoke-BackendAsOwner @('python', 'manage.py', 'migrate', '--noinput') }
   'dev'        {
@@ -188,8 +191,13 @@ switch ($Target) {
     try { Invoke-Checked $Backend { uv run python manage.py spectacular --file openapi.yaml --validate } }
     finally { Remove-Item Env:DJANGO_SETTINGS_MODULE -ErrorAction SilentlyContinue }
   }
-  'client'     { & $PSCommandPath openapi; Invoke-Checked $Frontend { npm run api:generate } }
-  'e2e'        { Invoke-Checked $Frontend { npx playwright test } }
+  'client'     {
+    # The frontend owns a copy of the API contract: it never reads the backend folder itself.
+    & $PSCommandPath openapi
+    Copy-Item (Join-Path $Backend 'openapi.yaml') (Join-Path $Frontend 'openapi.yaml')
+    Invoke-Checked $Frontend { npm run api:generate }
+  }
+  'e2e'        { Invoke-Checked $E2E { npx playwright test } }
   'docker-up'  { Invoke-Checked $Root { docker compose up -d --build } }
   'docker-down' { Invoke-Checked $Root { docker compose down } }
   'docker-seed' { Invoke-Checked $Root { docker compose --profile demo run --rm seed } }

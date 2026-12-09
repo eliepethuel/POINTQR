@@ -137,12 +137,16 @@ export async function clearCamera(page: Page): Promise<void> {
 /** Shows a QR (PNG data URL or token text) to the phone camera. */
 export async function showToCamera(
   page: Page,
-  qr: { token?: string; png?: Buffer },
+  qr: { token?: string; png?: Buffer; scale?: number },
 ): Promise<void> {
   const src = qr.png
     ? `data:image/png;base64,${qr.png.toString('base64')}`
     : // Same error correction level as the kiosk (L): see qr-canvas.ts.
-      await QRCode.toDataURL(qr.token!, { errorCorrectionLevel: 'L', margin: 4, scale: 8 });
+      await QRCode.toDataURL(qr.token!, {
+        errorCorrectionLevel: 'L',
+        margin: 4,
+        scale: qr.scale ?? 8,
+      });
   await page.bringToFront();
   await page.evaluate(
     (s) => (window as unknown as { __pqShow(s: string): Promise<boolean> }).__pqShow(s),

@@ -38,12 +38,27 @@ test.describe.serial('Pointage de bout en bout', () => {
     await expect(p.getByRole('button', { name: 'Pointer' })).toBeVisible();
   }
 
+  /**
+   * A phone held in front of a QR films it until the app answers, closer or further each time:
+   * the decoder misses some codes at one size and reads them at another.
+   */
+  async function scan(p: Page, token: string): Promise<void> {
+    const dialog = p.getByRole('alertdialog');
+    for (const scale of [8, 10, 6, 12, 7, 9]) {
+      if (await dialog.isVisible()) break;
+      await showToCamera(p, { token, scale });
+      await dialog.waitFor({ timeout: 3_000 }).catch(() => undefined);
+    }
+  }
+
   async function result(p: Page): Promise<string> {
     const dialog = p.getByRole('alertdialog');
     await expect(dialog).toBeVisible({ timeout: 20_000 });
     const text = await dialog.innerText();
     await clearCamera(p); // the agent lowers the phone
     await dialog.getByRole('button', { name: 'Terminé' }).click();
+    // Wait for the closing animation: the next scan must not mistake it for a fresh answer.
+    await expect(dialog).toBeHidden();
     return text;
   }
 
@@ -71,7 +86,7 @@ test.describe.serial('Pointage de bout en bout', () => {
     await activate(agentA.page, d.agents[0]!.username);
     // The phone camera sees exactly what the kiosk draws: its canvas, read pixel for pixel
     // (a page screenshot can catch the element while it moves). New frames keep coming, like
-    // a phone filming the tablet across a 30 s QR change.
+    // a phone filming the tablet across a 10 s QR change.
     const qr = kiosk.getByRole('img', { name: /QR code de pointage/ });
     const dialog = agentA.page.getByRole('alertdialog');
     for (let i = 0; i < 10 && !(await dialog.isVisible()); i++) {
@@ -91,7 +106,8 @@ test.describe.serial('Pointage de bout en bout', () => {
   }) => {
     agentB = await phone(browser, d);
     await activate(agentB.page, d.agents[1]!.username);
-    await showToCamera(agentB.page, { token: kioskToken(d, currentWindow() - 4) });
+    // 2 minutes = 12 windows of 10 s (ADR-0015).
+    await scan(agentB.page, kioskToken(d, currentWindow() - 12));
     const text = await result(agentB.page);
     expect(text).toContain('Pointage refusé');
     expect(text).toContain('QR expiré');
@@ -99,7 +115,7 @@ test.describe.serial('Pointage de bout en bout', () => {
 
   test('un pointage depuis la maison est refusé (hors zone)', async () => {
     await agentB.context.setGeolocation({ latitude: 5.36, longitude: -3.95, accuracy: 10 });
-    await showToCamera(agentB.page, { token: kioskToken(d, currentWindow()) });
+    await scan(agentB.page, kioskToken(d, currentWindow()));
     const text = await result(agentB.page);
     expect(text).toContain('Pointage refusé');
     expect(text).toContain('Hors zone');

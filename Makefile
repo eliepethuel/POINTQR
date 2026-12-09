@@ -20,6 +20,7 @@ db-init:
 install:
 	cd backend && uv sync --frozen
 	cd frontend && npm ci --no-audit --no-fund
+	cd e2e && npm ci --no-audit --no-fund
 
 migrate:
 	cd backend && $(OWNER_DB) uv run python manage.py migrate --noinput
@@ -65,10 +66,11 @@ openapi:
 	  uv run python manage.py spectacular --file openapi.yaml --validate
 
 client: openapi
+	cp backend/openapi.yaml frontend/openapi.yaml
 	cd frontend && npm run api:generate
 
 e2e:
-	cd frontend && npx playwright test
+	cd e2e && npx playwright test
 
 # Full stack in containers on http://localhost:8080 (ADR-0014)
 docker-up:
