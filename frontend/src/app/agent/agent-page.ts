@@ -19,6 +19,7 @@ import { Session } from '../core/auth/session';
 import { importHmacKey, personalToken, windowOf, WINDOW_SECONDS } from '../core/crypto/qr-token';
 import { deviceId, deviceLabel } from '../core/device/device-id';
 import { problemCode, problemMessage } from '../core/http/problem';
+import { InstallBanner } from '../core/pwa/install-banner';
 import { QrCanvas } from '../kiosk/qr-canvas';
 import { LottiePlayer } from '../shared/motion/lottie-player';
 import { ParticleBurst } from '../shared/motion/particle-burst';
@@ -32,7 +33,7 @@ type Tab = 'scan' | 'qr' | 'today';
  */
 @Component({
   selector: 'pq-agent-page',
-  imports: [DatePipe, QrScanner, QrCanvas, LottiePlayer, ParticleBurst],
+  imports: [DatePipe, InstallBanner, QrScanner, QrCanvas, LottiePlayer, ParticleBurst],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-page.html',
   styleUrl: './agent-page.css',
