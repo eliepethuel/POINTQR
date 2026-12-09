@@ -6,14 +6,13 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.accounts.models import Role
-from apps.accounts.permissions import role_permission
+from apps.accounts.permissions import IsAdmin
 from apps.organization.views import AuditedModelViewSet
 from common.exceptions import DomainError
 
 from .models import PublicHoliday, Schedule, ScheduleAssignment, ScheduleException
 
-ScheduleAdmin = role_permission(Role.COMPANY_ADMIN, Role.HR, read=(Role.MANAGER, Role.AUDITOR))
+ScheduleAdmin = IsAdmin
 
 
 class ScheduleSerializer(serializers.ModelSerializer[Schedule]):

@@ -10,8 +10,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.accounts.models import Role
-from apps.accounts.permissions import ConfigReadable, IsHrOrAdmin, IsManagerOrAbove
+from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
 
 from . import selectors, services
@@ -68,7 +67,7 @@ class AuditedModelViewSet(viewsets.ModelViewSet[Any]):
 
 class SiteViewSet(AuditedModelViewSet):
     serializer_class = SiteSerializer
-    permission_classes = [ConfigReadable]
+    permission_classes = [IsAdmin]
     audit_prefix = "site"
     search_fields = ["name", "address"]
     queryset = Site.objects.none()
@@ -86,7 +85,7 @@ class SiteViewSet(AuditedModelViewSet):
 
 class OrgUnitViewSet(AuditedModelViewSet):
     serializer_class = OrgUnitSerializer
-    permission_classes = [ConfigReadable]
+    permission_classes = [IsAdmin]
     audit_prefix = "org_unit"
     queryset = OrgUnit.objects.none()
 
@@ -101,28 +100,14 @@ class OrgUnitViewSet(AuditedModelViewSet):
 
 class AgentViewSet(AuditedModelViewSet):
     serializer_class = AgentSerializer
-    permission_classes = [IsManagerOrAbove]
+    permission_classes = [IsAdmin]
     audit_prefix = "agent"
     search_fields = ["employee_number", "last_name", "first_names", "job_title"]
     ordering_fields = ["last_name", "employee_number", "created_at"]
     queryset = Agent.objects.none()
 
-    def get_permissions(self) -> Any:
-        if self.action in {"list", "retrieve", "devices"}:
-            return [IsManagerOrAbove()]
-        return [IsHrOrAdmin()]
-
     def get_queryset(self) -> QuerySet[Agent]:
         qs = selectors.agents_list()
-        user = self.request.user
-        if not user.has_role(Role.COMPANY_ADMIN, Role.HR, Role.AUDITOR):  # type: ignore[union-attr]
-            # A manager only sees the agents of the units they manage, and below (section 4).
-            agent = getattr(user, "agent", None)
-            units: set[Any] = set()
-            if agent is not None:
-                for unit in agent.managed_units.all():
-                    units |= selectors.unit_descendant_ids(unit.id)
-            qs = qs.filter(org_unit_id__in=units)
         params = self.request.query_params
         for field in ("site", "org_unit", "status"):
             if params.get(field):
@@ -262,7 +247,7 @@ class AgentViewSet(AuditedModelViewSet):
 
 class DeviceViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet[Device]):
     serializer_class = DeviceSerializer
-    permission_classes = [IsHrOrAdmin]
+    permission_classes = [IsAdmin]
     queryset = Device.objects.none()
 
     def get_queryset(self) -> QuerySet[Device]:
@@ -281,7 +266,7 @@ class DeviceChangeRequestViewSet(
     mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet[DeviceChangeRequest]
 ):
     serializer_class = DeviceChangeRequestSerializer
-    permission_classes = [IsHrOrAdmin]
+    permission_classes = [IsAdmin]
     queryset = DeviceChangeRequest.objects.none()
 
     def get_queryset(self) -> QuerySet[DeviceChangeRequest]:

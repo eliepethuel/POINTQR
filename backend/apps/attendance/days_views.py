@@ -2,7 +2,6 @@
 
 from datetime import date
 from typing import Any
-from uuid import UUID
 
 from django.db import transaction
 from django.db.models import Count, Q, QuerySet, Sum
@@ -13,29 +12,14 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import Role
-from apps.accounts.permissions import IsCompanyAdmin, IsHrOrAdmin, IsManagerOrAbove
+from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
-from apps.organization import selectors as org_selectors
 from apps.organization.models import Agent
 from common.exceptions import DomainError
 from common.request import company_of
 
 from . import dashboard, workdays
 from .models import Period, WorkDay
-
-
-def manager_scope(request: Request) -> set[UUID] | None:
-    """None = whole company (admin, HR, auditor); otherwise the managed sub-tree."""
-    user = request.user
-    if user.has_role(Role.COMPANY_ADMIN, Role.HR, Role.AUDITOR):  # type: ignore[union-attr]
-        return None
-    units: set[UUID] = set()
-    agent = getattr(user, "agent", None)
-    if agent is not None:
-        for unit in agent.managed_units.all():
-            units |= org_selectors.unit_descendant_ids(unit.id)
-    return units
 
 
 class WorkDaySerializer(serializers.ModelSerializer[WorkDay]):
@@ -118,7 +102,7 @@ PERIOD_PARAMS = [
 
 class WorkDayViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[WorkDay]):
     serializer_class = WorkDaySerializer
-    permission_classes = [IsManagerOrAbove]
+    permission_classes = [IsAdmin]
     queryset = WorkDay.objects.none()
     filter_backends: list[Any] = []
 
@@ -126,9 +110,6 @@ class WorkDayViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[WorkDay]):
         qs = WorkDay.objects.select_related("agent", "agent__org_unit").order_by(
             "-date", "agent__last_name"
         )
-        scope = manager_scope(self.request)
-        if scope is not None:
-            qs = qs.filter(agent__org_unit_id__in=scope)
         return _period_filters(qs, self.request.query_params)
 
     @extend_schema(parameters=PERIOD_PARAMS)
@@ -162,7 +143,7 @@ class WorkDayViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[WorkDay]):
     @extend_schema(
         operation_id="workdays_recompute", request=RecomputeSerializer, responses={200: None}
     )
-    @action(detail=False, methods=["post"], permission_classes=[IsHrOrAdmin])
+    @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
     def recompute(self, request: Request) -> Response:
         data = RecomputeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -192,7 +173,7 @@ class PeriodViewSet(
     """Monthly closing for payroll; reopening is traced in the audit log (RG-14)."""
 
     serializer_class = PeriodSerializer
-    permission_classes = [IsHrOrAdmin]
+    permission_classes = [IsAdmin]
     queryset = Period.objects.none()
 
     def get_queryset(self) -> QuerySet[Period]:
@@ -219,7 +200,7 @@ class PeriodViewSet(
     @extend_schema(
         operation_id="periods_reopen", request=ReopenSerializer, responses=PeriodSerializer
     )
-    @action(detail=True, methods=["post"], permission_classes=[IsCompanyAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsAdmin])
     def reopen(self, request: Request, pk: Any = None) -> Response:
         period = self.get_object()  # 404 before validating the body (no existence oracle)
         data = ReopenSerializer(data=request.data)
@@ -304,10 +285,10 @@ class DashboardSerializer(serializers.Serializer[Any]):
 
 
 class DashboardView(APIView):
-    """Today at a glance, for the whole company or the manager's teams (EF-25)."""
+    """Today at a glance, for the whole company (EF-25)."""
 
-    permission_classes = [IsManagerOrAbove]
+    permission_classes = [IsAdmin]
 
     @extend_schema(operation_id="dashboard_today", responses=DashboardSerializer)
     def get(self, request: Request) -> Response:
-        return Response(dashboard.today(company_of(request), manager_scope(request)))
+        return Response(dashboard.today(company_of(request), None))

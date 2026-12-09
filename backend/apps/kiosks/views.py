@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import ConfigReadable
+from apps.accounts.permissions import IsAdmin
 from apps.attendance import services as attendance
 from apps.attendance.serializers import (
     BadgeBatchRequestSerializer,
@@ -59,7 +59,7 @@ class KioskViewSet(
     """Back-office management of the entrance tablets (company administrator)."""
 
     serializer_class = KioskSerializer
-    permission_classes = [ConfigReadable]
+    permission_classes = [IsAdmin]
     queryset = Kiosk.objects.none()
 
     def get_queryset(self) -> QuerySet[Kiosk]:
