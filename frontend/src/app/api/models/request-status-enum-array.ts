@@ -7,8 +7,7 @@ import { RequestStatusEnum } from './request-status-enum';
  * Each possible value of `RequestStatusEnum`
  */
 export const REQUEST_STATUS_ENUM: RequestStatusEnum[] = [
-  'pending_manager',
-  'pending_hr',
+  'pending',
   'approved',
   'rejected',
   'cancelled',

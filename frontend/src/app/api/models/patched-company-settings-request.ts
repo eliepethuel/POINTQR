@@ -5,10 +5,6 @@
  * What a company administrator may change (EF-43 branding, rules defaults).
  */
 export interface PatchedCompanySettingsRequest {
-  /**
-   * 1 = manager seul, 2 = manager puis RH (EF-31).
-   */
-  approval_levels?: number;
   break_checkins_enabled?: boolean;
   default_radius_m?: number;
   highlight_color?: string;

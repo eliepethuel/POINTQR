@@ -606,8 +606,7 @@ paths:
   /api/v1/dashboard/today/:
     get:
       operationId: dashboard_today
-      description: Today at a glance, for the whole company or the manager's teams
-        (EF-25).
+      description: Today at a glance, for the whole company (EF-25).
       tags:
       - dashboard
       security:
@@ -1368,6 +1367,24 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/offers/:
+    get:
+      operationId: offers_public
+      description: Published offers, for the pricing page and « Mon abonnement » (no
+        sign-in needed).
+      tags:
+      - offers
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
   /api/v1/org-units/:
     get:
       operationId: org_units_list
@@ -1781,6 +1798,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/companies/{id}/change-offer/:
+    post:
+      operationId: platform_companies_change_offer
+      description: 'EF-02 / EF-60: new offer, dates, trial or pioneer discount, recorded
+        in the history.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignOfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
   /api/v1/platform/companies/{id}/reactivate/:
     post:
       operationId: platform_companies_reactivate
@@ -1803,6 +1850,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Company'
+          description: ''
+  /api/v1/platform/companies/{id}/subscription-history/:
+    get:
+      operationId: platform_companies_subscription_history
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscriptionEvent'
           description: ''
   /api/v1/platform/companies/{id}/suspend/:
     post:
@@ -1848,6 +1932,144 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/offers/:
+    get:
+      operationId: platform_offers_list
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
+    post:
+      operationId: platform_offers_create
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/platform/offers/{id}/:
+    get:
+      operationId: platform_offers_retrieve
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) offre.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    put:
+      operationId: platform_offers_update
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) offre.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    patch:
+      operationId: platform_offers_partial_update
+      description: |-
+        The catalogue, edited without a developer (EF-44). Offers are deactivated, not deleted:
+        running subscriptions keep their own copy of the limits (ADR-0017).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) offre.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
   /api/v1/platform/stats/:
     get:
       operationId: platform_stats
@@ -1865,6 +2087,7 @@ paths:
   /api/v1/platform/subscriptions/:
     get:
       operationId: platform_subscriptions_list
+      description: Every subscription of every company; changes go through ``change-offer``.
       parameters:
       - name: limit
         required: false
@@ -1901,28 +2124,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSubscriptionList'
           description: ''
-    post:
-      operationId: platform_subscriptions_create
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubscriptionRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Subscription'
-          description: ''
   /api/v1/platform/subscriptions/{id}/:
     get:
       operationId: platform_subscriptions_retrieve
+      description: Every subscription of every company; changes go through ``change-offer``.
       parameters:
       - in: path
         name: id
@@ -1942,76 +2147,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/Subscription'
           description: ''
-    put:
-      operationId: platform_subscriptions_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: Un(une) Chaîne UUID identifiant ce(cette) abonnement.
-        required: true
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubscriptionRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Subscription'
-          description: ''
-    patch:
-      operationId: platform_subscriptions_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: Un(une) Chaîne UUID identifiant ce(cette) abonnement.
-        required: true
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedSubscriptionRequest'
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Subscription'
-          description: ''
-    delete:
-      operationId: platform_subscriptions_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: Un(une) Chaîne UUID identifiant ce(cette) abonnement.
-        required: true
-      tags:
-      - platform
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/v1/report-schedules/:
     get:
       operationId: report_schedules_list
@@ -3062,6 +3197,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrintedToken'
           description: ''
+  /api/v1/subscription/:
+    get:
+      operationId: subscription_current
+      description: The company's offer, the use of its limits and its end date (EF-58,
+        RG-24).
+      tags:
+      - subscription
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionState'
+          description: ''
+  /api/v1/subscription/history/:
+    get:
+      operationId: subscription_history
+      description: Changes of offer, limits, dates and status, with their author (main
+        administrator).
+      tags:
+      - subscription
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscriptionEvent'
+          description: ''
   /api/v1/users/:
     get:
       operationId: users_list
@@ -3196,6 +3365,29 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedUserRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/make-owner/:
+    post:
+      operationId: users_make_owner
+      description: Transfers the main administrator role to this account (RG-17, EF-54).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
       security:
       - jwtAuth: []
       responses:
@@ -3513,6 +3705,34 @@ components:
       description: |-
         * `active` - Actif
         * `inactive` - Inactif
+    AssignOfferRequest:
+      type: object
+      description: Give a company an offer (EF-02 extended in v1.2).
+      properties:
+        offer:
+          type: string
+          minLength: 1
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          default: monthly
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        trial_days:
+          type: integer
+          maximum: 60
+          minimum: 0
+          default: 0
+        pioneer_discount:
+          type: boolean
+          default: false
+      required:
+      - offer
     Assignment:
       type: object
       properties:
@@ -3687,6 +3907,16 @@ components:
       - accepted
       - items
       - received
+    BillingEnum:
+      enum:
+      - monthly
+      - annual
+      - school_year
+      type: string
+      description: |-
+        * `monthly` - Mensuel
+        * `annual` - Annuel
+        * `school_year` - Année scolaire
     BlankEnum:
       enum:
       - ''
@@ -3919,8 +4149,8 @@ components:
           format: date-time
           readOnly: true
         current_subscription:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/Subscription'
           nullable: true
           readOnly: true
         agent_count:
@@ -4093,12 +4323,6 @@ components:
           maximum: 5000
           minimum: 20
           title: Rayon de géorepérage par défaut (m)
-        approval_levels:
-          type: integer
-          maximum: 2
-          minimum: 1
-          title: Niveaux de validation
-          description: 1 = manager seul, 2 = manager puis RH (EF-31).
         wifi_check_enabled:
           type: boolean
           title: Contrôle Wi-Fi
@@ -4208,10 +4432,6 @@ components:
           type: string
           format: uuid
           readOnly: true
-        level:
-          allOf:
-          - $ref: '#/components/schemas/LevelEnum'
-          readOnly: true
         approved:
           type: boolean
           readOnly: true
@@ -4232,7 +4452,6 @@ components:
       - created_at
       - decided_by_name
       - id
-      - level
     Device:
       type: object
       properties:
@@ -4398,6 +4617,26 @@ components:
       - name
       - schedule
       - start_date
+    FeaturesEnum:
+      enum:
+      - full_history
+      - excel_import
+      - full_reports
+      - multisite
+      - scheduled_reports
+      - branding
+      - advanced_stats
+      - deployment_support
+      type: string
+      description: |-
+        * `full_history` - Historique complet (3 mois sinon)
+        * `excel_import` - Import Excel des agents
+        * `full_reports` - Rapports de ponctualité, exports PDF et Excel complets
+        * `multisite` - Suivi et rapports multisites
+        * `scheduled_reports` - Rapports programmés par e-mail
+        * `branding` - Logo et couleurs de l'entreprise
+        * `advanced_stats` - Statistiques consolidées avancées
+        * `deployment_support` - Accompagnement au déploiement
     FrequencyEnum:
       enum:
       - weekly
@@ -4705,14 +4944,6 @@ components:
       description: |-
         * `active` - Active
         * `revoked` - Révoquée
-    LevelEnum:
-      enum:
-      - manager
-      - hr
-      type: string
-      description: |-
-        * `manager` - Manager
-        * `hr` - RH
     LoginRequest:
       type: object
       properties:
@@ -4916,6 +5147,7 @@ components:
       - fraud
       - request
       - report
+      - subscription
       type: string
       description: |-
         * `missing_exit` - Oubli de sortie
@@ -4924,9 +5156,177 @@ components:
         * `fraud` - Tentative de fraude
         * `request` - Demande
         * `report` - Rapport prêt
+        * `subscription` - Abonnement
     NullEnum:
       enum:
       - null
+    Offer:
+      type: object
+      description: 'The catalogue (EF-44): read by everyone, written by the PointQR
+        team.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          title: Nom
+          maxLength: 80
+        range:
+          allOf:
+          - $ref: '#/components/schemas/RangeEnum'
+          title: Gamme
+        description:
+          type: string
+          maxLength: 200
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Agents actifs
+        max_sites:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Sites
+        max_admins:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Administrateurs secondaires
+        monthly_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix mensuel HT
+        annual_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix annuel HT
+          description: Par année scolaire pour l'Éducation.
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_free:
+          type: boolean
+          title: Offre gratuite
+        on_quote:
+          type: boolean
+          title: Sur devis
+        highlighted:
+          type: boolean
+          title: Mise en avant
+          description: Affichée d'emblée sur la page des prix.
+        published:
+          type: boolean
+          title: Publiée
+        is_active:
+          type: boolean
+          title: Active
+          description: 'Désactivée : plus attribuable.'
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Ordre
+      required:
+      - code
+      - id
+      - name
+    OfferRequest:
+      type: object
+      description: 'The catalogue (EF-44): read by everyone, written by the PointQR
+        team.'
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 80
+        range:
+          allOf:
+          - $ref: '#/components/schemas/RangeEnum'
+          title: Gamme
+        description:
+          type: string
+          maxLength: 200
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Agents actifs
+        max_sites:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Sites
+        max_admins:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Administrateurs secondaires
+        monthly_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix mensuel HT
+        annual_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix annuel HT
+          description: Par année scolaire pour l'Éducation.
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_free:
+          type: boolean
+          title: Offre gratuite
+        on_quote:
+          type: boolean
+          title: Sur devis
+        highlighted:
+          type: boolean
+          title: Mise en avant
+          description: Affichée d'emblée sur la page des prix.
+        published:
+          type: boolean
+          title: Publiée
+        is_active:
+          type: boolean
+          title: Active
+          description: 'Désactivée : plus attribuable.'
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Ordre
+      required:
+      - code
+      - name
     OnboardingRequest:
       type: object
       description: Super-admin creates a company, its subscription and first administrator
@@ -4962,28 +5362,28 @@ components:
             format: email
           - type: string
             maxLength: 0
-        plan:
+        offer:
+          type: string
+          minLength: 1
+        billing:
           allOf:
-          - $ref: '#/components/schemas/PlanEnum'
-          default: starter
-        max_agents:
-          type: integer
-          minimum: 1
-          default: 50
-        max_sites:
-          type: integer
-          minimum: 1
-          default: 1
-        max_kiosks:
-          type: integer
-          minimum: 1
-          default: 1
+          - $ref: '#/components/schemas/BillingEnum'
+          default: monthly
         start_date:
           type: string
           format: date
         end_date:
           type: string
           format: date
+          nullable: true
+        trial_days:
+          type: integer
+          maximum: 60
+          minimum: 0
+          default: 0
+        pioneer_discount:
+          type: boolean
+          default: false
         admin_username:
           type: string
           minLength: 1
@@ -5766,12 +6166,6 @@ components:
           maximum: 5000
           minimum: 20
           title: Rayon de géorepérage par défaut (m)
-        approval_levels:
-          type: integer
-          maximum: 2
-          minimum: 1
-          title: Niveaux de validation
-          description: 1 = manager seul, 2 = manager puis RH (EF-31).
         wifi_check_enabled:
           type: boolean
           title: Contrôle Wi-Fi
@@ -5827,6 +6221,85 @@ components:
           type: boolean
           title: Travaillé
           description: L'entreprise travaille exceptionnellement ce jour.
+    PatchedOfferRequest:
+      type: object
+      description: 'The catalogue (EF-44): read by everyone, written by the PointQR
+        team.'
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 80
+        range:
+          allOf:
+          - $ref: '#/components/schemas/RangeEnum'
+          title: Gamme
+        description:
+          type: string
+          maxLength: 200
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Agents actifs
+        max_sites:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Sites
+        max_admins:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Administrateurs secondaires
+        monthly_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix mensuel HT
+        annual_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix annuel HT
+          description: Par année scolaire pour l'Éducation.
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+        is_free:
+          type: boolean
+          title: Offre gratuite
+        on_quote:
+          type: boolean
+          title: Sur devis
+        highlighted:
+          type: boolean
+          title: Mise en avant
+          description: Affichée d'emblée sur la page des prix.
+        published:
+          type: boolean
+          title: Publiée
+        is_active:
+          type: boolean
+          title: Active
+          description: 'Désactivée : plus attribuable.'
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Ordre
     PatchedOrgUnitRequest:
       type: object
       properties:
@@ -5931,37 +6404,9 @@ components:
           description: Liste de SSID ou BSSID acceptés comme second facteur.
         is_active:
           type: boolean
-    PatchedSubscriptionRequest:
-      type: object
-      properties:
-        company:
-          type: string
-          format: uuid
-        plan:
-          $ref: '#/components/schemas/PlanEnum'
-        max_agents:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-        max_sites:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-        max_kiosks:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-        start_date:
-          type: string
-          format: date
-        end_date:
-          type: string
-          format: date
-        status:
-          $ref: '#/components/schemas/SubscriptionStatusEnum'
     PatchedUserRequest:
       type: object
-      description: Accounts managed by the company administrator (EF-40).
+      description: Company accounts and their roles (EF-40, ADR-0016).
       properties:
         username:
           type: string
@@ -6115,16 +6560,6 @@ components:
         * `this` - this
         * `other` - other
         * `change_pending` - change_pending
-    PlanEnum:
-      enum:
-      - starter
-      - business
-      - enterprise
-      type: string
-      description: |-
-        * `starter` - Essentiel
-        * `business` - Entreprise
-        * `enterprise` - Grand compte
     PlatformStats:
       type: object
       properties:
@@ -6136,9 +6571,19 @@ components:
           type: integer
         checkins_today:
           type: integer
+        by_offer:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Count'
+        by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Count'
       required:
       - active_companies
       - agents
+      - by_offer
+      - by_status
       - checkins_today
       - companies
     PrintedToken:
@@ -6151,6 +6596,14 @@ components:
       required:
       - caption
       - token
+    RangeEnum:
+      enum:
+      - general
+      - education
+      type: string
+      description: |-
+        * `general` - Générale
+        * `education` - Éducation
     RecomputeRequest:
       type: object
       properties:
@@ -6170,6 +6623,7 @@ components:
     RefusalCodeEnum:
       enum:
       - COMPANY_SUSPENDED
+      - SUBSCRIPTION_EXPIRED
       - TOKEN_INVALID
       - TOKEN_EXPIRED
       - TOKEN_REPLAYED
@@ -6189,6 +6643,7 @@ components:
       type: string
       description: |-
         * `COMPANY_SUSPENDED` - Entreprise suspendue
+        * `SUBSCRIPTION_EXPIRED` - Abonnement expiré
         * `TOKEN_INVALID` - QR invalide
         * `TOKEN_EXPIRED` - QR expiré
         * `TOKEN_REPLAYED` - QR déjà utilisé
@@ -6504,18 +6959,26 @@ components:
         * `overtime` - Heures supplémentaires
     RequestStatusEnum:
       enum:
-      - pending_manager
-      - pending_hr
+      - pending
       - approved
       - rejected
       - cancelled
       type: string
       description: |-
-        * `pending_manager` - En attente du manager
-        * `pending_hr` - En attente du RH
+        * `pending` - En attente
         * `approved` - Validée
         * `rejected` - Refusée
         * `cancelled` - Annulée
+    ResourceEnum:
+      enum:
+      - agents
+      - sites
+      - admins
+      type: string
+      description: |-
+        * `agents` - agents
+        * `sites` - sites
+        * `admins` - admins
     ResultEnum:
       enum:
       - accepted
@@ -6528,18 +6991,14 @@ components:
         * `ignored` - Ignoré (doublon)
     RoleEnum:
       enum:
-      - company_admin
-      - hr
-      - manager
+      - owner
+      - admin
       - agent
-      - auditor
       type: string
       description: |-
-        * `company_admin` - Administrateur entreprise
-        * `hr` - Gestionnaire RH
-        * `manager` - Manager
+        * `owner` - Administrateur principal
+        * `admin` - Administrateur secondaire
         * `agent` - Agent
-        * `auditor` - Auditeur
     Schedule:
       type: object
       properties:
@@ -6746,79 +7205,177 @@ components:
         company:
           type: string
           format: uuid
-        plan:
-          $ref: '#/components/schemas/PlanEnum'
+          readOnly: true
+        offer:
+          allOf:
+          - $ref: '#/components/schemas/Offer'
+          readOnly: true
         max_agents:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
+          nullable: true
         max_sites:
           type: integer
-          maximum: 2147483647
-          minimum: 0
-        max_kiosks:
+          readOnly: true
+          nullable: true
+        max_admins:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
+          nullable: true
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturesEnum'
+          readOnly: true
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          readOnly: true
         start_date:
           type: string
           format: date
+          readOnly: true
         end_date:
           type: string
           format: date
+          readOnly: true
+          nullable: true
+          description: 'Vide : sans échéance (Gratuit).'
+        trial_ends_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        pioneer_discount:
+          type: boolean
+          readOnly: true
+          title: Remise pionnier (−30 %)
         status:
-          $ref: '#/components/schemas/SubscriptionStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStatusEnum'
+          readOnly: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - billing
       - company
       - created_at
       - end_date
+      - features
       - id
+      - max_admins
+      - max_agents
+      - max_sites
+      - offer
+      - pioneer_discount
       - start_date
-    SubscriptionRequest:
+      - status
+      - trial_ends_on
+    SubscriptionEvent:
       type: object
       properties:
-        company:
+        id:
           type: string
           format: uuid
-        plan:
-          $ref: '#/components/schemas/PlanEnum'
-        max_agents:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-        max_sites:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-        max_kiosks:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-        start_date:
+          readOnly: true
+        kind:
           type: string
-          format: date
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - after
+      - author_name
+      - before
+      - created_at
+      - id
+      - kind
+    SubscriptionState:
+      type: object
+      description: What the administrators see of their subscription (EF-58, RG-24).
+      properties:
+        status:
+          $ref: '#/components/schemas/SubscriptionStateStatusEnum'
+        status_label:
+          type: string
+        offer:
+          allOf:
+          - $ref: '#/components/schemas/Offer'
+          nullable: true
+        billing:
+          type: string
+          nullable: true
         end_date:
           type: string
           format: date
-        status:
-          $ref: '#/components/schemas/SubscriptionStatusEnum'
+          nullable: true
+        grace_ends_on:
+          type: string
+          format: date
+          nullable: true
+        trial_ends_on:
+          type: string
+          format: date
+          nullable: true
+        features:
+          type: array
+          items:
+            type: string
+        usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Limit'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Limit'
       required:
-      - company
+      - billing
       - end_date
-      - start_date
+      - features
+      - grace_ends_on
+      - offer
+      - status
+      - status_label
+      - trial_ends_on
+      - usage
+      - warnings
+    SubscriptionStateStatusEnum:
+      enum:
+      - trial
+      - active
+      - grace
+      - read_only
+      - none
+      type: string
+      description: |-
+        * `trial` - trial
+        * `active` - active
+        * `grace` - grace
+        * `read_only` - read_only
+        * `none` - none
     SubscriptionStatusEnum:
       enum:
+      - trial
       - active
-      - expired
       - cancelled
       type: string
       description: |-
+        * `trial` - Essai
         * `active` - Actif
-        * `expired` - Expiré
         * `cancelled` - Résilié
     TrustEnum:
       enum:
@@ -6830,7 +7387,7 @@ components:
         * `medium` - Moyen
     User:
       type: object
-      description: Accounts managed by the company administrator (EF-40).
+      description: Company accounts and their roles (EF-40, ADR-0016).
       properties:
         id:
           type: string
@@ -6873,7 +7430,7 @@ components:
       - username
     UserRequest:
       type: object
-      description: Accounts managed by the company administrator (EF-40).
+      description: Company accounts and their roles (EF-40, ADR-0016).
       properties:
         username:
           type: string
@@ -7057,6 +7614,19 @@ components:
       - overtime_minutes
       - present
       - worked_minutes
+    _Count:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        companies:
+          type: integer
+      required:
+      - companies
+      - key
+      - name
     _Hour:
       type: object
       properties:
@@ -7118,6 +7688,23 @@ components:
       - left_early
       - on_site
       - present
+    _Limit:
+      type: object
+      properties:
+        resource:
+          $ref: '#/components/schemas/ResourceEnum'
+        used:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+        blocked:
+          type: boolean
+      required:
+      - blocked
+      - limit
+      - resource
+      - used
     _Recent:
       type: object
       properties:

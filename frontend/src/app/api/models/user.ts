@@ -4,7 +4,7 @@
 import { RoleEnum } from '../models/role-enum';
 
 /**
- * Accounts managed by the company administrator (EF-40).
+ * Company accounts and their roles (EF-40, ADR-0016).
  */
 export interface User {
   agent?: string | null;

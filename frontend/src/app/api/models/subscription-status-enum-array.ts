@@ -6,8 +6,4 @@ import { SubscriptionStatusEnum } from './subscription-status-enum';
 /**
  * Each possible value of `SubscriptionStatusEnum`
  */
-export const SUBSCRIPTION_STATUS_ENUM: SubscriptionStatusEnum[] = [
-  'active',
-  'expired',
-  'cancelled',
-];
+export const SUBSCRIPTION_STATUS_ENUM: SubscriptionStatusEnum[] = ['trial', 'active', 'cancelled'];

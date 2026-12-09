@@ -7,24 +7,24 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PatchedSubscriptionRequest } from '../../models/patched-subscription-request';
+import { AssignOfferRequest } from '../../models/assign-offer-request';
 import { Subscription } from '../../models/subscription';
 
-export interface PlatformSubscriptionsPartialUpdate$Params {
+export interface PlatformCompaniesChangeOffer$Params {
   /**
-   * Un(une) Chaîne UUID identifiant ce(cette) abonnement.
+   * Un(une) Chaîne UUID identifiant ce(cette) entreprise.
    */
   id: string;
-  body?: PatchedSubscriptionRequest;
+  body: AssignOfferRequest;
 }
 
-export function platformSubscriptionsPartialUpdate(
+export function platformCompaniesChangeOffer(
   http: HttpClient,
   rootUrl: string,
-  params: PlatformSubscriptionsPartialUpdate$Params,
+  params: PlatformCompaniesChangeOffer$Params,
   context?: HttpContext,
 ): Observable<StrictHttpResponse<Subscription>> {
-  const rb = new RequestBuilder(rootUrl, platformSubscriptionsPartialUpdate.PATH, 'patch');
+  const rb = new RequestBuilder(rootUrl, platformCompaniesChangeOffer.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
     rb.body(params.body, 'application/json');
@@ -38,4 +38,4 @@ export function platformSubscriptionsPartialUpdate(
   );
 }
 
-platformSubscriptionsPartialUpdate.PATH = '/api/v1/platform/subscriptions/{id}/';
+platformCompaniesChangeOffer.PATH = '/api/v1/platform/companies/{id}/change-offer/';
