@@ -295,3 +295,101 @@ class PlatformStatsSerializer(serializers.Serializer[Any]):
     signups_last_7_days = serializers.IntegerField()
     by_offer = _CountSerializer(many=True)
     by_status = _CountSerializer(many=True)
+
+
+# --- PointQR team console (EF-46 to EF-49, ADR-0020) ---------------------------------------
+
+
+class GrantSerializer(serializers.Serializer[Any]):
+    """EF-47: a grace (new last day) and/or a temporary capacity until a date."""
+
+    reason = serializers.CharField(min_length=10, max_length=300)
+    grace_until = serializers.DateField(required=False, allow_null=True)
+    bonus_agents = serializers.IntegerField(min_value=0, max_value=10000, default=0)
+    bonus_sites = serializers.IntegerField(min_value=0, max_value=500, default=0)
+    bonus_until = serializers.DateField(required=False, allow_null=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs.get("grace_until") and not attrs.get("bonus_until"):
+            raise serializers.ValidationError("Indiquez une grâce ou une capacité temporaire.")
+        if attrs.get("bonus_until") and not (attrs["bonus_agents"] or attrs["bonus_sites"]):
+            raise serializers.ValidationError("Indiquez des agents ou des sites en plus.")
+        return attrs
+
+
+class ChangeOwnerSerializer(serializers.Serializer[Any]):
+    user = serializers.UUIDField()
+    reason = serializers.CharField(min_length=10, max_length=300)
+
+
+class UnlockSerializer(serializers.Serializer[Any]):
+    username = serializers.CharField(max_length=150)
+
+
+class SupportAccessRequestSerializer(serializers.Serializer[Any]):
+    reason = serializers.CharField(min_length=10, max_length=300)
+    minutes = serializers.IntegerField(min_value=5, max_value=60, default=30)
+
+
+class SupportAccessOpenedSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    token = serializers.CharField()
+    expires_at = serializers.DateTimeField()
+    company_code = serializers.CharField()
+
+
+class _OverviewAdmin(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    username = serializers.CharField()
+    email = serializers.CharField(allow_blank=True)
+    owner = serializers.BooleanField()
+    is_active = serializers.BooleanField()
+    last_login = serializers.DateTimeField(allow_null=True)
+
+
+class _OverviewCounts(serializers.Serializer[Any]):
+    total = serializers.IntegerField(required=False)
+    active = serializers.IntegerField()
+    agents_with_account = serializers.IntegerField(required=False)
+    pending = serializers.IntegerField(required=False)
+    inactive = serializers.IntegerField(required=False)
+
+
+class _OverviewSignup(serializers.Serializer[Any]):
+    email = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    confirmed_at = serializers.DateTimeField(allow_null=True)
+    terms_version = serializers.CharField()
+    dpa_version = serializers.CharField()
+
+
+class _OverviewSupport(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    staff = serializers.CharField()
+    reason = serializers.CharField()
+    started_at = serializers.DateTimeField()
+    expires_at = serializers.DateTimeField()
+    ended_at = serializers.DateTimeField(allow_null=True)
+
+
+class CompanyOverviewSerializer(serializers.Serializer[Any]):
+    company = CompanySerializer()
+    subscription = SubscriptionStateSerializer()
+    administrators = _OverviewAdmin(many=True)
+    accounts = _OverviewCounts()
+    agents = _OverviewCounts()
+    sites = serializers.IntegerField()
+    kiosks = serializers.IntegerField()
+    signup = _OverviewSignup(allow_null=True)
+    support_accesses = _OverviewSupport(many=True)
+    events = SubscriptionEventSerializer(many=True)
+
+
+class RenewalSerializer(serializers.Serializer[Any]):
+    company_id = serializers.UUIDField()
+    company = serializers.CharField()
+    offer = serializers.CharField()
+    end_date = serializers.DateField()
+    days_left = serializers.IntegerField()
+    status = serializers.CharField()

@@ -10,25 +10,39 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import IsAdmin, IsOwner, IsPlatformAdmin
+from apps.accounts.permissions import (
+    IsAdmin,
+    IsOwner,
+    IsPlatformAdmin,
+    IsPlatformFinance,
+    IsPlatformStaff,
+    IsPlatformSupport,
+)
 from apps.audit.services import record
 
-from . import lifecycle, services, signup
+from . import lifecycle, platform, services, signup, support
 from .models import Company, Feature, Offer, Signup, Subscription
 from .serializers import (
     AssignOfferSerializer,
+    ChangeOwnerSerializer,
+    CompanyOverviewSerializer,
     CompanySerializer,
     CompanySettingsSerializer,
+    GrantSerializer,
     LegalVersionsSerializer,
     OfferSerializer,
     OnboardingSerializer,
     PlatformStatsSerializer,
+    RenewalSerializer,
     SignupConfirmedSerializer,
     SignupConfirmSerializer,
     SignupSerializer,
     SubscriptionEventSerializer,
     SubscriptionSerializer,
     SubscriptionStateSerializer,
+    SupportAccessOpenedSerializer,
+    SupportAccessRequestSerializer,
+    UnlockSerializer,
 )
 
 
@@ -43,6 +57,129 @@ class CompanyViewSet(
     serializer_class = CompanySerializer
     permission_classes = [IsPlatformAdmin]
     search_fields = ["legal_name", "slug", "code"]
+
+    #: EF-49: what each editor role may do; anything else is super-administrator only.
+    STAFF_ACTIONS = frozenset({"list", "retrieve"})
+    #: Support sees accounts and usage, never payments; Finance never sees client accounts.
+    SUPPORT_ACTIONS = frozenset({"overview", "support_access", "unlock", "resend_confirmation"})
+    FINANCE_ACTIONS = frozenset({"subscription_history"})
+
+    def get_permissions(self) -> Any:
+        if self.action in self.STAFF_ACTIONS:
+            return [IsPlatformStaff()]
+        if self.action in self.SUPPORT_ACTIONS:
+            return [IsPlatformSupport()]
+        if self.action in self.FINANCE_ACTIONS:
+            return [IsPlatformFinance()]
+        return [IsPlatformAdmin()]
+
+    @extend_schema(operation_id="platform_companies_overview", responses=CompanyOverviewSerializer)
+    @action(detail=True, methods=["get"])
+    def overview(self, request: Request, pk: Any = None) -> Response:
+        """EF-46: the company record — accounts, usage, subscription, history, support."""
+        company = self.get_object()
+        data = platform.overview(company)
+        data["company"] = CompanySerializer(company).data
+        data["subscription"] = subscription_payload(company)
+        data["events"] = SubscriptionEventSerializer(
+            company.subscription_events.select_related("author")[:30], many=True
+        ).data
+        return Response(data)
+
+    @extend_schema(
+        operation_id="platform_companies_grant",
+        request=GrantSerializer,
+        responses=SubscriptionSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def grant(self, request: Request, pk: Any = None) -> Response:
+        """EF-47: grace or temporary capacity, recorded in the subscription history."""
+        company = self.get_object()
+        payload = GrantSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        v = payload.validated_data
+        sub = lifecycle.grant(
+            company,
+            author=request.user,
+            reason=v["reason"],
+            grace_until=v.get("grace_until"),
+            bonus_agents=v["bonus_agents"],
+            bonus_sites=v["bonus_sites"],
+            bonus_until=v.get("bonus_until"),
+        )
+        return Response(SubscriptionSerializer(sub).data)
+
+    @extend_schema(
+        operation_id="platform_companies_change_owner",
+        request=ChangeOwnerSerializer,
+        responses={204: None},
+    )
+    @action(detail=True, methods=["post"], url_path="change-owner")
+    def change_owner(self, request: Request, pk: Any = None) -> Response:
+        company = self.get_object()
+        payload = ChangeOwnerSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        platform.reassign_owner(
+            company,
+            str(payload.validated_data["user"]),
+            reason=payload.validated_data["reason"],
+            staff=request.user,
+            request=request._request,
+        )
+        return Response(status=204)
+
+    @extend_schema(
+        operation_id="platform_companies_unlock", request=UnlockSerializer, responses={204: None}
+    )
+    @action(detail=True, methods=["post"])
+    def unlock(self, request: Request, pk: Any = None) -> Response:
+        company = self.get_object()
+        payload = UnlockSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        platform.unlock(
+            company,
+            payload.validated_data["username"],
+            staff=request.user,
+            request=request._request,
+        )
+        return Response(status=204)
+
+    @extend_schema(
+        operation_id="platform_companies_resend_confirmation", request=None, responses={204: None}
+    )
+    @action(detail=True, methods=["post"], url_path="resend-confirmation")
+    def resend_confirmation(self, request: Request, pk: Any = None) -> Response:
+        platform.resend_confirmation(self.get_object())
+        return Response(status=204)
+
+    @extend_schema(
+        operation_id="platform_companies_support_access",
+        request=SupportAccessRequestSerializer,
+        responses=SupportAccessOpenedSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="support-access")
+    def support_access(self, request: Request, pk: Any = None) -> Response:
+        """EF-48: read-only access to the client's space, one hour at most."""
+        company = self.get_object()
+        payload = SupportAccessRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        opened = support.open_access(
+            request.user,
+            company,
+            reason=payload.validated_data["reason"],
+            minutes=payload.validated_data["minutes"],
+            request=request._request,
+        )
+        return Response(
+            {
+                "id": opened.access.id,
+                "token": opened.token,
+                "expires_at": opened.access.expires_at,
+                "company_code": company.code,
+            },
+            status=201,
+        )
+
     queryset = Company.objects.all()
 
     @extend_schema(
@@ -119,7 +256,7 @@ class SubscriptionViewSet(viewsets.ReadOnlyModelViewSet[Subscription]):
     """Every subscription of every company; changes go through ``change-offer``."""
 
     serializer_class = SubscriptionSerializer
-    permission_classes = [IsPlatformAdmin]
+    permission_classes = [IsPlatformFinance]
     queryset = Subscription.objects.select_related("company", "offer")
 
     def get_queryset(self) -> QuerySet[Subscription]:
@@ -129,7 +266,7 @@ class SubscriptionViewSet(viewsets.ReadOnlyModelViewSet[Subscription]):
 
 
 class PlatformStatsView(APIView):
-    permission_classes = [IsPlatformAdmin]
+    permission_classes = [IsPlatformStaff]
 
     @extend_schema(operation_id="platform_stats", responses=PlatformStatsSerializer)
     def get(self, request: Request) -> Response:
@@ -234,6 +371,11 @@ class OfferViewSet(
     permission_classes = [IsPlatformAdmin]
     queryset = Offer.objects.all()
     pagination_class = None
+
+    def get_permissions(self) -> Any:
+        if self.action in ("list", "retrieve"):
+            return [IsPlatformStaff()]
+        return [IsPlatformAdmin()]
 
 
 class PublicOffersView(APIView):
@@ -365,3 +507,13 @@ class LegalVersionsView(APIView):
                 "signup_enabled": settings.SIGNUP_ENABLED,
             }
         )
+
+
+class RenewalsView(APIView):
+    """Finance (EF-49): paid subscriptions that end within 30 days or are in grace."""
+
+    permission_classes = [IsPlatformFinance]
+
+    @extend_schema(operation_id="platform_renewals", responses=RenewalSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        return Response(platform.renewals())
