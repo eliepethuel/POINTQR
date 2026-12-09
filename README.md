@@ -18,8 +18,9 @@ entreprises de Côte d'Ivoire, sans aucune donnée biométrique.
 - **Pointage en 4 modes** : A borne + téléphone (QR renouvelé toutes les 30 s), B QR personnel
   scanné par la borne, C badge imprimé, D QR de site affiché seul.
 - **Anti-fraude** : jeton HMAC à durée de vie courte, anti-rejeu Redis, un téléphone par agent
-  (changement validé par le RH), géorepérage, détection de position simulée, Wi-Fi en second
-  facteur, doublons < 2 min ignorés. Chaque refus est enregistré avec son motif.
+  (changement validé par le RH), géorepérage et contrôle de précision, doublons < 2 min ignorés.
+  Chaque refus est enregistré avec son motif. La PWA ne peut ni certifier le GPS ni lire le Wi-Fi
+  du téléphone ; ces contrôles ne sont pas des garanties de la version web.
 - **Règles de calcul** RG-01 à RG-15 : retards depuis l'heure prévue, tolérance, horaires de
   nuit, jours fériés, heures supplémentaires, clôture mensuelle des périodes.
 - **Borne hors-ligne** : file locale (IndexedDB) envoyée au retour du réseau, pointages
@@ -144,6 +145,7 @@ transaction (ADR-0012).
 
 ## Documentation
 
+- **[Projet de A à Z](docs/PROJET_A_Z.md)** : présentation complète du produit, de l'architecture, des fonctions, des limites, du lancement et des tests
 - **[Lancer le projet](docs/DEMARRAGE.md)** : Docker ou natif, pas à pas, et problèmes fréquents
 - **[Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)** : chaque écran, par rôle, et les motifs de refus
 - [Plan de réalisation](docs/PLAN.md)
