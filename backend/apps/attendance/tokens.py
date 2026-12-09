@@ -1,4 +1,4 @@
-"""QR tokens (ADR-0005). HMAC-SHA256, 30-second windows, verified without the kiosk being online.
+"""QR tokens (ADR-0005). HMAC-SHA256, 10-second windows (ADR-0015), verified without the kiosk being online.
 
 Formats (``sig`` = base64url of the first 16 bytes of HMAC-SHA256(key, message)):
 
@@ -16,7 +16,9 @@ from uuid import UUID
 
 from common.crypto import b64url
 
-WINDOW_SECONDS = 30
+WINDOW_SECONDS = 10
+# A QR stays valid for its own window and the two before it: 30 s at most (O3, RG-16).
+ACCEPTED_WINDOWS = 3
 SIGNATURE_BYTES = 16
 
 
@@ -83,9 +85,9 @@ def verify_signature(token: ParsedToken, key: bytes) -> None:
 
 
 def verify_fresh(token: ParsedToken, at: datetime) -> None:
-    """Accept the current window and the previous one (clock drift), nothing else (ADR-0005)."""
+    """Accept the current window and the two before it (slow network, clock drift), nothing else."""
     current = window_of(at)
-    if token.counter not in (current, current - 1):
+    if not current - ACCEPTED_WINDOWS < token.counter <= current:
         raise TokenError("TOKEN_EXPIRED")
 
 
