@@ -1,19 +1,34 @@
+<!-- 01 · Navigation -->
 <header class="nav">
   <a class="brand" href="/">Point<span>QR</span></a>
-  <nav aria-label="Sections">
-    <a href="#solution">Solution</a>
-    <a href="#fraude">Anti-fraude</a>
-    <a href="#modes">Modes</a>
-    <a href="#conformite">Conformité</a>
+  <nav aria-label="Sections" [class.open]="menuOpen()">
+    <a href="#fonctionnalites" (click)="menuOpen.set(false)">Fonctionnalités</a>
+    <a href="#comment" (click)="menuOpen.set(false)">Comment ça marche</a>
+    <a href="#solutions" (click)="menuOpen.set(false)">Solutions</a>
+    <a href="#tarifs" (click)="menuOpen.set(false)">Tarifs</a>
+    <a class="mobile-only" routerLink="/connexion">Connexion</a>
   </nav>
-  <a class="pq-btn pq-btn-ghost" routerLink="/connexion">Se connecter</a>
+  <div class="nav-actions">
+    <a class="pq-btn pq-btn-ghost desktop-only" routerLink="/connexion">Connexion</a>
+    <a class="pq-btn pq-btn-highlight" routerLink="/inscription">Créer un compte</a>
+    <button
+      type="button"
+      class="burger"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Menu"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <span></span><span></span>
+    </button>
+  </div>
 </header>
 
 <main>
+  <!-- 02 · Hero -->
   <section class="hero pq-grain" aria-labelledby="hero-title">
     <div class="pq-aurora" aria-hidden="true"></div>
     <div class="hero-text">
-      <p class="eyebrow">Pointage par QR code dynamique · Zéro biométrie</p>
+      <p class="eyebrow">Gestion des présences par QR code</p>
       <h1 id="hero-title" class="title">
         @for (word of titleWords; track $index) {
           <span class="word"
@@ -22,52 +37,72 @@
         }
       </h1>
       <p class="lead">
-        Remplacez la feuille d'émargement : l'heure est fixée par le serveur, jamais par l'agent. Un
-        QR renouvelé toutes les 10 secondes, vérifié avec le téléphone lié et la position du site.
+        Remplacez la feuille d'émargement par un pointage fiable en 5 secondes. Vos employés
+        scannent le QR affiché à l'entrée ; vous savez en direct qui est là, qui est en retard, et
+        vos rapports de paie sont prêts à la fin du mois.
       </p>
       <div class="ctas">
-        <a class="pq-btn pq-btn-highlight big" routerLink="/connexion" pqMagnetic
-          >Accéder à l'application</a
+        <a class="pq-btn pq-btn-highlight big" routerLink="/inscription" pqMagnetic
+          >Créer mon espace gratuitement</a
         >
-        <a class="pq-btn big" href="#solution">Comment ça marche</a>
+        <a class="pq-btn big" [href]="demoLink">Demander une démonstration</a>
       </div>
-      <p class="clock">
-        <span class="dot" aria-hidden="true"></span> Heure du serveur
-        <strong class="pq-mono">{{ clock() }}</strong>
-      </p>
+      <p class="reassure">Gratuit jusqu'à 5 employés · 14 jours d'essai complet · Sans carte</p>
     </div>
-    <div class="hero-qr" aria-hidden="true">
-      <div class="qr-float" pqTilt3d [tiltMax]="14">
-        <pq-qr-canvas [value]="heroQr()" [pixelSize]="9" label="Exemple de QR dynamique" />
-        <span class="qr-ring"></span>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="kiosk" pqTilt3d [tiltMax]="10">
+        <p class="kiosk-label">Accueil — Siège</p>
+        <pq-qr-canvas [value]="heroQr()" [pixelSize]="8" label="Exemple de QR de pointage" />
+        <p class="kiosk-hint">Scannez pour pointer</p>
+      </div>
+      <div class="toast-card">
+        <span class="ok">✓</span>
+        <div>
+          <strong>Arrivée enregistrée</strong>
+          <p>Aya Kouassi · {{ clock() }} · À l'heure</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="problem" pqRevealOnScroll>
-    <h2>Une feuille papier ne prouve rien</h2>
-    <div class="cards">
-      @for (
-        p of [
-          'Heures arrondies ou inventées',
-          'Signature pour un collègue absent',
-          'Feuilles perdues, illisibles',
-          'Retards calculés à la main',
-          'Personne ne sait qui est là à 9 h',
-          'Aucun lien avec la paie',
-        ];
-        track p;
-        let i = $index
-      ) {
-        <p class="pq-card problem-card" pqRevealOnScroll [revealIndex]="i">{{ p }}</p>
-      }
+  <!-- 03 · Bénéfices -->
+  <section class="benefits" aria-label="Bénéfices">
+    @for (b of benefits; track b.title; let i = $index) {
+      <article pqRevealOnScroll [revealIndex]="i">
+        <h3>{{ b.title }}</h3>
+        <p>{{ b.text }}</p>
+      </article>
+    }
+  </section>
+
+  <!-- 04 · Problème et solution -->
+  <section class="problem" aria-labelledby="problem-title">
+    <h2 id="problem-title" pqRevealOnScroll>La feuille d'émargement ne prouve rien</h2>
+    <div class="versus">
+      <div class="pq-card col before" pqRevealOnScroll>
+        <p class="col-title">Aujourd'hui</p>
+        <ul>
+          @for (p of problems; track p) {
+            <li>{{ p }}</li>
+          }
+        </ul>
+      </div>
+      <div class="pq-card col after" pqRevealOnScroll [revealIndex]="1">
+        <p class="col-title">Avec PointQR</p>
+        <ul>
+          @for (a of answers; track a) {
+            <li>{{ a }}</li>
+          }
+        </ul>
+      </div>
     </div>
   </section>
 
-  <section id="solution" class="steps">
-    <h2 pqRevealOnScroll>Le parcours en 4 étapes</h2>
+  <!-- 05 · Comment ça marche -->
+  <section id="comment" class="how" aria-labelledby="how-title">
+    <h2 id="how-title" pqRevealOnScroll>Comment ça marche ?</h2>
     <ol>
-      @for (s of steps; track s.n; let i = $index) {
+      @for (s of howItWorks; track s.n; let i = $index) {
         <li class="pq-card step" pqSpotlight pqRevealOnScroll [revealIndex]="i">
           <span class="n pq-mono">{{ s.n }}</span>
           <h3>{{ s.title }}</h3>
@@ -77,161 +112,229 @@
     </ol>
   </section>
 
-  <section class="rule" #timeline aria-labelledby="rule-title">
-    <h2 id="rule-title">Un retard se compte depuis l'heure prévue</h2>
-    <div class="track" aria-hidden="true">
-      <span class="track-fill"></span>
-      <span class="tolerance">Tolérance 10 min</span>
-    </div>
-    <div class="ticks">
-      <span class="tick" style="left: 0%">7:20</span>
-      <span class="tick strong" style="left: 25%">7:30<small>Arrivée prévue</small></span>
-      <span class="tick" style="left: 50%">7:40</span>
-      <span class="tick coral" style="left: 80%">7:52<small>Pointage</small></span>
-      <span class="tick" style="left: 100%">8:00</span>
-    </div>
-    <p class="verdict">Retard compté : <strong class="pq-mono">22 min</strong></p>
-  </section>
-
-  <section id="fraude" class="fraud">
-    <h2 pqRevealOnScroll>Chaque triche a sa parade</h2>
-    <p class="hint">Touchez une carte pour la retourner.</p>
-    <div class="flip-grid">
-      @for (f of frauds; track f.fraud; let i = $index) {
-        <button
-          type="button"
-          class="flip"
-          [class.flipped]="flipped().has(i)"
-          (click)="flip(i)"
-          pqRevealOnScroll
-          [revealIndex]="i"
-          [attr.aria-label]="'Fraude : ' + f.fraud + '. Parade : ' + f.parade"
-        >
-          <span class="face front"><small>Fraude</small>{{ f.fraud }}</span>
-          <span class="face back"><small>Parade</small>{{ f.parade }}</span>
-        </button>
-      }
-    </div>
-  </section>
-
-  <section id="modes" class="modes">
-    <h2 pqRevealOnScroll>Personne n'est oublié, même sans smartphone</h2>
-    <div class="mode-grid">
-      @for (m of modes; track m.letter; let i = $index) {
-        <article class="pq-card mode" pqTilt3d pqRevealOnScroll [revealIndex]="i">
-          <span class="letter pq-mono">{{ m.letter }}</span>
-          <h3>{{ m.title }}</h3>
-          <p>{{ m.text }}</p>
-          <span class="pq-badge" [class.pq-badge-success]="m.trust === 'Confiance élevée'">{{
-            m.trust
-          }}</span>
+  <!-- 06 · Fonctionnalités -->
+  <section id="fonctionnalites" class="features" aria-labelledby="features-title">
+    <h2 id="features-title" pqRevealOnScroll>Tout ce qu'il faut pour gérer les présences</h2>
+    <div class="grid-3">
+      @for (f of features; track f.title; let i = $index) {
+        <article class="pq-card feature" pqSpotlight pqRevealOnScroll [revealIndex]="i">
+          <span class="icon" [attr.data-icon]="f.icon" aria-hidden="true"></span>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
         </article>
       }
     </div>
   </section>
 
-  <section id="conformite" class="artci pq-glass" pqRevealOnScroll>
-    <div>
-      <h2>Zéro biométrie. Un argument de vente.</h2>
-      <p>
-        En juin 2024, l'ARTCI a jugé la biométrie disproportionnée pour le contrôle de présence.
-        PointQR n'enregistre ni empreinte ni visage.
-      </p>
-      <ul>
-        <li>Dossier type de déclaration ARTCI fourni à chaque client (loi n° 2013-450)</li>
-        <li>Position lue seulement au moment du pointage, jamais en continu</li>
-        <li>Hébergement possible en Côte d'Ivoire, isolation stricte de chaque entreprise</li>
-      </ul>
+  <!-- 07 · Espaces et utilisateurs -->
+  <section class="spaces" aria-labelledby="spaces-title">
+    <h2 id="spaces-title" pqRevealOnScroll>Un espace pour chacun</h2>
+    <div class="grid-4">
+      @for (s of spaces; track s.title; let i = $index) {
+        <article class="pq-card" pqRevealOnScroll [revealIndex]="i">
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </article>
+      }
     </div>
-    <p class="shield pq-mono" aria-hidden="true">0</p>
   </section>
 
-  <section class="figures" aria-label="Objectifs chiffrés">
-    <article class="pq-card" pqSpotlight pqRevealOnScroll [revealIndex]="0">
-      <p class="v pq-mono" [pqCountUp]="5" countPrefix="< " countSuffix=" s"></p>
-      <p>pour pointer, de l'ouverture de l'app à la confirmation</p>
-    </article>
-    <article class="pq-card" pqSpotlight pqRevealOnScroll [revealIndex]="1">
-      <p class="v pq-mono" [pqCountUp]="30" countSuffix=" s"></p>
-      <p>durée de vie maximale d'un QR code</p>
-    </article>
-    <article class="pq-card" pqSpotlight pqRevealOnScroll [revealIndex]="2">
-      <p class="v pq-mono" [pqCountUp]="100" countSuffix=" %"></p>
-      <p>des heures fixées par le serveur</p>
-    </article>
-    <article class="pq-card" pqSpotlight pqRevealOnScroll [revealIndex]="3">
-      <p class="v pq-mono" [pqCountUp]="99.5" [countDecimals]="1" countSuffix=" %"></p>
-      <p>de disponibilité du pointage, de 6 h à 20 h</p>
-    </article>
-  </section>
-
-  <section class="architecture" #architecture aria-labelledby="arch-title">
-    <h2 id="arch-title">Une plateforme, trois applications</h2>
-    <svg
-      viewBox="0 0 900 340"
-      role="img"
-      aria-label="Back-office, application agent et borne reliés à l'API, elle-même reliée à PostgreSQL, Redis, au stockage et aux notifications"
-    >
-      <g class="wires" fill="none" stroke-width="2">
-        <path class="wire" d="M150 70 C 150 130, 450 110, 450 160" />
-        <path class="wire" d="M450 70 L 450 160" />
-        <path class="wire" d="M750 70 C 750 130, 450 110, 450 160" />
-        <path class="wire" d="M450 220 C 450 260, 120 250, 120 290" />
-        <path class="wire" d="M450 220 C 450 260, 340 250, 340 290" />
-        <path class="wire" d="M450 220 C 450 260, 560 250, 560 290" />
-        <path class="wire" d="M450 220 C 450 260, 780 250, 780 290" />
-      </g>
-      @for (
-        n of [
-          { x: 150, y: 50, t: 'Back-office web' },
-          { x: 450, y: 50, t: 'App agent (PWA)' },
-          { x: 750, y: 50, t: 'Borne' },
-        ];
-        track n.t
-      ) {
-        <g>
-          <rect
-            [attr.x]="n.x - 95"
-            [attr.y]="n.y - 22"
-            width="190"
-            height="44"
-            rx="14"
-            class="node"
-          />
-          <text [attr.x]="n.x" [attr.y]="n.y + 5" text-anchor="middle">{{ n.t }}</text>
-        </g>
+  <!-- 08 · Solutions par secteur -->
+  <section id="solutions" class="sectors" aria-labelledby="sectors-title">
+    <h2 id="sectors-title" pqRevealOnScroll>Pensé pour votre secteur</h2>
+    <div class="grid-4">
+      @for (s of sectors; track s.title; let i = $index) {
+        <article class="pq-card sector" pqTilt3d pqRevealOnScroll [revealIndex]="i">
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </article>
       }
-      <rect x="285" y="160" width="330" height="60" rx="16" class="node core" />
-      <text x="450" y="196" text-anchor="middle" class="core-text">API Django — cœur métier</text>
-      @for (
-        n of [
-          { x: 120, t: 'PostgreSQL · RLS' },
-          { x: 340, t: 'Redis · anti-rejeu' },
-          { x: 560, t: 'Stockage S3' },
-          { x: 780, t: 'Notifications' },
-        ];
-        track n.t
-      ) {
-        <g>
-          <rect [attr.x]="n.x - 95" y="290" width="190" height="40" rx="12" class="node" />
-          <text [attr.x]="n.x" y="315" text-anchor="middle">{{ n.t }}</text>
-        </g>
-      }
-    </svg>
+    </div>
   </section>
 
+  <!-- 09 · Sécurité et fiabilité -->
+  <section class="security pq-glass" aria-labelledby="security-title">
+    <h2 id="security-title" pqRevealOnScroll>Sécurité et fiabilité</h2>
+    <div class="grid-4">
+      @for (s of security; track s.title; let i = $index) {
+        <article pqRevealOnScroll [revealIndex]="i">
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <!-- 10 · Tarifs -->
+  <section id="tarifs" class="pricing" aria-labelledby="pricing-title">
+    <h2 id="pricing-title" pqRevealOnScroll>Des tarifs simples, sans engagement</h2>
+    <p class="sub">
+      Commencez gratuitement, changez d'offre quand vous grandissez. Les bornes sont illimitées dans
+      toutes les offres.
+    </p>
+    <div class="switches">
+      <div class="segmented" role="tablist" aria-label="Gamme">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="range() === 'general'"
+          (click)="range.set('general')"
+        >
+          Entreprises
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="range() === 'education'"
+          (click)="range.set('education')"
+        >
+          Éducation
+        </button>
+      </div>
+      @if (range() === 'general') {
+        <div class="segmented" role="tablist" aria-label="Facturation">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="!yearly()"
+            (click)="yearly.set(false)"
+          >
+            Mensuel
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="yearly()"
+            (click)="yearly.set(true)"
+          >
+            Annuel <small>2 mois offerts</small>
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (offers.isLoading()) {
+      <p class="sub">Chargement des offres…</p>
+    } @else if (offers.error()) {
+      <p class="sub">
+        Les offres ne peuvent pas être affichées pour le moment.
+        <a [href]="quoteLink">Écrivez-nous</a> pour recevoir la grille tarifaire.
+      </p>
+    } @else {
+      <div class="plans">
+        @for (offer of visibleOffers(); track offer.id; let i = $index) {
+          <article
+            class="pq-card plan"
+            [class.recommended]="recommended(offer)"
+            pqRevealOnScroll
+            [revealIndex]="i"
+          >
+            @if (recommended(offer)) {
+              <span class="tag">Recommandé</span>
+            }
+            <h3>{{ offer.name }}</h3>
+            <p class="amount">{{ price(offer).amount }}</p>
+            <p class="period">{{ price(offer).period }}</p>
+            <ul class="capacity">
+              @for (line of capacity(offer); track line) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+            <ul class="included">
+              @for (line of included(offer); track line) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+            @if (offer.on_quote) {
+              <a class="pq-btn plan-cta" [href]="quoteLink">Demander un devis</a>
+            } @else {
+              <a
+                class="pq-btn plan-cta"
+                [class.pq-btn-highlight]="recommended(offer)"
+                routerLink="/inscription"
+                >{{ offer.is_free ? 'Commencer gratuitement' : 'Essayer 14 jours' }}</a
+              >
+            }
+          </article>
+        }
+      </div>
+      @if (hiddenCount() > 0) {
+        <button type="button" class="pq-btn pq-btn-ghost more" (click)="showAll.set(!showAll())">
+          {{
+            showAll()
+              ? 'Afficher moins d’offres'
+              : 'Voir toutes les offres (' + hiddenCount() + ' de plus)'
+          }}
+        </button>
+      }
+      <p class="fine">
+        Prix hors taxes, en francs CFA.
+        @if (range() === 'education') {
+          Gamme Éducation : personnel enseignant et administratif uniquement, facturée par année
+          scolaire.
+        }
+      </p>
+    }
+  </section>
+
+  <!-- 11 · FAQ -->
+  <section id="faq" class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title" pqRevealOnScroll>Questions fréquentes</h2>
+    <div class="faq-list">
+      @for (item of faq; track item.q) {
+        <details class="pq-card">
+          <summary>{{ item.q }}</summary>
+          <p>{{ item.a }}</p>
+        </details>
+      }
+    </div>
+  </section>
+
+  <!-- 12 · Appel à l'action -->
   <section class="cta pq-grain">
     <div class="pq-aurora" aria-hidden="true"></div>
     <h2>Le pointage qui ne ment pas.</h2>
-    <p>Une nouvelle entreprise est opérationnelle en moins d'une journée.</p>
-    <a class="pq-btn pq-btn-highlight big" routerLink="/connexion" pqMagnetic
-      >Accéder à l'application</a
-    >
+    <p>
+      Votre espace est prêt en quelques minutes, opérationnel en moins d'une journée. Gratuit
+      jusqu'à 5 employés.
+    </p>
+    <div class="ctas center">
+      <a class="pq-btn pq-btn-highlight big" routerLink="/inscription" pqMagnetic
+        >Créer mon espace</a
+      >
+      <a class="pq-btn big" [href]="demoLink">Demander une démonstration</a>
+    </div>
   </section>
 </main>
 
+<!-- 13 · Footer -->
 <footer class="footer">
-  <span>PointQR · Abidjan</span>
-  <a href="/kiosk">Mode borne</a>
-  <a href="/agent">Application agent</a>
+  <div class="foot-brand">
+    <a class="brand" href="/">Point<span>QR</span></a>
+    <p>La gestion des présences par QR code, fiable et sans biométrie. Abidjan, Côte d'Ivoire.</p>
+  </div>
+  <nav aria-label="Produit">
+    <p class="foot-title">Produit</p>
+    <a href="#fonctionnalites">Fonctionnalités</a>
+    <a href="#tarifs">Tarifs</a>
+    <a href="#faq">Questions fréquentes</a>
+  </nav>
+  <nav aria-label="Accès">
+    <p class="foot-title">Accès</p>
+    <a routerLink="/connexion">Connexion</a>
+    <a routerLink="/inscription">Créer un compte</a>
+    <a href="/agent">Application employé</a>
+    <a href="/kiosk">Mode borne</a>
+  </nav>
+  <div>
+    <p class="foot-title">Contact</p>
+    <a [href]="'mailto:' + contact">{{ contact }}</a>
+    @for (s of social; track s.url) {
+      <a [href]="s.url" target="_blank" rel="noopener">{{ s.label }}</a>
+    }
+  </div>
+  <p class="legal">
+    © {{ year }} PointQR · <a routerLink="/cgu">Conditions générales</a> ·
+    <a routerLink="/traitement-des-donnees">Données personnelles</a>
+  </p>
 </footer>

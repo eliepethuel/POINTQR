@@ -2,190 +2,292 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
-  afterNextRender,
   computed,
   inject,
+  resource,
   signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { Api } from '../../api/api';
+import { offersPublic } from '../../api/fn/offers/offers-public';
+import type { Offer } from '../../api/models/offer';
 import { ServerStatus } from '../../core/system/server-status';
-import {
-  CountUp,
-  loadScrollTrigger,
-  Magnetic,
-  MotionService,
-  RevealOnScroll,
-  Spotlight,
-  Tilt3d,
-} from '../../shared/motion';
 import { QrCanvas } from '../../kiosk/qr-canvas';
+import { FEATURE_LABELS, fcfa } from '../../shared/offers';
+import { Magnetic, RevealOnScroll, Spotlight, Tilt3d } from '../../shared/motion';
 
-interface Fraud {
-  readonly fraud: string;
-  readonly parade: string;
+/** Contact address of the PointQR team (demo requests, quotes). */
+export const CONTACT_EMAIL = 'contact@pointqr.ci';
+/** Social networks: add { label, url } entries once the accounts exist. */
+const SOCIAL: readonly { label: string; url: string }[] = [];
+
+interface Card {
+  readonly title: string;
+  readonly text: string;
 }
 
 /**
- * Public landing page (content of the presentation): problem, solution, 4-step journey,
- * anti-fraud, modes A–D, ARTCI "zero biometrics", figures, architecture, demo CTA.
+ * Public site: what an organisation needs to know to choose PointQR, its prices (read live
+ * from the offer catalogue, EF-44) and how to start. No technical detail of the platform.
  */
 @Component({
   selector: 'pq-landing-page',
-  imports: [RouterLink, CountUp, Magnetic, RevealOnScroll, Spotlight, Tilt3d, QrCanvas],
+  imports: [RouterLink, Magnetic, RevealOnScroll, Spotlight, Tilt3d, QrCanvas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.css',
 })
 export class LandingPage {
+  private readonly api = inject(Api);
   protected readonly server = inject(ServerStatus);
-  private readonly motion = inject(MotionService);
-  private readonly timeline = viewChild<ElementRef<HTMLElement>>('timeline');
-  private readonly architecture = viewChild<ElementRef<HTMLElement>>('architecture');
+  protected readonly contact = CONTACT_EMAIL;
+  protected readonly social = SOCIAL;
+  protected readonly year = new Date().getFullYear();
+  protected readonly demoLink = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+    'Demande de démonstration PointQR',
+  )}`;
+  protected readonly quoteLink = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+    'Demande de devis PointQR',
+  )}`;
 
   protected readonly titleWords = ['Le', 'pointage', 'qui', 'ne', 'ment', 'pas.'];
-  /** The hero QR recomposes itself every few seconds (pixel morphing). */
+  /** The hero QR changes every few seconds, like on a real kiosk. */
   protected readonly heroQr = signal('PQR1.pointqr.demo.0');
-  protected readonly flipped = signal<ReadonlySet<number>>(new Set());
   protected readonly clock = computed(() => {
-    const t = this.server.serverTime();
-    return t
-      ? new Intl.DateTimeFormat('fr-FR', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          timeZone: 'Africa/Abidjan',
-        }).format(t)
-      : '--:--:--';
+    const t = this.server.serverTime() ?? new Date();
+    return new Intl.DateTimeFormat('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Africa/Abidjan',
+    }).format(t);
   });
+  protected readonly menuOpen = signal(false);
 
-  protected readonly steps = [
+  protected readonly benefits: readonly Card[] = [
+    { title: 'Simple', text: 'Un scan, et c’est pointé. Aucune formation nécessaire.' },
+    { title: 'Rapide', text: 'Moins de 5 secondes par pointage, même aux heures de pointe.' },
+    { title: 'Centralisé', text: 'Tous vos sites et vos équipes dans un seul espace.' },
+    { title: 'Suivi en direct', text: 'Qui est arrivé, qui est en retard, qui est absent.' },
+  ];
+
+  protected readonly problems: readonly string[] = [
+    'Feuilles d’émargement signées pour un collègue absent',
+    'Heures arrondies, oubliées ou inventées',
+    'Retards et heures supplémentaires calculés à la main',
+    'Personne ne sait qui est présent à 9 h',
+    'Des semaines de saisie avant la paie',
+  ];
+  protected readonly answers: readonly string[] = [
+    'Un QR qui change toutes les 10 secondes : impossible de pointer pour un autre',
+    'L’heure enregistrée est celle de PointQR, jamais celle du téléphone',
+    'Retards, absences et heures supplémentaires calculés automatiquement',
+    'Un tableau de bord des présences mis à jour en direct',
+    'Des rapports mensuels prêts à exporter pour la paie',
+  ];
+
+  protected readonly howItWorks: readonly (Card & { n: string })[] = [
     {
       n: '01',
-      title: 'La borne affiche un QR',
-      text: 'Renouvelé toutes les 10 secondes, signé par une clé propre à la borne.',
+      title: 'Configurez',
+      text: 'Créez votre espace, ajoutez vos sites et vos horaires. Un assistant vous guide.',
     },
     {
       n: '02',
-      title: "L'agent le scanne",
-      text: "Avec l'application, en deux gestes. Sa position n'est lue qu'à cet instant.",
+      title: 'Enregistrez vos employés',
+      text: 'Ajoutez-les un par un ou importez votre fichier Excel, puis envoyez les invitations.',
     },
     {
       n: '03',
-      title: 'Le serveur contrôle',
-      text: 'QR valide, non rejoué, téléphone lié, position dans la zone, pas de doublon.',
+      title: 'Ils pointent',
+      text: 'Un écran à l’entrée affiche le QR ; chaque employé le scanne avec son téléphone.',
     },
     {
       n: '04',
-      title: "L'heure du serveur fait foi",
-      text: 'Statut immédiat : « À l’heure » ou « Retard de 22 min ». Jamais d’heure saisie.',
+      title: 'Analysez',
+      text: 'Présences du jour, retards, absences et rapports du mois, en un coup d’œil.',
     },
   ];
 
-  protected readonly frauds: readonly Fraud[] = [
+  protected readonly features: readonly (Card & { icon: string })[] = [
     {
-      fraud: 'Photo du QR envoyée à un collègue',
-      parade: 'QR expiré après 30 s + position hors zone',
+      icon: 'qr',
+      title: 'QR code dynamique',
+      text: 'Affiché sur n’importe quel écran : PC d’accueil, télévision, ancien smartphone. Il change toutes les 10 secondes.',
     },
     {
-      fraud: "Pointer avec le téléphone d'un autre",
-      parade: 'Un téléphone = un agent ; changement validé par le RH',
+      icon: 'users',
+      title: 'Gestion des employés',
+      text: 'Fiches, services, organigramme, import Excel et badges QR imprimables pour ceux qui n’ont pas de smartphone.',
     },
-    { fraud: "Avancer l'heure du téléphone", parade: "Seule l'heure du serveur compte" },
     {
-      fraud: 'Appli « fake GPS »',
-      parade: 'La PWA contrôle la zone, sans pouvoir certifier le GPS',
+      icon: 'clock',
+      title: 'Horaires',
+      text: 'Horaires de journée, de nuit ou en rotation, tolérances de retard, jours fériés et périodes spéciales.',
     },
-    { fraud: 'Rejouer une requête', parade: 'Jeton signé à usage unique, HTTPS' },
-    { fraud: 'Borne volée ou déplacée', parade: 'Révocable à distance, nouvelle clé en un clic' },
+    {
+      icon: 'chart',
+      title: 'Rapports',
+      text: 'Ponctualité, feuilles mensuelles et export pour la paie en Excel ou PDF, envoyés automatiquement si vous le souhaitez.',
+    },
+    {
+      icon: 'map',
+      title: 'Multi-sites',
+      text: 'Chaque site a sa zone et sa borne. Suivez l’ensemble ou un site en particulier.',
+    },
+    {
+      icon: 'inbox',
+      title: 'Demandes et justificatifs',
+      text: 'Retard, absence, oubli de pointage : l’employé envoie sa demande, un administrateur la valide.',
+    },
   ];
 
-  protected readonly modes = [
+  protected readonly spaces: readonly Card[] = [
     {
-      letter: 'A',
-      title: 'Borne + téléphone',
-      text: "La borne affiche le QR, l'agent le scanne. Le mode principal.",
-      trust: 'Confiance élevée',
+      title: 'Administrateur principal',
+      text: 'Crée l’espace, gère l’abonnement et nomme les autres administrateurs.',
     },
     {
-      letter: 'B',
-      title: 'QR personnel',
-      text: "L'app affiche le QR de l'agent, la borne le scanne. Utile hors-ligne.",
-      trust: 'Confiance élevée',
+      title: 'Administrateurs',
+      text: 'RH, direction ou chefs de service : ils configurent, suivent les présences, valident les demandes et produisent les rapports.',
     },
     {
-      letter: 'C',
-      title: 'Badge imprimé',
-      text: 'Carte QR pour les agents sans smartphone, scannée par la borne.',
-      trust: 'Confiance moyenne',
+      title: 'Employés',
+      text: 'Ils pointent avec leur téléphone, consultent leur historique et envoient leurs justificatifs.',
     },
     {
-      letter: 'D',
-      title: 'QR affiché seul',
-      text: 'Petites structures sans borne : position et téléphone lié font le contrôle.',
-      trust: 'Confiance moyenne',
+      title: 'Borne',
+      text: 'L’écran installé à l’entrée affiche le QR. Il continue de fonctionner même sans Internet.',
     },
   ];
+
+  protected readonly sectors: readonly Card[] = [
+    {
+      title: 'Entreprises',
+      text: 'Bureaux, commerces, usines et chantiers : fini les feuilles d’émargement et les litiges sur les heures.',
+    },
+    {
+      title: 'Administrations',
+      text: 'Ministères, mairies et agences : des présences fiables, traçables et faciles à auditer.',
+    },
+    {
+      title: 'Écoles',
+      text: 'Enseignants et personnel administratif, avec une gamme Éducation facturée à l’année scolaire.',
+    },
+    {
+      title: 'Structures de santé',
+      text: 'Cliniques et hôpitaux : gardes, nuits et rotations gérées sans calcul manuel.',
+    },
+  ];
+
+  protected readonly security: readonly Card[] = [
+    {
+      title: 'Chaque organisation isolée',
+      text: 'Vos données ne sont visibles que par vous. Aucune autre organisation ne peut y accéder.',
+    },
+    {
+      title: 'Des QR impossibles à copier',
+      text: 'Une photo du QR envoyée à un collègue ne sert à rien : elle expire en quelques secondes et la position est vérifiée.',
+    },
+    {
+      title: 'Tout est tracé',
+      text: 'Chaque pointage, chaque correction et chaque validation est enregistré : qui, quoi, quand.',
+    },
+    {
+      title: 'Vos données protégées',
+      text: 'Aucune empreinte ni photo du visage. La position n’est lue qu’au moment du pointage. Hébergement possible en Côte d’Ivoire.',
+    },
+  ];
+
+  protected readonly faq: readonly { q: string; a: string }[] = [
+    {
+      q: 'Faut-il acheter du matériel ?',
+      a: 'Non. Le QR s’affiche sur un écran que vous avez déjà : le PC de l’accueil, une télévision connectée ou un ancien smartphone. Pour démarrer, vous pouvez même imprimer le QR du site.',
+    },
+    {
+      q: 'Et les employés qui n’ont pas de smartphone ?',
+      a: 'Ils reçoivent un badge QR imprimé, présenté à la borne. Personne n’est oublié.',
+    },
+    {
+      q: 'Un employé peut-il pointer depuis chez lui ?',
+      a: 'Non. Le QR change toutes les 10 secondes, sa position est vérifiée et son compte est lié à son propre téléphone.',
+    },
+    {
+      q: 'Que se passe-t-il en cas de coupure d’Internet ?',
+      a: 'La borne continue d’enregistrer les pointages et les transmet dès le retour de la connexion, jusqu’à 7 jours plus tard.',
+    },
+    {
+      q: 'Puis-je essayer gratuitement ?',
+      a: 'Oui. L’offre Gratuit est permanente jusqu’à 5 employés, et chaque nouvel espace profite de 14 jours d’essai de toutes les fonctions, sans carte bancaire.',
+    },
+    {
+      q: 'Que se passe-t-il à la fin de mon abonnement ?',
+      a: 'Vous gardez 15 jours pour renouveler, pendant lesquels tout fonctionne. Ensuite l’espace passe en consultation seule : vos données ne sont jamais supprimées et restent exportables.',
+    },
+    {
+      q: 'Combien de temps faut-il pour démarrer ?',
+      a: 'Moins d’une journée : création de l’espace en quelques minutes, puis l’assistant vous guide pour le site, les horaires, les employés et la borne.',
+    },
+    {
+      q: 'Mes données sont-elles en sécurité ?',
+      a: 'Oui. Chaque organisation est isolée, les accès des administrateurs sont protégés par une double authentification, et PointQR n’utilise aucune biométrie.',
+    },
+  ];
+
+  // --- pricing (live catalogue) -------------------------------------------------------------
+
+  protected readonly offers = resource({ loader: () => this.api.invoke(offersPublic) });
+  protected readonly range = signal<'general' | 'education'>('general');
+  protected readonly yearly = signal(false);
+  protected readonly showAll = signal(false);
+  protected readonly visibleOffers = computed<Offer[]>(() => {
+    const all = (this.offers.value() ?? []).filter((o) => (o.range ?? 'general') === this.range());
+    return this.showAll() ? all : all.filter((o) => o.highlighted);
+  });
+  protected readonly hiddenCount = computed(() => {
+    const all = (this.offers.value() ?? []).filter((o) => (o.range ?? 'general') === this.range());
+    return all.length - all.filter((o) => o.highlighted).length;
+  });
+
+  protected price(offer: Offer): { amount: string; period: string } {
+    if (offer.is_free) return { amount: '0 FCFA', period: 'pour toujours' };
+    if (offer.on_quote) return { amount: 'Sur devis', period: 'selon vos besoins' };
+    if (offer.range === 'education') {
+      return { amount: fcfa(offer.annual_price), period: 'HT / année scolaire' };
+    }
+    return this.yearly()
+      ? { amount: fcfa(offer.annual_price), period: 'HT / an' }
+      : { amount: fcfa(offer.monthly_price), period: 'HT / mois' };
+  }
+
+  protected capacity(offer: Offer): string[] {
+    if (offer.max_agents == null) return ['Employés, sites et administrateurs selon contrat'];
+    const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+    const lines = [
+      `Jusqu’à ${plural(offer.max_agents, 'employé')}`,
+      plural(offer.max_sites ?? 1, 'site'),
+    ];
+    lines.push(
+      offer.max_admins
+        ? `${offer.max_admins} administrateur${offer.max_admins > 1 ? 's' : ''} en plus du principal`
+        : 'Un administrateur',
+    );
+    return lines;
+  }
+
+  protected included(offer: Offer): string[] {
+    const own = (offer.features ?? []).map((f) => FEATURE_LABELS[f] ?? f);
+    return offer.is_free ? ['Historique de 3 mois', 'Export simple des pointages'] : own;
+  }
+
+  protected recommended(offer: Offer): boolean {
+    return offer.code === 'business' || offer.code === 'business-education';
+  }
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     let n = 0;
     const timer = setInterval(() => this.heroQr.set(`PQR1.pointqr.demo.${++n}`), 3500);
     destroyRef.onDestroy(() => clearInterval(timer));
-    afterNextRender(() => void this.scrollScenes(destroyRef));
-  }
-
-  protected flip(i: number): void {
-    this.flipped.update((set) => {
-      const next = new Set(set);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
-  }
-
-  /** Scroll-driven scenes (GSAP ScrollTrigger, loaded lazily, killed on destroy). */
-  private async scrollScenes(destroyRef: DestroyRef): Promise<void> {
-    if (this.motion.reduced()) return;
-    const { gsap } = await loadScrollTrigger();
-    const ctx = gsap.context(() => {
-      const timeline = this.timeline()?.nativeElement;
-      if (timeline) {
-        gsap
-          .timeline({
-            scrollTrigger: { trigger: timeline, start: 'top 70%', end: 'bottom 60%', scrub: 0.6 },
-          })
-          .fromTo(timeline.querySelector('.track-fill'), { scaleX: 0 }, { scaleX: 1, ease: 'none' })
-          .fromTo(
-            timeline.querySelectorAll('.tick'),
-            { y: 12, opacity: 0 },
-            { y: 0, opacity: 1, stagger: 0.15 },
-            0,
-          )
-          .fromTo(
-            timeline.querySelector('.verdict'),
-            { scale: 0.6, opacity: 0 },
-            { scale: 1, opacity: 1, ease: 'back.out(2)' },
-            '>-0.1',
-          );
-      }
-      const architecture = this.architecture()?.nativeElement;
-      if (architecture) {
-        gsap.fromTo(
-          architecture.querySelectorAll('.wire'),
-          { strokeDashoffset: 300 },
-          {
-            strokeDashoffset: 0,
-            duration: 1.4,
-            ease: 'power2.out',
-            stagger: 0.12,
-            scrollTrigger: { trigger: architecture, start: 'top 75%' },
-          },
-        );
-      }
-    });
-    destroyRef.onDestroy(() => ctx.revert());
   }
 }
