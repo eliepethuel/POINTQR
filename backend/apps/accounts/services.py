@@ -216,6 +216,15 @@ def check_account_change(
             code="owner_only",
             status_code=403,
         )
+    # A new secondary administrator takes a slot of the offer (§11.1).
+    was_counted = (
+        Role.ADMIN in before and Role.OWNER not in before and bool(target and target.is_active)
+    )
+    counted = Role.ADMIN in after and Role.OWNER not in after and active
+    if counted and not was_counted and actor.company is not None:
+        from apps.tenancy import lifecycle
+
+        lifecycle.check_limit(actor.company, "admins")
 
 
 def transfer_ownership(actor: User, target: User, *, request: HttpRequest | None = None) -> User:
