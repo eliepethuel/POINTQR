@@ -262,6 +262,21 @@ class SitePrintedQrView(APIView):
         token = tokens.site_token(decrypt(site.static_qr_key), site.id, site.static_qr_version)
         return Response({"token": token, "caption": site.name})
 
+    @extend_schema(
+        operation_id="sites_printed_qr_rotate", request=None, responses=PrintedTokenSerializer
+    )
+    def post(self, request: Request, pk: Any) -> Response:
+        """New sheet to print: every sheet printed before is refused from now on."""
+        from apps.organization.models import Site
+        from apps.organization.services import rotate_site_qr
+
+        site = Site.objects.filter(id=pk).first()
+        if site is None:
+            raise DomainError("Site introuvable.", code="not_found", status_code=404)
+        rotate_site_qr(site, actor=request.user, request=request)
+        token = tokens.site_token(decrypt(site.static_qr_key), site.id, site.static_qr_version)
+        return Response({"token": token, "caption": site.name})
+
 
 class AgentBadgeView(APIView):
     """Mode C: the agent's printed badge QR (EF-11). Reprinting rotates it (rotate-badge)."""

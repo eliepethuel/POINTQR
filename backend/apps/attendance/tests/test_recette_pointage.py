@@ -258,6 +258,35 @@ def test_mode_d_printed_site_qr(scene, admin_x):
         assert (row.mode, row.trust) == ("D", "medium")
 
 
+def test_mode_d_reprinting_the_site_qr_refuses_older_sheets(scene, admin_x):
+    """EF-56: a sheet photographed or taken away is retired by printing a new one."""
+    old = admin_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").json()["token"]
+    new = admin_x.post(f"/api/v1/sites/{scene.site.id}/printed-qr/").json()["token"]
+    assert new != old
+
+    def scan(token, minute):
+        with time_machine.travel(at(7, minute), tick=False):
+            return scene.agent_client.post(
+                "/api/v1/mobile/checkins/",
+                {
+                    "token": token,
+                    "device_id": "phone-aya",
+                    "latitude": 5.3197,
+                    "longitude": -4.0164,
+                },
+                format="json",
+            ).json()
+
+    assert scan(old, 38)["refusal_code"] == "TOKEN_EXPIRED"
+    assert scan(new, 41)["result"] == "accepted"
+    assert admin_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").json()["token"] == new
+
+
+def test_only_an_administrator_prints_the_site_qr(scene, hr_x):
+    assert hr_x.get(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+    assert hr_x.post(f"/api/v1/sites/{scene.site.id}/printed-qr/").status_code == 403
+
+
 def test_checkins_are_append_only_in_the_database(scene):
     with time_machine.travel(at(7, 40), tick=False):
         checkin_id = scene.scan(at(7, 40)).json()["id"]
