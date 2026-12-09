@@ -2,7 +2,7 @@ import type { Routes } from '@angular/router';
 
 import { authGuard, guestGuard, roleGuard, superadminGuard } from './core/auth/guards';
 
-const STAFF = ['company_admin', 'hr', 'manager', 'auditor'];
+const STAFF = ['owner', 'admin'];
 
 export const routes: Routes = [
   {
@@ -30,7 +30,7 @@ export const routes: Routes = [
     path: 'impression/site/:id',
     title: 'QR du site à imprimer · PointQR',
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['company_admin'] },
+    data: { roles: ['owner', 'admin'] },
     loadComponent: () =>
       import('./features/print/site-qr-print-page').then((m) => m.SiteQrPrintPage),
   },
@@ -83,7 +83,7 @@ export const routes: Routes = [
       {
         path: 'bornes',
         title: 'Bornes · PointQR',
-        data: { roles: ['company_admin', 'auditor'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/kiosks/kiosks-page').then((m) => m.KiosksPage),
       },
       {
@@ -95,14 +95,14 @@ export const routes: Routes = [
       {
         path: 'horaires',
         title: 'Horaires · PointQR',
-        data: { roles: ['company_admin', 'hr', 'manager', 'auditor'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () =>
           import('./features/schedules/schedules-page').then((m) => m.SchedulesPage),
       },
       {
         path: 'agents/import',
         title: 'Import des agents · PointQR',
-        data: { roles: ['company_admin', 'hr'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/agents/import-page').then((m) => m.ImportPage),
       },
       {
@@ -127,14 +127,14 @@ export const routes: Routes = [
       {
         path: 'telephones',
         title: 'Téléphones · PointQR',
-        data: { roles: ['company_admin', 'hr'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () =>
           import('./features/devices/device-requests-page').then((m) => m.DeviceRequestsPage),
       },
       {
         path: 'utilisateurs',
         title: 'Utilisateurs · PointQR',
-        data: { roles: ['company_admin'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/users/users-page').then((m) => m.UsersPage),
       },
       {
@@ -146,13 +146,13 @@ export const routes: Routes = [
       {
         path: 'rapports',
         title: 'Rapports · PointQR',
-        data: { roles: ['company_admin', 'hr', 'auditor'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
         path: 'audit',
         title: "Journal d'audit · PointQR",
-        data: { roles: ['company_admin', 'auditor'] },
+        data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/audit/audit-page').then((m) => m.AuditPage),
       },
       {
@@ -160,6 +160,13 @@ export const routes: Routes = [
         title: 'Mon historique · PointQR',
         data: { roles: ['agent'] },
         loadComponent: () => import('./features/me/my-history-page').then((m) => m.MyHistoryPage),
+      },
+      {
+        path: 'abonnement',
+        title: 'Abonnement · PointQR',
+        data: { roles: ['owner', 'admin'] },
+        loadComponent: () =>
+          import('./features/subscription/subscription-page').then((m) => m.SubscriptionPage),
       },
       {
         path: 'parametres',

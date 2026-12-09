@@ -3,6 +3,7 @@ import {
   LucideCalendarClock,
   LucideChartColumn,
   LucideClipboardCheck,
+  LucideCreditCard,
   LucideFileText,
   LucideGauge,
   LucideMapPin,
@@ -27,7 +28,7 @@ export interface NavItem {
   readonly section: 'suivi' | 'organisation' | 'administration';
 }
 
-const STAFF: Role[] = ['company_admin', 'hr', 'manager', 'auditor'];
+const STAFF: Role[] = ['owner', 'admin'];
 
 export const NAV: readonly NavItem[] = [
   {
@@ -49,7 +50,7 @@ export const NAV: readonly NavItem[] = [
     label: 'Rapports',
     path: '/app/rapports',
     icon: LucideChartColumn,
-    roles: ['company_admin', 'hr', 'auditor'],
+    roles: ['owner', 'admin'],
     section: 'suivi',
   },
   {
@@ -71,35 +72,42 @@ export const NAV: readonly NavItem[] = [
     label: 'Horaires',
     path: '/app/horaires',
     icon: LucideCalendarClock,
-    roles: ['company_admin', 'hr', 'auditor'],
+    roles: ['owner', 'admin'],
     section: 'organisation',
   },
   {
     label: 'Bornes',
     path: '/app/bornes',
     icon: LucideMonitorSmartphone,
-    roles: ['company_admin', 'auditor'],
+    roles: ['owner', 'admin'],
     section: 'administration',
   },
   {
     label: 'Téléphones',
     path: '/app/telephones',
     icon: LucideSmartphone,
-    roles: ['company_admin', 'hr'],
+    roles: ['owner', 'admin'],
     section: 'administration',
   },
   {
     label: 'Utilisateurs',
     path: '/app/utilisateurs',
     icon: LucideUserCog,
-    roles: ['company_admin'],
+    roles: ['owner', 'admin'],
     section: 'administration',
   },
   {
     label: "Journal d'audit",
     path: '/app/audit',
     icon: LucideScrollText,
-    roles: ['company_admin', 'auditor'],
+    roles: ['owner', 'admin'],
+    section: 'administration',
+  },
+  {
+    label: 'Abonnement',
+    path: '/app/abonnement',
+    icon: LucideCreditCard,
+    roles: STAFF,
     section: 'administration',
   },
   {
