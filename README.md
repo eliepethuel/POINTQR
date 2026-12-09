@@ -15,7 +15,7 @@ entreprises de Côte d'Ivoire, sans aucune donnée biométrique.
 
 ## Fonctionnalités
 
-- **Pointage en 4 modes** : A borne + téléphone (QR renouvelé toutes les 30 s), B QR personnel
+- **Pointage en 4 modes** : A borne + téléphone (QR renouvelé toutes les 10 s, valable 30 s), B QR personnel
   scanné par la borne, C badge imprimé, D QR de site affiché seul.
 - **Anti-fraude** : jeton HMAC à durée de vie courte, anti-rejeu Redis, un téléphone par agent
   (changement validé par le RH), géorepérage et contrôle de précision, doublons < 2 min ignorés.

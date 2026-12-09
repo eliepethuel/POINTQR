@@ -65,7 +65,7 @@ export class LandingPage {
     {
       n: '01',
       title: 'La borne affiche un QR',
-      text: 'Renouvelé toutes les 30 secondes, signé par une clé propre à la borne.',
+      text: 'Renouvelé toutes les 10 secondes, signé par une clé propre à la borne.',
     },
     {
       n: '02',

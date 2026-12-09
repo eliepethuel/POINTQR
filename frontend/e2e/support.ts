@@ -44,7 +44,7 @@ export function totp(secret: string, at = Date.now()): string {
   return String(value).padStart(6, '0');
 }
 
-/** Kiosk QR token (ADR-0005) for a given 30 s window, signed like the tablet does. */
+/** Kiosk QR token (ADR-0005) for a given 10 s window, signed like the tablet does. */
 export function kioskToken(d: E2EData, window: number): string {
   const key = Buffer.from(d.kiosk.key, 'base64url');
   const message = `PQR1|${d.site.id}|${d.kiosk.id}|${window}`;
@@ -56,7 +56,7 @@ export function kioskToken(d: E2EData, window: number): string {
   return `PQR1.${d.site.id}.${d.kiosk.id}.${window}.${sig}`;
 }
 
-export const currentWindow = (): number => Math.floor(Date.now() / 30_000);
+export const currentWindow = (): number => Math.floor(Date.now() / 10_000);
 
 // --- fake camera ----------------------------------------------------------------------------
 

@@ -51,21 +51,30 @@ def test_malformed_tokens(raw):
         tokens.parse(raw)
 
 
-def test_only_current_and_previous_windows_are_fresh():
+def test_a_qr_is_fresh_for_its_window_and_the_two_before():
     now = datetime(2026, 11, 20, 7, 52, 10, tzinfo=UTC)
     current = tokens.window_of(now)
-    for window in (current, current - 1):
+    for window in (current, current - 1, current - 2):
         tokens.verify_fresh(tokens.parse(tokens.kiosk_token(KEY, SITE, KIOSK, window)), now)
-    for window in (current - 2, current + 1, current - 4):  # 2 minutes old = -4 windows (R2)
+    for window in (current - 3, current + 1, current - 12):  # 2 minutes old = -12 windows (R2)
         with pytest.raises(tokens.TokenError) as exc:
             tokens.verify_fresh(tokens.parse(tokens.kiosk_token(KEY, SITE, KIOSK, window)), now)
         assert exc.value.code == "TOKEN_EXPIRED"
 
 
-def test_window_is_thirty_seconds():
+def test_window_is_ten_seconds():
     t0 = datetime(2026, 11, 20, 7, 0, 0, tzinfo=UTC)
-    assert tokens.window_of(t0 + timedelta(seconds=29)) == tokens.window_of(t0)
-    assert tokens.window_of(t0 + timedelta(seconds=30)) == tokens.window_of(t0) + 1
+    assert tokens.window_of(t0 + timedelta(seconds=9)) == tokens.window_of(t0)
+    assert tokens.window_of(t0 + timedelta(seconds=10)) == tokens.window_of(t0) + 1
+
+
+def test_qr_shown_25_s_ago_is_accepted_35_s_ago_is_refused():
+    """R11: the QR changes every 10 s and is accepted for 30 s at most."""
+    shown = datetime(2026, 11, 20, 7, 0, 0, tzinfo=UTC)
+    token = tokens.parse(tokens.kiosk_token(KEY, SITE, KIOSK, tokens.window_of(shown)))
+    tokens.verify_fresh(token, shown + timedelta(seconds=25))
+    with pytest.raises(tokens.TokenError):
+        tokens.verify_fresh(token, shown + timedelta(seconds=35))
 
 
 def test_personal_key_depends_on_the_phone():

@@ -44,7 +44,7 @@
           @if (token(); as value) {
             <pq-qr-canvas
               [value]="value"
-              label="QR code de pointage, renouvelé toutes les 30 secondes"
+              label="QR code de pointage, renouvelé toutes les 10 secondes"
             />
           }
           <pq-countdown-ring [fraction]="fraction()" [remaining]="remaining()" />

@@ -4,7 +4,7 @@
 
 Scénario `infra/locust/locustfile.py` : chaque utilisateur simulé est un téléphone d'agent lié
 qui scanne le QR de la borne (jeton `PQR1` signé comme le fait la borne, renouvelé toutes les
-30 s) toutes les 7 à 11 s, position dans la zone du site. Toute la chaîne de contrôle est
+10 s) toutes les 7 à 11 s, position dans la zone du site. Toute la chaîne de contrôle est
 exercée : jeton, anti-rejeu Redis, téléphone lié, géorepérage, doublon < 2 min (RG-06), calcul
 du statut, enregistrement, recalcul de la journée, événement temps réel.
 
