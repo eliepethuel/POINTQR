@@ -82,7 +82,7 @@ Comptez moins d'une journée, dans cet ordre.
   - rayon de géorepérage par défaut, en mètres ;
   - circuit de validation des demandes : 1 niveau (manager) ou 2 niveaux (manager puis RH) ;
   - durée de conservation des pointages (en années) et des positions GPS brutes (en mois) ;
-  - **Exiger un Wi-Fi autorisé en second facteur** ;
+  - le contrôle Wi-Fi n'est pas disponible dans la PWA : laissez ce réglage désactivé ;
   - **Activer le pointage des pauses**.
 - **Mes préférences** (pour chaque utilisateur) : thème clair ou sombre, animations réduites.
 
@@ -92,8 +92,8 @@ Comptez moins d'une journée, dans cet ordre.
 2. Pour placer le site, cliquez sur la carte : la latitude et la longitude se remplissent seules.
 3. Réglez le **rayon de géorepérage**. Il vaut 150 m par défaut ; élargissez-le pour les bâtiments
    où le GPS est imprécis.
-4. *Facultatif* : renseignez les **Wi-Fi autorisés** (noms de réseaux séparés par des virgules).
-   Ils ne servent que si le second facteur Wi-Fi est activé dans les paramètres.
+4. Les réseaux Wi-Fi autorisés peuvent être conservés pour une application native. La PWA ne peut
+  pas lire le réseau utilisé par le téléphone ; ne les utilisez pas comme contrôle de pointage web.
 
 ### 3.3 Organigramme (`Organigramme`)
 
