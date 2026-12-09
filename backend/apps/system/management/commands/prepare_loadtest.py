@@ -19,7 +19,7 @@ from apps.kiosks.models import Kiosk
 from apps.organization.models import Agent, Device, Site
 from apps.organization.services import ensure_badge_key, fingerprint_hash
 from apps.schedules.models import Schedule
-from apps.system.demo import _company, _site
+from apps.system.fixtures import make_company, make_site
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
 from common.crypto import b64url, decrypt, encrypt, new_secret_key
@@ -43,7 +43,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             company = Company.objects.filter(code=CODE).first()
             if company is None:
-                company = _company(
+                company = make_company(
                     "Test de charge", "test-charge", CODE, "Test", "enterprise", 5000
                 )
             with tenant_context(company.id):
@@ -57,7 +57,9 @@ class Command(BaseCommand):
 def _dataset(company: Company, count: int, lifetime: timedelta) -> dict[str, Any]:
     site = Site.objects.first()
     if site is None:
-        site = _site("Plateau – Charge", "Plateau, Abidjan", "5.320000", "-4.020000", radius=300)
+        site = make_site(
+            "Plateau – Charge", "Plateau, Abidjan", "5.320000", "-4.020000", radius=300
+        )
     schedule = Schedule.objects.first() or Schedule.objects.create(
         name="Journée", start_time=time(7, 30), end_time=time(16, 30)
     )
