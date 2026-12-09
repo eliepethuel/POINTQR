@@ -8,7 +8,7 @@ import { data, signInWithTotp } from './support';
  */
 test('an administrator uses their own device as a kiosk', async ({ page }) => {
   const d = data();
-  await signInWithTotp(page, d, d.staff.admin);
+  await signInWithTotp(page, d, d.staff.owner);
   await expect(page).toHaveURL(/\/app\//);
 
   await page.goto('/app/bornes');

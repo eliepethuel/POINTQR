@@ -10,7 +10,7 @@ export interface E2EData {
   password: string;
   totp_secret: string;
   hr: string;
-  staff: { admin: string; hr: string; manager: string; auditor: string };
+  staff: { owner: string; admin: string };
   agents: { username: string; name: string }[];
   newcomer: { username: string; name: string };
   pairing_code: string;

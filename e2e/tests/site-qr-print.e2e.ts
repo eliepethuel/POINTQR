@@ -5,7 +5,7 @@ import { data, signInWithTotp } from './support';
 /** EF-56: an administrator prints the site QR (mode D) and can replace the sheet. */
 test('an administrator prints the site QR and generates a new sheet', async ({ page }) => {
   const d = data();
-  await signInWithTotp(page, d, d.staff.admin);
+  await signInWithTotp(page, d, d.staff.owner);
   await expect(page).toHaveURL(/\/app\//);
 
   await page.goto('/app/sites');

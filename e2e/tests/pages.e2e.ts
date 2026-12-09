@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { type E2EData, data, signIn, signInWithTotp } from './support';
+import { type E2EData, data, signInWithTotp } from './support';
 
 /**
  * Every page of every role's menu opens without a JavaScript error, a server error or a
@@ -20,43 +20,12 @@ const ALL = {
   devices: { label: 'Téléphones', path: '/app/telephones' },
   users: { label: 'Utilisateurs', path: '/app/utilisateurs' },
   audit: { label: "Journal d'audit", path: '/app/audit' },
+  subscription: { label: 'Abonnement', path: '/app/abonnement' },
   settings: { label: 'Paramètres', path: '/app/parametres' },
 };
+// ADR-0016: the main and the secondary administrators see the whole company.
+PAGES['owner'] = Object.values(ALL);
 PAGES['admin'] = Object.values(ALL);
-PAGES['hr'] = [
-  ALL.dashboard,
-  ALL.checkins,
-  ALL.requests,
-  ALL.reports,
-  ALL.agents,
-  ALL.org,
-  ALL.sites,
-  ALL.schedules,
-  ALL.devices,
-  ALL.settings,
-];
-PAGES['manager'] = [
-  ALL.dashboard,
-  ALL.checkins,
-  ALL.requests,
-  ALL.agents,
-  ALL.org,
-  ALL.sites,
-  ALL.settings,
-];
-PAGES['auditor'] = [
-  ALL.dashboard,
-  ALL.checkins,
-  ALL.requests,
-  ALL.reports,
-  ALL.agents,
-  ALL.org,
-  ALL.sites,
-  ALL.schedules,
-  ALL.kiosks,
-  ALL.audit,
-  ALL.settings,
-];
 
 function watch(page: Page): string[] {
   const problems: string[] = [];
@@ -82,8 +51,7 @@ for (const role of Object.keys(PAGES)) {
     const page = await context.newPage();
     const problems = watch(page);
     const username = d.staff[role as keyof E2EData['staff']];
-    if (role === 'admin' || role === 'hr') await signInWithTotp(page, d, username);
-    else await signIn(page, d, username);
+    await signInWithTotp(page, d, username); // MFA for every administrator
     await expect(page).toHaveURL(/\/app\//);
 
     const nav = page.locator('aside[aria-label="Navigation principale"]');
