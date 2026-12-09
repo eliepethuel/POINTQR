@@ -27,7 +27,7 @@ interface Flash {
 }
 
 /**
- * Kiosk mode (`/kiosk`): full-screen dynamic QR renewed every 30 s, giant server-synced clock,
+ * Kiosk mode (`/kiosk`): full-screen dynamic QR renewed every 10 s, giant server-synced clock,
  * badge/personal-QR scanning by the camera, offline queue (CDC §5, EF-17, EF-22, R5).
  */
 @Component({
