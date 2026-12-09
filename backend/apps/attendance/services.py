@@ -19,6 +19,7 @@ from apps.kiosks.models import Kiosk
 from apps.organization.models import Agent, Device, Site
 from apps.organization.services import fingerprint_hash
 from apps.schedules.selectors import day_schedule
+from apps.tenancy import lifecycle
 from apps.tenancy.models import Company
 from common.crypto import decrypt
 
@@ -208,6 +209,8 @@ def phone_check_in(company: Company, agent: Agent, scan: PhoneScan) -> Outcome:
     try:
         if not company.is_active:
             raise Refusal(RefusalCode.COMPANY_SUSPENDED)
+        if lifecycle.state(company, now.astimezone(tz_of(company)).date()).read_only:
+            raise Refusal(RefusalCode.SUBSCRIPTION_EXPIRED)  # RG-25: read only
         if agent.status != Agent.Status.ACTIVE:
             raise Refusal(RefusalCode.AGENT_INACTIVE)
         site, kiosk, window = _check_scanned_token(scan.token, now, base)
@@ -357,6 +360,9 @@ def kiosk_check_in(company: Company, kiosk: Kiosk, scan: BadgeScan) -> Outcome:
     try:
         if not company.is_active:
             raise Refusal(RefusalCode.COMPANY_SUSPENDED)
+        # Judged on the day of the check-in: an offline scan made before expiry stays valid.
+        if lifecycle.state(company, moment.astimezone(tz_of(company)).date()).read_only:
+            raise Refusal(RefusalCode.SUBSCRIPTION_EXPIRED)  # RG-25: read only
         if not kiosk.is_active:
             raise Refusal(RefusalCode.KIOSK_REVOKED)
         if scan.offline and (now - moment > OFFLINE_MAX_AGE or moment - now > OFFLINE_MAX_FUTURE):

@@ -33,6 +33,7 @@ class Result(models.TextChoices):
 
 class RefusalCode(models.TextChoices):
     COMPANY_SUSPENDED = "COMPANY_SUSPENDED", "Entreprise suspendue"
+    SUBSCRIPTION_EXPIRED = "SUBSCRIPTION_EXPIRED", "Abonnement expiré"
     TOKEN_INVALID = "TOKEN_INVALID", "QR invalide"
     TOKEN_EXPIRED = "TOKEN_EXPIRED", "QR expiré"
     TOKEN_REPLAYED = "TOKEN_REPLAYED", "QR déjà utilisé"

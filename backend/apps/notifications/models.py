@@ -13,6 +13,7 @@ class Notification(TenantModel):
         FRAUD = "fraud", "Tentative de fraude"
         REQUEST = "request", "Demande"
         REPORT = "report", "Rapport prêt"
+        SUBSCRIPTION = "subscription", "Abonnement"
 
     user = models.ForeignKey(
         "accounts.User", on_delete=models.CASCADE, related_name="notifications"
