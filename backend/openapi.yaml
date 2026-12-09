@@ -635,6 +635,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
           description: ''
+  /api/v1/auth/support/end/:
+    post:
+      operationId: auth_support_end
+      description: Closes the support access the token belongs to (EF-48).
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/checkins/:
     get:
       operationId: checkins_list
@@ -2065,6 +2076,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/Subscription'
           description: ''
+  /api/v1/platform/companies/{id}/change-owner/:
+    post:
+      operationId: platform_companies_change_owner
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOwnerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/companies/{id}/grant/:
+    post:
+      operationId: platform_companies_grant
+      description: 'EF-47: grace or temporary capacity, recorded in the subscription
+        history.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/platform/companies/{id}/overview/:
+    get:
+      operationId: platform_companies_overview
+      description: 'EF-46: the company record — accounts, usage, subscription, history,
+        support.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOverview'
+          description: ''
   /api/v1/platform/companies/{id}/reactivate/:
     post:
       operationId: platform_companies_reactivate
@@ -2088,6 +2178,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/companies/{id}/resend-confirmation/:
+    post:
+      operationId: platform_companies_resend_confirmation
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/companies/{id}/subscription-history/:
     get:
       operationId: platform_companies_subscription_history
@@ -2125,6 +2234,35 @@ paths:
                 items:
                   $ref: '#/components/schemas/SubscriptionEvent'
           description: ''
+  /api/v1/platform/companies/{id}/support-access/:
+    post:
+      operationId: platform_companies_support_access
+      description: 'EF-48: read-only access to the client''s space, one hour at most.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportAccessRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportAccessOpened'
+          description: ''
   /api/v1/platform/companies/{id}/suspend/:
     post:
       operationId: platform_companies_suspend
@@ -2148,6 +2286,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/companies/{id}/unlock/:
+    post:
+      operationId: platform_companies_unlock
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlockRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/companies/onboard/:
     post:
       operationId: platform_companies_onboard
@@ -2307,6 +2470,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Offer'
           description: ''
+  /api/v1/platform/renewals/:
+    get:
+      operationId: platform_renewals
+      description: 'Finance (EF-49): paid subscriptions that end within 30 days or
+        are in grace.'
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Renewal'
+          description: ''
   /api/v1/platform/stats/:
     get:
       operationId: platform_stats
@@ -2383,6 +2564,138 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/platform/team/:
+    get:
+      operationId: platform_team_list
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeamMemberList'
+          description: ''
+    post:
+      operationId: platform_team_create
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMemberRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+          description: ''
+  /api/v1/platform/team/{id}/:
+    put:
+      operationId: platform_team_update
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMemberRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+          description: ''
+    patch:
+      operationId: platform_team_partial_update
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTeamMemberRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
           description: ''
   /api/v1/report-schedules/:
     get:
@@ -4239,6 +4552,19 @@ components:
     BlankEnum:
       enum:
       - ''
+    ChangeOwnerRequest:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 300
+      required:
+      - reason
+      - user
     CheckIn:
       type: object
       properties:
@@ -4535,6 +4861,48 @@ components:
       - slug
       - status
       - timezone
+    CompanyOverview:
+      type: object
+      properties:
+        company:
+          $ref: '#/components/schemas/Company'
+        subscription:
+          $ref: '#/components/schemas/SubscriptionState'
+        administrators:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OverviewAdmin'
+        accounts:
+          $ref: '#/components/schemas/_OverviewCounts'
+        agents:
+          $ref: '#/components/schemas/_OverviewCounts'
+        sites:
+          type: integer
+        kiosks:
+          type: integer
+        signup:
+          allOf:
+          - $ref: '#/components/schemas/_OverviewSignup'
+          nullable: true
+        support_accesses:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OverviewSupport'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionEvent'
+      required:
+      - accounts
+      - administrators
+      - agents
+      - company
+      - events
+      - kiosks
+      - signup
+      - sites
+      - subscription
+      - support_accesses
     CompanyRequest:
       type: object
       properties:
@@ -4998,6 +5366,35 @@ components:
       description: |-
         * `weekly` - Chaque lundi (semaine écoulée)
         * `monthly` - Chaque fin de mois
+    GrantRequest:
+      type: object
+      description: 'EF-47: a grace (new last day) and/or a temporary capacity until
+        a date.'
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 300
+        grace_until:
+          type: string
+          format: date
+          nullable: true
+        bonus_agents:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          default: 0
+        bonus_sites:
+          type: integer
+          maximum: 500
+          minimum: 0
+          default: 0
+        bonus_until:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - reason
     Health:
       type: object
       properties:
@@ -5543,6 +5940,11 @@ components:
         is_superadmin:
           type: boolean
           readOnly: true
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          readOnly: true
+          title: Rôle éditeur
         agent_id:
           type: string
           format: uuid
@@ -5555,6 +5957,11 @@ components:
         mfa_enabled:
           type: boolean
           readOnly: true
+        support_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
       required:
       - agent_id
       - company
@@ -5563,7 +5970,9 @@ components:
       - id
       - is_superadmin
       - mfa_enabled
+      - platform_role
       - roles
+      - support_ends_at
       - username
     MfaVerifyRequest:
       type: object
@@ -6471,6 +6880,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Subscription'
+    PaginatedTeamMemberList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
     PaginatedUserList:
       type: object
       required:
@@ -6978,6 +7410,38 @@ components:
           description: Liste de SSID ou BSSID acceptés comme second facteur.
         is_active:
           type: boolean
+    PatchedTeamMemberRequest:
+      type: object
+      description: 'An account of the PointQR team (EF-49): super-administrator, support
+        or finance.'
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          title: Rôle éditeur
+        is_active:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
     PatchedUserRequest:
       type: object
       description: Company accounts and their roles (EF-40, ADR-0016).
@@ -7134,6 +7598,16 @@ components:
         * `this` - this
         * `other` - other
         * `change_pending` - change_pending
+    PlatformRoleEnum:
+      enum:
+      - superadmin
+      - support
+      - finance
+      type: string
+      description: |-
+        * `superadmin` - Super-administrateur
+        * `support` - Support
+        * `finance` - Finance
     PlatformStats:
       type: object
       properties:
@@ -7243,6 +7717,30 @@ components:
         * `OFFLINE_TOO_OLD` - Pointage hors-ligne trop ancien
         * `DUPLICATE` - Doublon (moins de 2 minutes)
         * `PERIOD_CLOSED` - Période clôturée
+    Renewal:
+      type: object
+      properties:
+        company_id:
+          type: string
+          format: uuid
+        company:
+          type: string
+        offer:
+          type: string
+        end_date:
+          type: string
+          format: date
+        days_left:
+          type: integer
+        status:
+          type: string
+      required:
+      - company
+      - company_id
+      - days_left
+      - end_date
+      - offer
+      - status
     ReopenRequest:
       type: object
       properties:
@@ -8059,6 +8557,115 @@ components:
         * `trial` - Essai
         * `active` - Actif
         * `cancelled` - Résilié
+    SupportAccessOpened:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        company_code:
+          type: string
+      required:
+      - company_code
+      - expires_at
+      - id
+      - token
+    SupportAccessRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 300
+        minutes:
+          type: integer
+          maximum: 60
+          minimum: 5
+          default: 30
+      required:
+      - reason
+    TeamMember:
+      type: object
+      description: 'An account of the PointQR team (EF-49): super-administrator, support
+        or finance.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          title: Rôle éditeur
+        is_active:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Dernière connexion
+      required:
+      - id
+      - last_login
+      - platform_role
+      - username
+    TeamMemberRequest:
+      type: object
+      description: 'An account of the PointQR team (EF-49): super-administrator, support
+        or finance.'
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          title: Rôle éditeur
+        is_active:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+      required:
+      - platform_role
+      - username
     TrustEnum:
       enum:
       - high
@@ -8067,6 +8674,15 @@ components:
       description: |-
         * `high` - Élevé
         * `medium` - Moyen
+    UnlockRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+      - username
     User:
       type: object
       description: Company accounts and their roles (EF-40, ADR-0016).
@@ -8387,6 +9003,98 @@ components:
       - limit
       - resource
       - used
+    _OverviewAdmin:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        owner:
+          type: boolean
+        is_active:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - email
+      - id
+      - is_active
+      - last_login
+      - name
+      - owner
+      - username
+    _OverviewCounts:
+      type: object
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        agents_with_account:
+          type: integer
+        pending:
+          type: integer
+        inactive:
+          type: integer
+      required:
+      - active
+    _OverviewSignup:
+      type: object
+      properties:
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        terms_version:
+          type: string
+        dpa_version:
+          type: string
+      required:
+      - confirmed_at
+      - created_at
+      - dpa_version
+      - email
+      - terms_version
+    _OverviewSupport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        staff:
+          type: string
+        reason:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ended_at
+      - expires_at
+      - id
+      - reason
+      - staff
+      - started_at
     _Recent:
       type: object
       properties:
