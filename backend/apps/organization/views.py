@@ -2,18 +2,21 @@ from typing import Any
 
 from django.db.models import QuerySet
 from django.http import HttpResponse
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from openpyxl import Workbook
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.accounts import joining
 from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
 from apps.tenancy import lifecycle
 from apps.tenancy.models import Feature
+from common.renderers import OctetStreamRenderer
 from common.request import company_of
 
 from . import selectors, services
@@ -21,6 +24,7 @@ from .importer import import_agents
 from .models import Agent, Device, DeviceChangeRequest, OrgUnit, Site
 from .serializers import (
     AgentSerializer,
+    ApproveJoinSerializer,
     DeviceChangeRequestSerializer,
     DeviceSerializer,
     ImportReportSerializer,
@@ -107,6 +111,15 @@ class OrgUnitViewSet(AuditedModelViewSet):
         return Response(selectors.org_tree())
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter("site", str, required=False),
+            OpenApiParameter("org_unit", str, required=False),
+            OpenApiParameter("status", str, required=False, enum=["active", "inactive", "pending"]),
+        ]
+    )
+)
 class AgentViewSet(AuditedModelViewSet):
     serializer_class = AgentSerializer
     permission_classes = [IsAdmin]
@@ -131,6 +144,26 @@ class AgentViewSet(AuditedModelViewSet):
         agent.save()
         serializer.instance = agent
         record("agent.created", agent, actor=self.request.user, request=self.request._request)
+
+    @extend_schema(
+        operation_id="agents_approve_join", request=ApproveJoinSerializer, responses=AgentSerializer
+    )
+    @action(detail=True, methods=["post"], url_path="approve-join")
+    def approve_join(self, request: Request, pk: Any = None) -> Response:
+        """EF-53: a member who joined with a collective code gets a number, site and schedule."""
+        target = self.get_object()  # 404 for another company's agent, before any validation
+        payload = ApproveJoinSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        agent = joining.approve(
+            target, payload.validated_data, actor=request.user, request=request._request
+        )
+        return Response(AgentSerializer(agent).data)
+
+    @extend_schema(operation_id="agents_reject_join", request=None, responses=AgentSerializer)
+    @action(detail=True, methods=["post"], url_path="reject-join")
+    def reject_join(self, request: Request, pk: Any = None) -> Response:
+        agent = joining.reject(self.get_object(), actor=request.user, request=request._request)
+        return Response(AgentSerializer(agent).data)
 
     def perform_update(self, serializer: Any) -> None:
         reactivated = (
@@ -200,7 +233,12 @@ class AgentViewSet(AuditedModelViewSet):
     @extend_schema(
         operation_id="agents_import_template", responses={(200, "application/octet-stream"): bytes}
     )
-    @action(detail=False, methods=["get"], url_path="import-template")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="import-template",
+        renderer_classes=[OctetStreamRenderer, JSONRenderer],
+    )
     def import_template(self, request: Request) -> HttpResponse:
         workbook = Workbook()
         sheet = workbook.active

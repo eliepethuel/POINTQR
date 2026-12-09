@@ -12,4 +12,5 @@ export const REPORT_KIND_ENUM: ReportKindEnum[] = [
   'payroll',
   'checkins',
   'badges',
+  'full_export',
 ];

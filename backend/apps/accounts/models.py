@@ -24,6 +24,14 @@ ADMIN_ROLES = frozenset({Role.OWNER, Role.ADMIN})
 MFA_REQUIRED_ROLES = ADMIN_ROLES
 
 
+class PlatformRole(models.TextChoices):
+    """Roles of the PointQR team (EF-49, ADR-0020); accounts without a company."""
+
+    SUPERADMIN = "superadmin", "Super-administrateur"
+    SUPPORT = "support", "Support"
+    FINANCE = "finance", "Finance"
+
+
 def build_login(company_slug: str | None, username: str) -> str:
     """Globally unique login: ``<company-slug>/<username>``; super-admins have no company."""
     username = username.strip().lower()
@@ -44,8 +52,17 @@ class UserManager(BaseUserManager["User"]):
         user.save(using=self._db)
         return user
 
-    def create_superadmin(self, username: str, password: str, **extra: Any) -> "User":
-        return self.create_user(username, password, company=None, is_superadmin=True, **extra)
+    def create_superadmin(
+        self, username: str, password: str, *, platform_role: str = "superadmin", **extra: Any
+    ) -> "User":
+        return self.create_user(
+            username,
+            password,
+            company=None,
+            is_superadmin=True,
+            platform_role=platform_role,
+            **extra,
+        )
 
 
 class User(AbstractBaseUser):
@@ -70,7 +87,11 @@ class User(AbstractBaseUser):
         models.CharField(max_length=32, choices=Role.choices), default=list, blank=True
     )
     is_active = models.BooleanField(default=True)
+    #: True for every PointQR team account (no company); the role says what it may do.
     is_superadmin = models.BooleanField(default=False)
+    platform_role = models.CharField(
+        "rôle éditeur", max_length=16, choices=PlatformRole.choices, blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "login"
@@ -140,3 +161,38 @@ class ActivationInvite(TenantModel):
     class Meta:
         verbose_name = "invitation d'activation"
         indexes = [models.Index(fields=["user", "used_at"])]
+
+
+class JoinCode(TenantModel):
+    """Collective QR or code to join the company (EF-52, ADR-0019).
+
+    The code identifies an invitation, not a person: whoever uses it stays « en attente » until
+    an administrator validates them, unless their confirmed e-mail is on ``email_domain``
+    (RG-19). Expiry, maximum number of uses and revocation are always enforced.
+    """
+
+    code = models.CharField("code", max_length=12, unique=True)
+    label = models.CharField("libellé", max_length=120, blank=True)
+    expires_at = models.DateTimeField("expire le")
+    max_uses = models.PositiveIntegerField("utilisations maximum", null=True, blank=True)
+    uses = models.PositiveIntegerField("utilisations", default=0)
+    email_domain = models.CharField(
+        "domaine validé automatiquement",
+        max_length=120,
+        blank=True,
+        help_text="ex. palmiers.ci : une adresse confirmée de ce domaine est validée d'office.",
+    )
+    site = models.ForeignKey(
+        "organization.Site", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "code d'adhésion"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.code

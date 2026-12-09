@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.requests_app",
     "apps.notifications",
     "apps.reports",
+    "apps.billing",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -61,6 +62,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     # Opens the request transaction and sets app.current_tenant (ADR-0004, ADR-0011).
     "apps.tenancy.middleware.TenantMiddleware",
+    "apps.tenancy.guard.SupportAccessMiddleware",
     "apps.tenancy.guard.SubscriptionGuardMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -178,6 +180,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/min",
         "auth": "20/min",
+        "signup": env("SIGNUP_RATE", default="5/hour"),
         "refresh": "60/min",
         "checkin_device": "12/min",
         "checkin_ip": env("CHECKIN_IP_RATE", default="600/min"),
@@ -204,6 +207,10 @@ SPECTACULAR_SETTINGS = {
         "RequestCategoryEnum": "apps.requests_app.models.Request.Category",
         "ReportKindEnum": "apps.reports.models.ReportJob.Kind",
         "NotificationKindEnum": "apps.notifications.models.Notification.Kind",
+        "PaymentKindEnum": "apps.billing.models.Payment.Kind",
+        "AddOnKindEnum": "apps.billing.models.AddOn.Kind",
+        "PaymentMethodEnum": "apps.billing.models.Payment.Method",
+        "PaymentStatusEnum": "apps.billing.models.Payment.Status",
     },
 }
 
@@ -265,6 +272,11 @@ def _beat_schedule() -> dict[str, Any]:
             "task": "tenancy.subscription_watch",
             "schedule": crontab(hour=6, minute=0),
         },
+        # RG-30: inactive free spaces are warned, then archived 30 days later.
+        "archive-inactive": {
+            "task": "tenancy.archive_inactive",
+            "schedule": crontab(hour=6, minute=30),
+        },
         # ENF-04: GPS minimisation and retention, every night.
         "retention-purge": {
             "task": "reports.retention_purge",
@@ -283,6 +295,33 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PointQR <no-reply@pointq
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:4200").rstrip("/")
 #: Validity of an agent activation link, in days.
 ACTIVATION_DAYS = env.int("ACTIVATION_DAYS", default=7)
+# Self sign-up (EF-50, EF-51, ADR-0018).
+SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=True)
+SIGNUP_CONFIRM_HOURS = env.int("SIGNUP_CONFIRM_HOURS", default=48)
+#: Offer tried for free during the 14 days that follow the sign-up (RG-29), then « gratuit ».
+SIGNUP_TRIAL_OFFER = env("SIGNUP_TRIAL_OFFER", default="business")
+SIGNUP_TRIAL_DAYS = env.int("SIGNUP_TRIAL_DAYS", default=14)
+#: Versions of the legal texts shown at sign-up; a new version is recorded on new sign-ups only.
+TERMS_VERSION = env("TERMS_VERSION", default="2026-12")
+DPA_VERSION = env("DPA_VERSION", default="2026-12")
+
+# Billing (EF-61 to EF-63, RG-31, ADR-0021). Prices are HT; VAT is added on the invoice.
+VAT_RATE = env.float("VAT_RATE", default=18.0)  # to be confirmed by the accountant (§11)
+EXTRA_SITE_MONTHLY_PRICE = env.int("EXTRA_SITE_MONTHLY_PRICE", default=5000)
+PIONEER_DISCOUNT_PERCENT = env.int("PIONEER_DISCOUNT_PERCENT", default=30)
+#: "" (transfer only), "sandbox" (local simulation) or "webhook" (aggregator, signed callbacks).
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="")
+PAYMENT_CHECKOUT_URL = env("PAYMENT_CHECKOUT_URL", default="")
+PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET", default="")
+#: Shown on the transfer instructions and on the invoices.
+BANK_TRANSFER_DETAILS = env(
+    "BANK_TRANSFER_DETAILS",
+    default="Coordonnées bancaires communiquées par l'équipe PointQR sur demande.",
+)
+INVOICE_ISSUER = env(
+    "INVOICE_ISSUER",
+    default="PointQR · Abidjan, Côte d'Ivoire · RCCM et NCC à compléter",
+)
 
 LOGGING = {
     "version": 1,

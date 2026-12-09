@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import QRCode from 'qrcode';
 
 import { type LoginStep, Session, homeFor } from '../../core/auth/session';
@@ -10,7 +10,7 @@ import { OtpInput } from './otp-input';
 
 @Component({
   selector: 'pq-login-page',
-  imports: [FormsModule, OtpInput, Magnetic],
+  imports: [FormsModule, OtpInput, Magnetic, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
@@ -21,8 +21,9 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
   private readonly otp = viewChild(OtpInput);
 
-  protected companyCode = this.session.rememberedCompanyCode();
-  protected username = '';
+  private readonly query = this.route.snapshot.queryParamMap;
+  protected companyCode = this.query.get('entreprise') ?? this.session.rememberedCompanyCode();
+  protected username = this.query.get('identifiant') ?? '';
   protected password = '';
 
   protected readonly step = signal<LoginStep | null>(null);

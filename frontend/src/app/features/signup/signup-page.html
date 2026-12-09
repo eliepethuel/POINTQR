@@ -1,0 +1,193 @@
+<main class="login pq-grain">
+  <div class="pq-aurora" aria-hidden="true"></div>
+  <section class="card wide pq-glass pq-pop-in" aria-labelledby="signup-title">
+    <a class="brand" href="/">Point<span>QR</span></a>
+
+    @if (step() === 'sent') {
+      <h1 id="signup-title">Vérifiez votre boîte mail</h1>
+      <p class="lead">
+        Un lien de confirmation vient d'être envoyé à <strong>{{ form.email }}</strong>. Ouvrez-le
+        dans les 48 heures pour créer l'espace de {{ form.legal_name }}.
+      </p>
+      <p class="lead">Rien reçu ? Regardez dans les indésirables, ou renvoyez le lien.</p>
+      <button type="button" class="pq-btn" [disabled]="busy()" (click)="resend()">
+        {{ busy() ? 'Envoi…' : 'Renvoyer le lien' }}
+      </button>
+      <a class="pq-btn pq-btn-ghost" routerLink="/connexion">Aller à la connexion</a>
+    } @else {
+      <ol class="steps" aria-label="Étapes">
+        <li [class.current]="step() === 0" [class.done]="step() === 1">
+          <span class="pq-mono">1</span> Votre organisation
+        </li>
+        <li [class.current]="step() === 1"><span class="pq-mono">2</span> Votre compte</li>
+      </ol>
+      <h1 id="signup-title">Créer mon entreprise</h1>
+      @if (legal.value(); as l) {
+        <p class="lead">
+          Gratuit pour toujours jusqu'à 5 agents, avec {{ l.trial_days }} jours d'essai de toutes
+          les fonctions. Sans carte bancaire.
+        </p>
+      }
+
+      @if (step() === 0) {
+        <form class="form" (ngSubmit)="next()" #org="ngForm">
+          <label class="pq-field">
+            <span class="pq-label">Raison sociale</span>
+            <input
+              class="pq-input glow"
+              name="legal_name"
+              [(ngModel)]="form.legal_name"
+              autocomplete="organization"
+              maxlength="200"
+              required
+            />
+          </label>
+          <div class="pair">
+            <label class="pq-field">
+              <span class="pq-label">Secteur</span>
+              <input
+                class="pq-input glow"
+                name="sector"
+                [(ngModel)]="form.sector"
+                placeholder="ex. Santé, École, BTP"
+              />
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Taille</span>
+              <select class="pq-select" name="size" [(ngModel)]="form.size">
+                @for (s of sizes; track s.value) {
+                  <option [value]="s.value">{{ s.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Pays</span>
+              <select class="pq-select" name="country" [(ngModel)]="form.country">
+                @for (c of countries; track c.code) {
+                  <option [value]="c.code">{{ c.name }}</option>
+                }
+              </select>
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Téléphone</span>
+              <input
+                class="pq-input glow"
+                type="tel"
+                name="phone"
+                [(ngModel)]="form.phone"
+                autocomplete="tel"
+                placeholder="+225 07 00 00 00 00"
+                required
+              />
+            </label>
+          </div>
+          <label class="pq-field">
+            <span class="pq-label">E-mail de l'organisation (facultatif)</span>
+            <input
+              class="pq-input glow"
+              type="email"
+              name="company_email"
+              [(ngModel)]="form.company_email"
+              placeholder="contact@exemple.ci"
+            />
+          </label>
+          <button class="pq-btn pq-btn-highlight submit" type="submit" [disabled]="!org.valid">
+            Continuer
+          </button>
+        </form>
+      } @else {
+        <form class="form" (ngSubmit)="submit()" #account="ngForm">
+          <label class="pq-field">
+            <span class="pq-label">Vos nom et prénoms</span>
+            <input
+              class="pq-input glow"
+              name="full_name"
+              [(ngModel)]="form.full_name"
+              autocomplete="name"
+              required
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Votre e-mail (ce sera votre identifiant)</span>
+            <input
+              class="pq-input glow"
+              type="email"
+              name="email"
+              [(ngModel)]="form.email"
+              autocomplete="email"
+              required
+              email
+            />
+          </label>
+          <div class="pair">
+            <label class="pq-field">
+              <span class="pq-label">Mot de passe</span>
+              <input
+                class="pq-input glow"
+                type="password"
+                name="password"
+                [(ngModel)]="form.password"
+                autocomplete="new-password"
+                minlength="10"
+                required
+              />
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Confirmation</span>
+              <input
+                class="pq-input glow"
+                type="password"
+                name="confirm"
+                [(ngModel)]="confirmPassword"
+                autocomplete="new-password"
+                required
+              />
+            </label>
+          </div>
+          <p class="hint">10 caractères au moins, pas uniquement des chiffres.</p>
+          <!-- Honeypot: hidden from people and screen readers, filled in by robots. -->
+          <input
+            class="trap"
+            name="website"
+            [(ngModel)]="form.website"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+          />
+          <label class="check">
+            <input type="checkbox" name="terms" [(ngModel)]="form.accept_terms" required />
+            <span
+              >J'accepte les
+              <a routerLink="/cgu" target="_blank">conditions générales d'utilisation</a></span
+            >
+          </label>
+          <label class="check">
+            <input type="checkbox" name="dpa" [(ngModel)]="form.accept_dpa" required />
+            <span
+              >J'accepte le
+              <a routerLink="/traitement-des-donnees" target="_blank"
+                >contrat de traitement des données</a
+              >
+              (PointQR traite les données de pointage pour le compte de mon organisation)</span
+            >
+          </label>
+          <div class="actions">
+            <button type="button" class="pq-btn pq-btn-ghost" (click)="step.set(0)">Retour</button>
+            <button
+              class="pq-btn pq-btn-highlight submit"
+              type="submit"
+              [disabled]="busy() || !account.valid || !form.accept_terms || !form.accept_dpa"
+            >
+              {{ busy() ? 'Création…' : 'Créer mon entreprise' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (error(); as message) {
+        <p class="pq-error-text" role="alert">{{ message }}</p>
+      }
+      <p class="lead small">Déjà inscrit ? <a routerLink="/connexion">Se connecter</a></p>
+    }
+  </section>
+</main>

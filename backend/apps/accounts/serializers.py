@@ -4,7 +4,8 @@ from rest_framework import serializers
 
 from apps.tenancy.models import Company
 
-from .models import Role, User
+from . import joining
+from .models import JoinCode, Role, User
 
 
 class LoginSerializer(serializers.Serializer[Any]):
@@ -54,6 +55,8 @@ class MeSerializer(serializers.ModelSerializer[User]):
     roles = serializers.ListField(child=serializers.ChoiceField(choices=Role.choices))
     agent_id = serializers.UUIDField(source="agent.id", read_only=True, allow_null=True)
     mfa_enabled = serializers.SerializerMethodField()
+    #: Set during a support access (EF-48): the client's space is read until this time.
+    support_ends_at = serializers.DateTimeField(read_only=True, allow_null=True, default=None)
 
     class Meta:
         model = User
@@ -64,9 +67,11 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "email",
             "roles",
             "is_superadmin",
+            "platform_role",
             "agent_id",
             "company",
             "mfa_enabled",
+            "support_ends_at",
         ]
         read_only_fields = fields
 
@@ -140,3 +145,96 @@ class UserSerializer(serializers.ModelSerializer[User]):
             instance.set_password(password)
         instance.save()
         return instance
+
+
+# --- joining with a collective code (EF-52, EF-53) ---------------------------------------
+
+
+class JoinCodeSerializer(serializers.ModelSerializer[JoinCode]):
+    days = serializers.IntegerField(write_only=True, min_value=1, max_value=90, default=7)
+    state = serializers.SerializerMethodField()
+    link = serializers.SerializerMethodField()
+    site_name = serializers.CharField(source="site.name", read_only=True, default="")
+
+    class Meta:
+        model = JoinCode
+        fields = [
+            "id",
+            "code",
+            "label",
+            "days",
+            "expires_at",
+            "max_uses",
+            "uses",
+            "email_domain",
+            "site",
+            "site_name",
+            "revoked_at",
+            "state",
+            "link",
+            "created_at",
+        ]
+        read_only_fields = ["id", "code", "expires_at", "uses", "revoked_at", "created_at"]
+
+    def get_state(self, obj: JoinCode) -> str:
+        return joining.state_of(obj)
+
+    def get_link(self, obj: JoinCode) -> str:
+        return joining.join_link(Company.objects.get(id=obj.company_id), obj.code)
+
+
+class JoinInfoSerializer(serializers.Serializer[Any]):
+    company = serializers.CharField()
+    code_label = serializers.CharField(allow_blank=True)
+    email_domain = serializers.CharField(allow_blank=True)
+
+
+class JoinRequestSerializer(serializers.Serializer[Any]):
+    company_code = serializers.CharField(max_length=12)
+    code = serializers.CharField(max_length=12)
+    last_name = serializers.CharField(max_length=100)
+    first_names = serializers.CharField(max_length=150)
+    email = serializers.EmailField()
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, min_length=10, max_length=128)
+
+
+class JoinResultSerializer(serializers.Serializer[Any]):
+    state = serializers.ChoiceField(choices=["pending", "confirm_email"])
+    username = serializers.CharField()
+
+
+class JoinConfirmSerializer(serializers.Serializer[Any]):
+    token = serializers.CharField(max_length=400)
+
+
+class JoinConfirmedSerializer(serializers.Serializer[Any]):
+    status = serializers.CharField()
+    company_code = serializers.CharField()
+
+
+class TeamMemberSerializer(serializers.ModelSerializer[User]):
+    """An account of the PointQR team (EF-49): super-administrator, support or finance."""
+
+    password = serializers.CharField(write_only=True, required=False, min_length=12)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "display_name",
+            "email",
+            "platform_role",
+            "is_active",
+            "last_login",
+            "password",
+        ]
+        read_only_fields = ["id", "last_login"]
+        extra_kwargs = {"platform_role": {"required": True, "allow_blank": False}}
+
+    def validate_password(self, value: str) -> str:
+        from django.contrib.auth.password_validation import validate_password
+
+        validate_password(value)
+        return value

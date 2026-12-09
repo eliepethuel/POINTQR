@@ -31,6 +31,7 @@ class Status:
     GRACE = "grace"
     READ_ONLY = "read_only"
     NONE = "none"
+    ARCHIVED = "archived"
 
 
 LABELS = {
@@ -39,6 +40,7 @@ LABELS = {
     Status.GRACE: "Période de grâce",
     Status.READ_ONLY: "Lecture seule",
     Status.NONE: "Sans abonnement",
+    Status.ARCHIVED: "Archivée",
 }
 
 RESOURCES = {"agents": "agents actifs", "sites": "sites", "admins": "administrateurs secondaires"}
@@ -57,7 +59,7 @@ class State:
 
     @property
     def read_only(self) -> bool:
-        return self.status in (Status.READ_ONLY, Status.NONE)
+        return self.status in (Status.READ_ONLY, Status.NONE, Status.ARCHIVED)
 
     def has(self, feature: str) -> bool:
         return feature in self.features
@@ -80,12 +82,29 @@ def _limits(source: Offer | Subscription) -> dict[str, int | None]:
     return {"agents": source.max_agents, "sites": source.max_sites, "admins": source.max_admins}
 
 
+def _effective_limits(sub: Subscription, today: date) -> dict[str, int | None]:
+    """Contract limits, plus the temporary capacity granted until ``bonus_until`` (EF-47)."""
+    limits = _limits(sub)
+    from apps.billing.services import extra_sites
+
+    bought = extra_sites(sub.company_id, today)  # EF-63: sites bought as add-ons
+    if bought and limits["sites"] is not None:
+        limits["sites"] = int(limits["sites"] or 0) + bought
+    if sub.bonus_until and today <= sub.bonus_until:
+        for resource, extra in (("agents", sub.bonus_agents), ("sites", sub.bonus_sites)):
+            if limits[resource] is not None and extra:
+                limits[resource] = int(limits[resource] or 0) + extra
+    return limits
+
+
 def state(company: Company, today: date | None = None) -> State:
     """Effective state of the company's subscription on ``today`` (default: now)."""
     today = today or timezone.localdate()
     sub = current_subscription(company)
     if sub is None:
         return State(Status.NONE, None, None)
+    if company.status == Company.Status.ARCHIVED:  # RG-30: readable and exportable only
+        return State(Status.ARCHIVED, sub.offer, sub, _limits(sub), frozenset(sub.features))
     if sub.status == Subscription.Status.TRIAL and sub.trial_ends_on and today > sub.trial_ends_on:
         # RG-29: the trial is over and nothing was paid → back to the free offer.
         free = free_offer()
@@ -100,13 +119,15 @@ def state(company: Company, today: date | None = None) -> State:
             )
     status = Status.TRIAL if sub.status == Subscription.Status.TRIAL else Status.ACTIVE
     grace_ends = sub.end_date + timedelta(days=GRACE_DAYS) if sub.end_date else None
+    if grace_ends and sub.grace_until and sub.grace_until > grace_ends:
+        grace_ends = sub.grace_until  # EF-47: grace granted by the PointQR team
     if sub.end_date and today > sub.end_date:
         status = Status.GRACE if grace_ends and today <= grace_ends else Status.READ_ONLY
     return State(
         status,
         sub.offer,
         sub,
-        _limits(sub),
+        _effective_limits(sub, today),
         frozenset(sub.features),
         end_date=sub.end_date,
         grace_ends_on=grace_ends,
@@ -333,5 +354,42 @@ def assign_offer(
             before=_snapshot(previous),
             after=_snapshot(sub),
         )
+    forget(company)
+    return sub
+
+
+def grant(
+    company: Company,
+    *,
+    author: Any,
+    reason: str,
+    grace_until: date | None = None,
+    bonus_agents: int = 0,
+    bonus_sites: int = 0,
+    bonus_until: date | None = None,
+) -> Subscription:
+    """EF-47: the PointQR team grants a grace or a temporary capacity, always recorded."""
+    sub = current_subscription(company)
+    if sub is None:
+        raise DomainError("Cette entreprise n'a pas d'abonnement.", code="no_subscription")
+    before = {
+        "grace_until": sub.grace_until.isoformat() if sub.grace_until else None,
+        "bonus_agents": sub.bonus_agents,
+        "bonus_sites": sub.bonus_sites,
+        "bonus_until": sub.bonus_until.isoformat() if sub.bonus_until else None,
+    }
+    if grace_until is not None:
+        sub.grace_until = grace_until
+    if bonus_until is not None:
+        sub.bonus_agents, sub.bonus_sites, sub.bonus_until = bonus_agents, bonus_sites, bonus_until
+    sub.save(update_fields=["grace_until", "bonus_agents", "bonus_sites", "bonus_until"])
+    after = {
+        "grace_until": sub.grace_until.isoformat() if sub.grace_until else None,
+        "bonus_agents": sub.bonus_agents,
+        "bonus_sites": sub.bonus_sites,
+        "bonus_until": sub.bonus_until.isoformat() if sub.bonus_until else None,
+        "reason": reason,
+    }
+    record_event(company, "granted", author=author, subscription=sub, before=before, after=after)
     forget(company)
     return sub

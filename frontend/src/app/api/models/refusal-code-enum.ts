@@ -3,6 +3,7 @@
 
 /**
  * * `COMPANY_SUSPENDED` - Entreprise suspendue
+ * * `COMPANY_ARCHIVED` - Espace archivé
  * * `SUBSCRIPTION_EXPIRED` - Abonnement expiré
  * * `TOKEN_INVALID` - QR invalide
  * * `TOKEN_EXPIRED` - QR expiré
@@ -10,6 +11,7 @@
  * * `KIOSK_REVOKED` - Borne révoquée
  * * `BADGE_REVOKED` - Badge remplacé
  * * `AGENT_INACTIVE` - Agent inactif
+ * * `AGENT_PENDING` - Adhésion en attente de validation
  * * `DEVICE_NOT_BOUND` - Téléphone non activé
  * * `DEVICE_MISMATCH` - Appareil non autorisé
  * * `LOCATION_MISSING` - Position absente
@@ -23,6 +25,7 @@
  */
 export type RefusalCodeEnum =
   | 'COMPANY_SUSPENDED'
+  | 'COMPANY_ARCHIVED'
   | 'SUBSCRIPTION_EXPIRED'
   | 'TOKEN_INVALID'
   | 'TOKEN_EXPIRED'
@@ -30,6 +33,7 @@ export type RefusalCodeEnum =
   | 'KIOSK_REVOKED'
   | 'BADGE_REVOKED'
   | 'AGENT_INACTIVE'
+  | 'AGENT_PENDING'
   | 'DEVICE_NOT_BOUND'
   | 'DEVICE_MISMATCH'
   | 'LOCATION_MISSING'

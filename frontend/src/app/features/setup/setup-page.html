@@ -1,0 +1,263 @@
+<pq-page-header
+  title="Mise en place"
+  eyebrow="Démarrage"
+  subtitle="Cinq étapes pour pointer dès aujourd'hui. Tout reste modifiable ensuite."
+>
+  <button type="button" class="pq-btn pq-btn-ghost" [disabled]="busy()" (click)="finish()">
+    Passer l'assistant
+  </button>
+</pq-page-header>
+
+<ol class="stepper" aria-label="Étapes">
+  @for (label of steps; track label; let i = $index) {
+    <li [class.done]="i < step()" [class.current]="i === step()">
+      <span class="pq-mono">{{ i + 1 }}</span>{{ label }}
+    </li>
+  }
+</ol>
+
+<section class="pq-card pane pq-pop-in">
+  @switch (step()) {
+    @case (0) {
+      <h2>Votre premier site</h2>
+      <p class="muted">
+        Le lieu où les agents pointent. La zone GPS est un cercle autour de ce point : plus petit,
+        plus strict.
+      </p>
+      @if (existingSite(); as s) {
+        <p class="existing">
+          Un site existe déjà : <strong>{{ s.name }}</strong>.
+          <button type="button" class="pq-btn pq-btn-sm" (click)="useExistingSite()">
+            Continuer avec ce site
+          </button>
+        </p>
+      }
+      <form class="form" (ngSubmit)="saveSite()" #f="ngForm">
+        <div class="pq-grid-2">
+          <label class="pq-field"
+            ><span class="pq-label">Nom du site</span>
+            <input class="pq-input" name="name" [(ngModel)]="site.name" required
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Adresse</span>
+            <input class="pq-input" name="address" [(ngModel)]="site.address"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Latitude</span>
+            <input
+              class="pq-input pq-mono"
+              name="lat"
+              [(ngModel)]="site.latitude"
+              required
+              placeholder="5.3600"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Longitude</span>
+            <input
+              class="pq-input pq-mono"
+              name="lng"
+              [(ngModel)]="site.longitude"
+              required
+              placeholder="-4.0083"
+          /></label>
+        </div>
+        <button type="button" class="pq-btn" [disabled]="locating()" (click)="locate()">
+          {{ locating() ? 'Localisation…' : 'Utiliser ma position actuelle' }}
+        </button>
+        <label class="pq-field"
+          ><span class="pq-label">Rayon de la zone : {{ site.radius_m }} m</span>
+          <input
+            type="range"
+            min="30"
+            max="1000"
+            step="10"
+            name="radius"
+            [(ngModel)]="site.radius_m"
+        /></label>
+        <div class="nav">
+          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !f.valid">
+            Enregistrer et continuer
+          </button>
+        </div>
+      </form>
+    }
+    @case (1) {
+      <h2>L'horaire de travail</h2>
+      <p class="muted">Il sert à calculer retards, absences et heures supplémentaires.</p>
+      @if (existingSchedule(); as s) {
+        <p class="existing">
+          Un horaire existe déjà : <strong>{{ s.name }}</strong>.
+          <button type="button" class="pq-btn pq-btn-sm" (click)="useExistingSchedule()">
+            Continuer avec cet horaire
+          </button>
+        </p>
+      }
+      <form class="form" (ngSubmit)="saveSchedule()" #f="ngForm">
+        <div class="pq-grid-2">
+          <label class="pq-field"
+            ><span class="pq-label">Nom</span>
+            <input class="pq-input" name="name" [(ngModel)]="schedule.name" required
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Tolérance de retard (min)</span>
+            <input
+              class="pq-input"
+              type="number"
+              min="0"
+              max="120"
+              name="late"
+              [(ngModel)]="schedule.late_tolerance_min"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Arrivée</span>
+            <input
+              class="pq-input"
+              type="time"
+              name="start"
+              [(ngModel)]="schedule.start_time"
+              required
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Départ</span>
+            <input class="pq-input" type="time" name="end" [(ngModel)]="schedule.end_time" required
+          /></label>
+        </div>
+        <fieldset class="days">
+          <legend class="pq-label">Jours travaillés</legend>
+          @for (d of days; track d; let i = $index) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [name]="'d' + i"
+                [ngModel]="schedule.weekdays.includes(i)"
+                (ngModelChange)="toggleDay(i, $event)"
+              />
+              {{ d }}</label
+            >
+          }
+        </fieldset>
+        <div class="nav">
+          <button type="button" class="pq-btn pq-btn-ghost" (click)="go(0)">Précédent</button>
+          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !f.valid">
+            Enregistrer et continuer
+          </button>
+        </div>
+      </form>
+    }
+    @case (2) {
+      <h2>Les services (facultatif)</h2>
+      <p class="muted">
+        Un service par ligne : ils servent aux filtres et aux rapports. Vous pourrez construire
+        l'organigramme complet plus tard.
+      </p>
+      <form class="form" (ngSubmit)="saveUnits()">
+        <label class="pq-field"
+          ><span class="pq-label">Services</span>
+          <textarea
+            class="pq-input"
+            rows="5"
+            name="units"
+            [(ngModel)]="units"
+            placeholder="Accueil&#10;Comptabilité&#10;Technique"
+          ></textarea>
+        </label>
+        <div class="nav">
+          <button type="button" class="pq-btn pq-btn-ghost" (click)="go(1)">Précédent</button>
+          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">
+            {{ units.trim() ? 'Enregistrer et continuer' : 'Continuer sans service' }}
+          </button>
+        </div>
+      </form>
+    }
+    @case (3) {
+      <h2>Vos premiers agents</h2>
+      <p class="muted">
+        Ajoutez-en quelques-uns maintenant. Pour une liste complète, utilisez l'import Excel du menu
+        Agents. Vous enverrez ensuite les invitations depuis ce même menu.
+      </p>
+      <form class="form" (ngSubmit)="saveAgents()">
+        <div class="rows">
+          @for (row of agents; track $index; let i = $index) {
+            <div class="row">
+              <input
+                class="pq-input pq-mono"
+                [name]="'num' + i"
+                [(ngModel)]="row.employee_number"
+                placeholder="Matricule"
+                aria-label="Matricule"
+              />
+              <input
+                class="pq-input"
+                [name]="'ln' + i"
+                [(ngModel)]="row.last_name"
+                placeholder="Nom"
+                aria-label="Nom"
+              />
+              <input
+                class="pq-input"
+                [name]="'fn' + i"
+                [(ngModel)]="row.first_names"
+                placeholder="Prénoms"
+                aria-label="Prénoms"
+              />
+              <input
+                class="pq-input"
+                type="email"
+                [name]="'em' + i"
+                [(ngModel)]="row.email"
+                placeholder="E-mail (pour l'invitation)"
+                aria-label="E-mail"
+              />
+            </div>
+          }
+        </div>
+        <button type="button" class="pq-btn pq-btn-sm" (click)="addAgent()">
+          Ajouter une ligne
+        </button>
+        <div class="nav">
+          <button type="button" class="pq-btn pq-btn-ghost" (click)="go(2)">Précédent</button>
+          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">
+            Enregistrer et continuer
+          </button>
+        </div>
+      </form>
+    }
+    @case (4) {
+      <h2>La borne</h2>
+      <p class="muted">
+        Un PC d'accueil, une télévision connectée ou un ancien smartphone suffit. Sur cet écran,
+        ouvrez <strong class="pq-mono">/kiosk</strong> et saisissez le code ci-dessous.
+      </p>
+      @if (pairing(); as p) {
+        <div class="code">
+          <span class="pq-mono">{{ p.code }}</span>
+          <p class="muted">Code à usage unique pour « {{ p.site_name }} ».</p>
+        </div>
+      } @else {
+        <button type="button" class="pq-btn" [disabled]="busy()" (click)="pairKiosk()">
+          Générer le code de la borne
+        </button>
+      }
+      @if (printableSite(); as id) {
+        <p class="muted">
+          Pas encore d'écran ? Imprimez le
+          <a [routerLink]="['/impression/site', id]" target="_blank">QR du site</a> pour démarrer.
+        </p>
+      }
+      <div class="nav">
+        <button type="button" class="pq-btn pq-btn-ghost" (click)="go(3)">Précédent</button>
+        <button
+          type="button"
+          class="pq-btn pq-btn-highlight"
+          [disabled]="busy()"
+          (click)="finish()"
+        >
+          Terminer
+        </button>
+      </div>
+    }
+  }
+  @if (error(); as message) {
+    <p class="pq-error-text" role="alert">{{ message }}</p>
+  }
+</section>

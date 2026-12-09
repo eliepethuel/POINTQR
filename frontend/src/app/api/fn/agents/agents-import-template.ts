@@ -7,7 +7,9 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-export interface AgentsImportTemplate$Params {}
+export interface AgentsImportTemplate$Params {
+  format?: 'bin' | 'json';
+}
 
 export function agentsImportTemplate(
   http: HttpClient,
@@ -17,6 +19,7 @@ export function agentsImportTemplate(
 ): Observable<StrictHttpResponse<Blob>> {
   const rb = new RequestBuilder(rootUrl, agentsImportTemplate.PATH, 'get');
   if (params) {
+    rb.query('format', params.format, {});
   }
 
   return http

@@ -1,5 +1,12 @@
 import { DatePipe, UpperCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  resource,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { Api } from '../../api/api';
@@ -20,14 +27,28 @@ import type { Offer } from '../../api/models/offer';
 import type { OfferRequest } from '../../api/models/offer-request';
 import type { OnboardingRequest } from '../../api/models/onboarding-request';
 import type { SubscriptionEvent } from '../../api/models/subscription-event';
+import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { FEATURE_LABELS, limitOf, priceOf } from '../../shared/offers';
 import { ToastService } from '../../shared/ui/toast';
+import { CompanyFile } from './company-file';
+import { PaymentsPanel } from './payments-panel';
+import { RenewalsPanel } from './renewals-panel';
+import { PLATFORM_ROLES, TeamPanel } from './team-panel';
 
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
+
+type Tab = 'companies' | 'offers' | 'team' | 'renewals' | 'payments';
+
+const COMPANY_STATUS: Record<string, string> = {
+  pending: 'en attente',
+  active: 'active',
+  suspended: 'suspendue',
+  archived: 'archivée',
+};
 
 const EVENT_LABELS: Record<string, string> = {
   offer_assigned: 'Offre attribuée',
@@ -41,12 +62,25 @@ const EVENT_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'pq-platform-page',
-  imports: [DatePipe, UpperCasePipe, FormsModule, PageHeader, Drawer, CountUp, RevealOnScroll],
+  imports: [
+    DatePipe,
+    UpperCasePipe,
+    FormsModule,
+    PageHeader,
+    Drawer,
+    CountUp,
+    RevealOnScroll,
+    CompanyFile,
+    TeamPanel,
+    RenewalsPanel,
+    PaymentsPanel,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './platform-page.html',
   styleUrl: './platform-page.css',
 })
 export class PlatformPage {
+  protected readonly statusLabels = COMPANY_STATUS;
   protected readonly featureLabels = FEATURE_LABELS;
   protected readonly features = Object.keys(FEATURE_LABELS) as FeaturesEnum[];
   protected readonly eventLabels = EVENT_LABELS;
@@ -61,7 +95,27 @@ export class PlatformPage {
   });
 
   protected readonly offers = resource({ loader: () => this.api.invoke(platformOffersList) });
-  protected readonly tab = signal<'companies' | 'offers'>('companies');
+
+  // EF-49: each editor role sees the tabs and buttons of its job.
+  private readonly session = inject(Session);
+  protected readonly role = this.session.platformRole;
+  protected readonly isAdmin = computed(() => this.role() === 'superadmin');
+  protected readonly canSupport = computed(() => ['superadmin', 'support'].includes(this.role()));
+  protected readonly roleLabel = computed(
+    () => PLATFORM_ROLES[this.role() as keyof typeof PLATFORM_ROLES] ?? '',
+  );
+  protected readonly tabs = computed(() => {
+    const all: { key: Tab; label: string; roles: string[] }[] = [
+      { key: 'companies', label: 'Entreprises', roles: ['superadmin', 'support', 'finance'] },
+      { key: 'payments', label: 'Paiements', roles: ['superadmin', 'finance'] },
+      { key: 'renewals', label: 'Renouvellements', roles: ['superadmin', 'finance'] },
+      { key: 'offers', label: 'Catalogue des offres', roles: ['superadmin'] },
+      { key: 'team', label: 'Équipe PointQR', roles: ['superadmin'] },
+    ];
+    return all.filter((t) => t.roles.includes(this.role()));
+  });
+  protected readonly tab = signal<Tab>('companies');
+  protected readonly fileOf = signal<Company | null>(null);
 
   protected readonly wizardOpen = signal(false);
   protected readonly step = signal(0);
@@ -116,7 +170,7 @@ export class PlatformPage {
   }
 
   protected async toggle(company: Company): Promise<void> {
-    const suspend = company.status === 'active';
+    const suspend = company.status === 'active' || company.status === 'pending';
     if (
       suspend &&
       !confirm(

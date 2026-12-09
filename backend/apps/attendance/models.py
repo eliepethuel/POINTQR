@@ -33,6 +33,7 @@ class Result(models.TextChoices):
 
 class RefusalCode(models.TextChoices):
     COMPANY_SUSPENDED = "COMPANY_SUSPENDED", "Entreprise suspendue"
+    COMPANY_ARCHIVED = "COMPANY_ARCHIVED", "Espace archivé"
     SUBSCRIPTION_EXPIRED = "SUBSCRIPTION_EXPIRED", "Abonnement expiré"
     TOKEN_INVALID = "TOKEN_INVALID", "QR invalide"
     TOKEN_EXPIRED = "TOKEN_EXPIRED", "QR expiré"
@@ -40,6 +41,7 @@ class RefusalCode(models.TextChoices):
     KIOSK_REVOKED = "KIOSK_REVOKED", "Borne révoquée"
     BADGE_REVOKED = "BADGE_REVOKED", "Badge remplacé"
     AGENT_INACTIVE = "AGENT_INACTIVE", "Agent inactif"
+    AGENT_PENDING = "AGENT_PENDING", "Adhésion en attente de validation"
     DEVICE_NOT_BOUND = "DEVICE_NOT_BOUND", "Téléphone non activé"
     DEVICE_MISMATCH = "DEVICE_MISMATCH", "Appareil non autorisé"
     LOCATION_MISSING = "LOCATION_MISSING", "Position absente"

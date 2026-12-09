@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db.models import QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action
@@ -9,25 +10,41 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.audit.services import record
+from apps.tenancy.models import Company
 from apps.tenancy.resolver import REFRESH_COOKIE
 from common.exceptions import DomainError
 
-from . import invitations, services
-from .models import User
-from .permissions import IsAdmin, IsOwner
+from . import invitations, joining, services
+from .models import JoinCode, User
+from .permissions import IsAdmin, IsOwner, IsPlatformAdmin, support_access_id
 from .serializers import (
     ActivationInfoSerializer,
     ActivationSerializer,
     AuthResponseSerializer,
+    CompanyBrandingSerializer,
+    JoinCodeSerializer,
+    JoinConfirmedSerializer,
+    JoinConfirmSerializer,
+    JoinInfoSerializer,
+    JoinRequestSerializer,
+    JoinResultSerializer,
     LoginSerializer,
     MeSerializer,
     MfaVerifySerializer,
+    TeamMemberSerializer,
     UserSerializer,
 )
 from .tokens import IssuedTokens, clear_refresh_cookie, issue_tokens, set_refresh_cookie
 
 
-def _authenticated(user: User, tokens: IssuedTokens) -> Response:
+def _authenticated(user: User, tokens: IssuedTokens, *, sign_in: bool = True) -> Response:
+    if sign_in:  # an actual sign-in, not a silent refresh: shown in the console (EF-46)
+        from django.utils import timezone
+
+        from apps.tenancy.context import tenant_context
+
+        with tenant_context(user.company_id, platform=user.company_id is None):
+            User.objects.filter(id=user.id).update(last_login=timezone.now())
     response = Response(
         {"step": "authenticated", "access": tokens.access, "user": MeSerializer(user).data}
     )
@@ -136,7 +153,7 @@ class RefreshView(AuthThrottled):
     )
     def post(self, request: Request) -> Response:
         user, tokens = services.rotate_refresh(request.COOKIES.get(REFRESH_COOKIE))
-        return _authenticated(user, tokens)
+        return _authenticated(user, tokens, sign_in=False)
 
 
 class LogoutView(AuthThrottled):
@@ -151,7 +168,35 @@ class LogoutView(AuthThrottled):
 class MeView(APIView):
     @extend_schema(operation_id="auth_me", responses=MeSerializer, tags=["auth"])
     def get(self, request: Request) -> Response:
-        return Response(MeSerializer(request.user).data)  # type: ignore[arg-type]
+        data: dict[str, Any] = dict(MeSerializer(request.user).data)  # type: ignore[arg-type]
+        access_id = support_access_id(request)
+        if access_id:  # EF-48: the team member sees the client's space as a read-only admin
+            from apps.tenancy.models import SupportAccess
+
+            access = SupportAccess.objects.select_related("company").get(id=access_id)
+            data = {
+                **data,
+                "roles": ["admin"],
+                "is_superadmin": False,
+                "company": CompanyBrandingSerializer(access.company).data,
+                "support_ends_at": access.expires_at,
+            }
+        return Response(data)
+
+
+class SupportEndView(APIView):
+    """Closes the support access the token belongs to (EF-48)."""
+
+    @extend_schema(
+        operation_id="auth_support_end", request=None, responses={204: None}, tags=["auth"]
+    )
+    def post(self, request: Request) -> Response:
+        from apps.tenancy.support import end_access
+
+        access_id = support_access_id(request)
+        if access_id:
+            end_access(access_id, request=request._request)
+        return Response(status=204)
 
 
 class UserViewSet(
@@ -203,3 +248,154 @@ class UserViewSet(
             request=request._request,
         )
         return Response(UserSerializer(target, context={"request": request}).data)
+
+
+# --- joining with a collective code (EF-52, EF-53, ADR-0019) ------------------------------
+
+
+class JoinView(AuthThrottled):
+    throttle_scope = "signup"
+
+    @extend_schema(
+        operation_id="auth_join_check",
+        parameters=[
+            OpenApiParameter("entreprise", str, required=True),
+            OpenApiParameter("code", str, required=True),
+        ],
+        responses=JoinInfoSerializer,
+        tags=["auth"],
+    )
+    def get(self, request: Request) -> Response:
+        company = services.resolve_login_company(None, request.query_params.get("entreprise", ""))
+        if company is None:
+            raise DomainError("Code entreprise manquant.", code="unknown_company", status_code=404)
+        return Response(joining.check(company, request.query_params.get("code", "")))
+
+    @extend_schema(
+        operation_id="auth_join",
+        request=JoinRequestSerializer,
+        responses=JoinResultSerializer,
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        data = JoinRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        company = services.resolve_login_company(None, v["company_code"])
+        if company is None:
+            raise DomainError("Code entreprise manquant.", code="unknown_company", status_code=404)
+        done = joining.join(company, v["code"], v, request=request._request)
+        return Response({"state": done.state, "username": done.username}, status=201)
+
+
+class JoinConfirmView(AuthThrottled):
+    @extend_schema(
+        operation_id="auth_join_confirm",
+        request=JoinConfirmSerializer,
+        responses=JoinConfirmedSerializer,
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        data = JoinConfirmSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        agent = joining.confirm_email(data.validated_data["token"], request=request._request)
+        company = Company.objects.get(id=agent.company_id)
+        return Response({"status": agent.status, "company_code": company.code})
+
+
+class JoinCodeViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet[JoinCode],
+):
+    """Collective join codes of the company (EF-52), administrators only."""
+
+    serializer_class = JoinCodeSerializer
+    permission_classes = [IsAdmin]
+    queryset = JoinCode.objects.none()
+
+    def get_queryset(self) -> QuerySet[JoinCode]:
+        return JoinCode.objects.select_related("site")
+
+    def perform_create(self, serializer: Any) -> None:
+        v = serializer.validated_data
+        serializer.instance = joining.create_code(
+            label=v.get("label", ""),
+            days=v.get("days", 7),
+            max_uses=v.get("max_uses"),
+            email_domain=v.get("email_domain", ""),
+            site=v.get("site"),
+            actor=self.request.user,
+            request=self.request._request,
+        )
+
+    @extend_schema(operation_id="join_codes_revoke", request=None, responses=JoinCodeSerializer)
+    @action(detail=True, methods=["post"])
+    def revoke(self, request: Request, pk: Any = None) -> Response:
+        jc = joining.revoke(self.get_object(), actor=request.user, request=request._request)
+        return Response(JoinCodeSerializer(jc).data)
+
+
+class TeamViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet[User],
+):
+    """Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+    Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+    themself, so the platform always keeps one.
+    """
+
+    serializer_class = TeamMemberSerializer
+    permission_classes = [IsPlatformAdmin]
+    queryset = User.objects.none()
+
+    def get_queryset(self) -> QuerySet[User]:
+        return User.objects.filter(company__isnull=True, is_superadmin=True).order_by("username")
+
+    def perform_create(self, serializer: Any) -> None:
+        v = serializer.validated_data
+        if not v.get("password"):
+            raise DomainError("Mot de passe provisoire obligatoire.", code="password_required")
+        user = User.objects.create_superadmin(
+            v["username"],
+            v["password"],
+            platform_role=v["platform_role"],
+            display_name=v.get("display_name", ""),
+            email=v.get("email", ""),
+        )
+        serializer.instance = user
+        record(
+            "platform.member_created",
+            user,
+            actor=self.request.user,
+            request=self.request._request,
+            after={"username": user.username, "role": user.platform_role},
+        )
+
+    def perform_update(self, serializer: Any) -> None:
+        target = serializer.instance
+        v = serializer.validated_data
+        if target.id == self.request.user.id and (
+            v.get("platform_role", target.platform_role) != target.platform_role
+            or v.get("is_active", True) is False
+        ):
+            raise DomainError(
+                "Vous ne pouvez pas retirer votre propre rôle de super-administrateur.",
+                code="self_demotion",
+            )
+        password = v.pop("password", None)
+        user = serializer.save()
+        if password:
+            user.set_password(password)
+            user.save(update_fields=["password"])
+        record(
+            "platform.member_updated",
+            user,
+            actor=self.request.user,
+            request=self.request._request,
+            after={"role": user.platform_role, "is_active": user.is_active},
+        )

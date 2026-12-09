@@ -1,0 +1,313 @@
+"""Orders, payments, invoices (EF-61 to EF-63, RG-27, RG-28, RG-31, ADR-0021).
+
+1. ``quote`` prices an order: an offer for some months (annual = 10 monthly payments, the
+   price of the catalogue), or extra sites at 5 000 FCFA HT per site and month. The pioneer
+   discount applies during the first year. VAT is added (RG-31).
+2. ``place_order`` records a pending payment: by transfer (activated by the Finance team) or
+   through the Mobile Money provider (activated by its signed callback).
+3. ``mark_paid`` applies it at once (RG-28): new subscription period or add-on, then issues the
+   invoice with the next legal number of the year.
+"""
+
+import secrets
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
+
+from dateutil.relativedelta import relativedelta
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from apps.tenancy import lifecycle
+from apps.tenancy.models import Company, Offer, Subscription
+from common.exceptions import DomainError
+
+from .models import AddOn, Invoice, InvoiceSequence, Payment
+
+
+@dataclass(frozen=True, slots=True)
+class Quote:
+    kind: str
+    label: str
+    offer: Offer | None
+    billing: str
+    months: int
+    quantity: int
+    amount_ht: int
+    discount: int
+    vat_rate: Decimal
+    vat: int
+    amount_ttc: int
+
+
+def _round(value: Decimal) -> int:
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def _pioneer(company: Company) -> bool:
+    """−30 % during the first year of the 10 first clients (§11.5): flag set by the team."""
+    sub = lifecycle.current_subscription(company)
+    if sub is None or not sub.pioneer_discount:
+        return False
+    first = (
+        Payment.objects.filter(company=company, status=Payment.Status.PAID)
+        .order_by("paid_at")
+        .values_list("paid_at", flat=True)
+        .first()
+    )
+    return first is None or timezone.now() - first < timedelta(days=365)
+
+
+def quote(
+    company: Company,
+    *,
+    kind: str,
+    offer: Offer | None = None,
+    billing: str = Subscription.Billing.MONTHLY,
+    months: int = 1,
+    quantity: int = 1,
+) -> Quote:
+    if kind == Payment.Kind.SUBSCRIPTION:
+        if offer is None or not offer.is_active:
+            raise DomainError("Choisissez une offre du catalogue.", code="offer_required")
+        if offer.is_free or offer.on_quote:
+            raise DomainError(
+                "Cette offre ne se paie pas en ligne : contactez l'équipe PointQR.",
+                code="offer_not_payable",
+            )
+        if offer.range == Offer.Range.EDUCATION:
+            billing, months = Subscription.Billing.SCHOOL_YEAR, 12
+            base = offer.annual_price
+        elif billing == Subscription.Billing.ANNUAL:
+            months, base = 12, offer.annual_price
+        else:
+            billing = Subscription.Billing.MONTHLY
+            if not 1 <= months <= 12:
+                raise DomainError("De 1 à 12 mois.", code="invalid_months")
+            base = (offer.monthly_price or 0) * months
+        if not base:
+            raise DomainError(
+                "Cette offre n'a pas de prix pour cette périodicité.", code="no_price"
+            )
+        label = f"Abonnement {offer.name} — {months} mois"
+    elif kind == Payment.Kind.EXTRA_SITE:
+        if not 1 <= quantity <= 20 or not 1 <= months <= 12:
+            raise DomainError("De 1 à 20 sites, pour 1 à 12 mois.", code="invalid_quantity")
+        offer, billing = None, Subscription.Billing.MONTHLY
+        base = settings.EXTRA_SITE_MONTHLY_PRICE * quantity * months
+        label = f"{quantity} site(s) supplémentaire(s) — {months} mois"
+    else:
+        raise DomainError("Commande inconnue.", code="invalid_kind")
+
+    amount = Decimal(base)
+    discount = (
+        _round(amount * settings.PIONEER_DISCOUNT_PERCENT / 100)
+        if kind == Payment.Kind.SUBSCRIPTION and _pioneer(company)
+        else 0
+    )
+    ht = int(amount) - discount
+    rate = Decimal(str(settings.VAT_RATE))
+    vat = _round(Decimal(ht) * rate / 100)
+    return Quote(
+        kind, label, offer, billing, months, quantity, int(amount), discount, rate, vat, ht + vat
+    )
+
+
+def _reference() -> str:
+    for _ in range(20):
+        ref = f"PQR-{timezone.localdate():%y%m}-{secrets.token_hex(3).upper()}"
+        if not Payment.objects.filter(reference=ref).exists():
+            return ref
+    raise DomainError("Réessayez dans un instant.", code="reference_unavailable", status_code=503)
+
+
+def place_order(company: Company, q: Quote, *, method: str, author: Any) -> Payment:
+    if q.kind == Payment.Kind.SUBSCRIPTION and q.offer is not None:
+        # RG-27: no payment for an offer the company cannot use yet.
+        used = lifecycle.usage(company)
+        limits = {
+            "agents": q.offer.max_agents,
+            "sites": q.offer.max_sites,
+            "admins": q.offer.max_admins,
+        }
+        excess = [r for r, limit in limits.items() if limit is not None and used[r] > limit]
+        if excess:
+            detail = ", ".join(lifecycle.RESOURCES[r] for r in excess)
+            raise DomainError(
+                f"L'usage dépasse les limites de l'offre {q.offer.name} ({detail}) : "
+                "désactivez d'abord les éléments en trop.",
+                code="usage_exceeds_offer",
+                status_code=409,
+            )
+    if method != Payment.Method.TRANSFER and not settings.PAYMENT_PROVIDER:
+        raise DomainError(
+            "Le paiement Mobile Money n'est pas encore ouvert : payez par virement.",
+            code="provider_unavailable",
+        )
+    return Payment.objects.create(
+        company=company,
+        reference=_reference(),
+        kind=q.kind,
+        offer=q.offer,
+        billing=q.billing,
+        months=q.months,
+        quantity=q.quantity,
+        amount_ht=q.amount_ht,
+        discount=q.discount,
+        vat_rate=q.vat_rate,
+        vat=q.vat,
+        amount_ttc=q.amount_ttc,
+        method=method,
+        created_by=author if getattr(author, "is_authenticated", False) else None,
+    )
+
+
+def _next_number(year: int) -> str:
+    seq, _ = InvoiceSequence.objects.select_for_update().get_or_create(year=year)
+    seq.last += 1
+    seq.save(update_fields=["last"])
+    return f"PQR-{year}-{seq.last:05d}"
+
+
+def _period(payment: Payment) -> tuple[date, date]:
+    """From today, or right after the current period when renewing the same offer."""
+    today = timezone.localdate()
+    start = today
+    if payment.kind == Payment.Kind.SUBSCRIPTION:
+        current = lifecycle.current_subscription(payment.company)
+        if (
+            current is not None
+            and current.offer_id == payment.offer_id
+            and current.end_date
+            and current.end_date >= today
+        ):
+            start = current.end_date + timedelta(days=1)
+    end = start + relativedelta(months=payment.months) - timedelta(days=1)
+    return start, end
+
+
+@transaction.atomic
+def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "") -> Invoice:
+    # Lock the payment row alone (no lock through the nullable offer join), then read it.
+    Payment.objects.select_for_update(of=("self",)).filter(id=payment.id).exists()
+    payment = Payment.objects.select_related("company", "offer").get(id=payment.id)
+    if payment.status == Payment.Status.PAID:
+        return payment.invoice  # idempotent: a repeated callback changes nothing
+    if payment.status != Payment.Status.PENDING:
+        raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
+    company = payment.company
+    start, end = _period(payment)
+    if payment.kind == Payment.Kind.SUBSCRIPTION and payment.offer is not None:
+        current = lifecycle.current_subscription(company)
+        lifecycle.assign_offer(  # RG-28: effective at once
+            company,
+            payment.offer,
+            author=by,
+            billing=payment.billing,
+            start_date=start,
+            end_date=end,
+            pioneer_discount=bool(current and current.pioneer_discount),
+        )
+    else:
+        AddOn.objects.create(
+            company=company,
+            kind=AddOn.Kind.EXTRA_SITE,
+            quantity=payment.quantity,
+            start_date=start,
+            end_date=end,
+            payment=payment,
+        )
+        lifecycle.forget(company)
+    payment.status = Payment.Status.PAID
+    payment.paid_at = timezone.now()
+    payment.provider_reference = provider_reference or payment.provider_reference
+    payment.confirmed_by = by if getattr(by, "is_authenticated", False) else None
+    payment.save()
+    label = (
+        f"Abonnement {payment.offer.name}"
+        if payment.offer is not None
+        else f"{payment.quantity} site(s) supplémentaire(s)"
+    )
+    invoice = Invoice.objects.create(
+        company=company,
+        payment=payment,
+        number=_next_number(timezone.localdate().year),
+        period_start=start,
+        period_end=end,
+        label=label,
+        customer={
+            "legal_name": company.legal_name,
+            "code": company.code,
+            "contact": company.contact_name,
+            "email": company.contact_email,
+            "phone": company.contact_phone,
+            "country": company.country,
+        },
+        amount_ht=payment.amount_ht,
+        discount=payment.discount,
+        vat_rate=payment.vat_rate,
+        vat=payment.vat,
+        amount_ttc=payment.amount_ttc,
+    )
+    record_paid(payment, invoice)
+    return invoice
+
+
+def record_paid(payment: Payment, invoice: Invoice) -> None:
+    """Audit line in the client's log, notice to the administrators, receipt by e-mail."""
+    from apps.audit.services import record
+    from apps.notifications.models import Notification
+    from apps.notifications.services import administrators, notify
+    from apps.tenancy.context import tenant_context
+
+    with tenant_context(payment.company_id):
+        record(
+            "billing.payment_received",
+            payment.company,
+            actor=None,
+            actor_label="PointQR",
+            after={
+                "reference": payment.reference,
+                "invoice": invoice.number,
+                "amount_ttc": payment.amount_ttc,
+            },
+        )
+        notify(
+            administrators(),
+            Notification.Kind.SUBSCRIPTION,
+            f"Paiement reçu — facture {invoice.number}",
+            f"{invoice.label} : {payment.amount_ttc} FCFA TTC. La facture est disponible dans "
+            "Abonnement.",
+            "/app/abonnement",
+            email=True,
+        )
+
+
+def cancel(payment: Payment) -> Payment:
+    if payment.status != Payment.Status.PENDING:
+        raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
+    payment.status = Payment.Status.CANCELLED
+    payment.save(update_fields=["status"])
+    return payment
+
+
+def fail(payment: Payment, *, provider_reference: str = "") -> Payment:
+    if payment.status == Payment.Status.PENDING:
+        payment.status = Payment.Status.FAILED
+        payment.provider_reference = provider_reference or payment.provider_reference
+        payment.save(update_fields=["status", "provider_reference"])
+    return payment
+
+
+def extra_sites(company_id: Any, today: date) -> int:
+    """Extra sites bought and valid on ``today`` (EF-63)."""
+    return sum(
+        AddOn.objects.filter(
+            company_id=company_id,
+            kind=AddOn.Kind.EXTRA_SITE,
+            start_date__lte=today,
+            end_date__gte=today,
+        ).values_list("quantity", flat=True)
+    )

@@ -8,13 +8,15 @@ from apps.accounts.permissions import IsAdmin
 from apps.tenancy import lifecycle
 from apps.tenancy.models import Feature
 from common.downloads import signed_url
+from common.exceptions import DomainError
 from common.request import company_of
 
 from . import tasks
 from .models import ReportJob, ReportSchedule
 
 ReportUsers = IsAdmin
-SIMPLE_EXPORTS = {ReportJob.Kind.CHECKINS, ReportJob.Kind.BADGES}
+#: In every offer: the simple export, the badges, and the full export (ENF-25, reversibility).
+SIMPLE_EXPORTS = {ReportJob.Kind.CHECKINS, ReportJob.Kind.BADGES, ReportJob.Kind.FULL_EXPORT}
 
 
 class ReportJobSerializer(serializers.ModelSerializer[ReportJob]):
@@ -56,7 +58,7 @@ class ReportJobSerializer(serializers.ModelSerializer[ReportJob]):
         return signed_url(obj.file.name or "", obj.filename)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if attrs["kind"] != ReportJob.Kind.BADGES:
+        if attrs["kind"] not in (ReportJob.Kind.BADGES, ReportJob.Kind.FULL_EXPORT):
             start, end = attrs.get("start"), attrs.get("end")
             if not start or not end or end < start:
                 raise serializers.ValidationError("Indiquez une période valide.")
@@ -83,6 +85,14 @@ class ReportJobViewSet(
     def perform_create(self, serializer: Any) -> None:
         company = company_of(self.request)
         # The simple export (check-ins CSV) and the badges are in every offer (§11.2, §11.3).
+        if serializer.validated_data["kind"] == ReportJob.Kind.FULL_EXPORT and not getattr(
+            self.request.user, "is_owner", False
+        ):
+            raise DomainError(
+                "Seul l'administrateur principal exporte toutes les données.",
+                code="owner_only",
+                status_code=403,
+            )
         if serializer.validated_data["kind"] not in SIMPLE_EXPORTS:
             lifecycle.require(company, Feature.FULL_REPORTS)
         job = serializer.save(requested_by=self.request.user)
@@ -93,6 +103,11 @@ class ReportScheduleSerializer(serializers.ModelSerializer[ReportSchedule]):
     class Meta:
         model = ReportSchedule
         fields = ["id", "kind", "frequency", "recipients", "is_active"]
+
+    def validate_kind(self, value: str) -> str:
+        if value in (ReportJob.Kind.FULL_EXPORT, ReportJob.Kind.BADGES):
+            raise serializers.ValidationError("Ce document ne se programme pas.")
+        return value
 
     def validate_recipients(self, value: Any) -> list[str]:
         from django.core.validators import validate_email

@@ -9,4 +9,10 @@ export interface PlatformStats {
   by_status: Array<Count>;
   checkins_today: number;
   companies: number;
+
+  /**
+   * Inscriptions à confirmer.
+   */
+  pending_companies: number;
+  signups_last_7_days: number;
 }

@@ -27,12 +27,28 @@ paths:
         description: Quel champ utiliser pour classer les résultats.
         schema:
           type: string
+      - in: query
+        name: org_unit
+        schema:
+          type: string
       - name: search
         required: false
         in: query
         description: Un terme de recherche.
         schema:
           type: string
+      - in: query
+        name: site
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - pending
       tags:
       - agents
       security:
@@ -155,6 +171,36 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/agents/{id}/approve-join/:
+    post:
+      operationId: agents_approve_join
+      description: 'EF-53: a member who joined with a collective code gets a number,
+        site and schedule.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveJoinRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
   /api/v1/agents/{id}/badge/:
     get:
       operationId: agents_badge
@@ -238,6 +284,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Invitation'
           description: ''
+  /api/v1/agents/{id}/reject-join/:
+    post:
+      operationId: agents_reject_join
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+          description: ''
   /api/v1/agents/{id}/rotate-badge/:
     post:
       operationId: agents_rotate_badge
@@ -283,6 +351,14 @@ paths:
   /api/v1/agents/import-template/:
     get:
       operationId: agents_import_template
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - bin
+          - json
       tags:
       - agents
       security:
@@ -425,6 +501,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
           description: ''
+  /api/v1/auth/join/:
+    get:
+      operationId: auth_join_check
+      parameters:
+      - in: query
+        name: code
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: entreprise
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinInfo'
+          description: ''
+    post:
+      operationId: auth_join
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinResult'
+          description: ''
+  /api/v1/auth/join/confirm/:
+    post:
+      operationId: auth_join_confirm
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinConfirmed'
+          description: ''
   /api/v1/auth/login/:
     post:
       operationId: auth_login
@@ -502,6 +642,275 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/support/end/:
+    post:
+      operationId: auth_support_end
+      description: Closes the support access the token belongs to (EF-48).
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/billing/addons/:
+    get:
+      operationId: billing_addons
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AddOn'
+          description: ''
+  /api/v1/billing/invoices/:
+    get:
+      operationId: billing_invoices_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceList'
+          description: ''
+  /api/v1/billing/invoices/{id}/:
+    get:
+      operationId: billing_invoices_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/billing/invoices/{id}/pdf/:
+    get:
+      operationId: billing_invoice_pdf
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/billing/payments/:
+    get:
+      operationId: billing_payments_list
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+  /api/v1/billing/payments/{id}/:
+    get:
+      operationId: billing_payments_retrieve
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/billing/payments/{id}/cancel/:
+    post:
+      operationId: billing_cancel
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/billing/payments/{id}/sandbox-complete/:
+    post:
+      operationId: billing_sandbox_complete
+      description: Local simulation of a successful Mobile Money payment (never in
+        production).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/billing/payments/order/:
+    post:
+      operationId: billing_order
+      description: The company's orders and payments (EF-62), seen by its main administrator.
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacedOrder'
+          description: ''
+  /api/v1/billing/quote/:
+    post:
+      operationId: billing_quote
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
           description: ''
   /api/v1/checkins/:
     get:
@@ -972,6 +1381,111 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/join-codes/:
+    get:
+      operationId: join_codes_list
+      description: Collective join codes of the company (EF-52), administrators only.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - join-codes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedJoinCodeList'
+          description: ''
+    post:
+      operationId: join_codes_create
+      description: Collective join codes of the company (EF-52), administrators only.
+      tags:
+      - join-codes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinCodeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCode'
+          description: ''
+  /api/v1/join-codes/{id}/:
+    get:
+      operationId: join_codes_retrieve
+      description: Collective join codes of the company (EF-52), administrators only.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) code d'adhésion.
+        required: true
+      tags:
+      - join-codes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCode'
+          description: ''
+  /api/v1/join-codes/{id}/revoke/:
+    post:
+      operationId: join_codes_revoke
+      description: Collective join codes of the company (EF-52), administrators only.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) code d'adhésion.
+        required: true
+      tags:
+      - join-codes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCode'
+          description: ''
   /api/v1/kiosk/checkins/:
     post:
       operationId: kiosk_checkin
@@ -1828,6 +2342,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/Subscription'
           description: ''
+  /api/v1/platform/companies/{id}/change-owner/:
+    post:
+      operationId: platform_companies_change_owner
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOwnerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/companies/{id}/grant/:
+    post:
+      operationId: platform_companies_grant
+      description: 'EF-47: grace or temporary capacity, recorded in the subscription
+        history.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/platform/companies/{id}/overview/:
+    get:
+      operationId: platform_companies_overview
+      description: 'EF-46: the company record — accounts, usage, subscription, history,
+        support.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOverview'
+          description: ''
   /api/v1/platform/companies/{id}/reactivate/:
     post:
       operationId: platform_companies_reactivate
@@ -1851,6 +2444,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/companies/{id}/resend-confirmation/:
+    post:
+      operationId: platform_companies_resend_confirmation
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/companies/{id}/subscription-history/:
     get:
       operationId: platform_companies_subscription_history
@@ -1888,6 +2500,35 @@ paths:
                 items:
                   $ref: '#/components/schemas/SubscriptionEvent'
           description: ''
+  /api/v1/platform/companies/{id}/support-access/:
+    post:
+      operationId: platform_companies_support_access
+      description: 'EF-48: read-only access to the client''s space, one hour at most.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportAccessRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportAccessOpened'
+          description: ''
   /api/v1/platform/companies/{id}/suspend/:
     post:
       operationId: platform_companies_suspend
@@ -1911,6 +2552,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/companies/{id}/unlock/:
+    post:
+      operationId: platform_companies_unlock
+      description: 'Super-admin console: companies and their status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlockRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/companies/onboard/:
     post:
       operationId: platform_companies_onboard
@@ -2070,6 +2736,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/Offer'
           description: ''
+  /api/v1/platform/payments/:
+    get:
+      operationId: platform_payments_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+  /api/v1/platform/payments/{id}/confirm/:
+    post:
+      operationId: platform_payments_confirm
+      description: 'A transfer arrived on the account: the Finance team activates
+        the order (EF-61).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/platform/payments/{id}/reject/:
+    post:
+      operationId: platform_payments_reject
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/platform/renewals/:
+    get:
+      operationId: platform_renewals
+      description: 'Finance (EF-49): paid subscriptions that end within 30 days or
+        are in grace.'
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Renewal'
+          description: ''
   /api/v1/platform/stats/:
     get:
       operationId: platform_stats
@@ -2146,6 +2924,138 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/platform/team/:
+    get:
+      operationId: platform_team_list
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeamMemberList'
+          description: ''
+    post:
+      operationId: platform_team_create
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMemberRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+          description: ''
+  /api/v1/platform/team/{id}/:
+    put:
+      operationId: platform_team_update
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMemberRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+          description: ''
+    patch:
+      operationId: platform_team_partial_update
+      description: |-
+        Accounts of the PointQR team (EF-49), managed by a super-administrator.
+
+        Deactivate instead of deleting. A super-administrator cannot demote or deactivate
+        themself, so the platform always keeps one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTeamMemberRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
           description: ''
   /api/v1/report-schedules/:
     get:
@@ -3002,6 +3912,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompanySettings'
           description: ''
+  /api/v1/signup/:
+    post:
+      operationId: signup_create
+      description: '« Créer mon entreprise »: always 202, whether the address is new
+        or already known.'
+      tags:
+      - signup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/signup/confirm/:
+    post:
+      operationId: signup_confirm
+      tags:
+      - signup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupConfirmed'
+          description: ''
+  /api/v1/signup/legal/:
+    get:
+      operationId: signup_legal
+      description: Versions of the CGU and of the data processing agreement in force
+        (ENF-24).
+      tags:
+      - signup
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalVersions'
+          description: ''
   /api/v1/sites/:
     get:
       operationId: sites_list
@@ -3558,6 +4522,39 @@ components:
       - company_code
       - password
       - token
+    AddOn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AddOnKindEnum'
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+      required:
+      - end_date
+      - id
+      - kind
+      - quantity
+      - start_date
+    AddOnKindEnum:
+      enum:
+      - extra_site
+      type: string
+      description: '* `extra_site` - Site supplémentaire'
     Agent:
       type: object
       properties:
@@ -3701,10 +4698,38 @@ components:
       enum:
       - active
       - inactive
+      - pending
       type: string
       description: |-
         * `active` - Actif
         * `inactive` - Inactif
+        * `pending` - En attente
+    ApproveJoinRequest:
+      type: object
+      description: What the administrator gives a member who joined with a collective
+        code (EF-53).
+      properties:
+        employee_number:
+          type: string
+          minLength: 1
+          maxLength: 32
+        site:
+          type: string
+          format: uuid
+          nullable: true
+        schedule:
+          type: string
+          format: uuid
+          nullable: true
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        job_title:
+          type: string
+          maxLength: 120
+      required:
+      - employee_number
     AssignOfferRequest:
       type: object
       description: Give a company an offer (EF-02 extended in v1.2).
@@ -3920,6 +4945,19 @@ components:
     BlankEnum:
       enum:
       - ''
+    ChangeOwnerRequest:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 300
+      required:
+      - reason
+      - user
     CheckIn:
       type: object
       properties:
@@ -4216,6 +5254,48 @@ components:
       - slug
       - status
       - timezone
+    CompanyOverview:
+      type: object
+      properties:
+        company:
+          $ref: '#/components/schemas/Company'
+        subscription:
+          $ref: '#/components/schemas/SubscriptionState'
+        administrators:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OverviewAdmin'
+        accounts:
+          $ref: '#/components/schemas/_OverviewCounts'
+        agents:
+          $ref: '#/components/schemas/_OverviewCounts'
+        sites:
+          type: integer
+        kiosks:
+          type: integer
+        signup:
+          allOf:
+          - $ref: '#/components/schemas/_OverviewSignup'
+          nullable: true
+        support_accesses:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OverviewSupport'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionEvent'
+      required:
+      - accounts
+      - administrators
+      - agents
+      - company
+      - events
+      - kiosks
+      - signup
+      - sites
+      - subscription
+      - support_accesses
     CompanyRequest:
       type: object
       properties:
@@ -4337,6 +5417,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        setup_completed:
+          type: boolean
       required:
       - code
       - id
@@ -4344,12 +5426,22 @@ components:
       - slug
     CompanyStatusEnum:
       enum:
+      - pending
       - active
       - suspended
+      - archived
       type: string
       description: |-
+        * `pending` - En attente
         * `active` - Active
         * `suspended` - Suspendue
+        * `archived` - Archivée
+    ConfirmPaymentRequest:
+      type: object
+      properties:
+        provider_reference:
+          type: string
+          maxLength: 120
     CorrectionRequest:
       type: object
       properties:
@@ -4375,6 +5467,36 @@ components:
       - direction
       - effective_ts
       - reason
+    CountryEnum:
+      enum:
+      - BF
+      - BJ
+      - CD
+      - CG
+      - CI
+      - CM
+      - FR
+      - GA
+      - GN
+      - ML
+      - NE
+      - SN
+      - TG
+      type: string
+      description: |-
+        * `BF` - BF
+        * `BJ` - BJ
+        * `CD` - CD
+        * `CG` - CG
+        * `CI` - CI
+        * `CM` - CM
+        * `FR` - FR
+        * `GA` - GA
+        * `GN` - GN
+        * `ML` - ML
+        * `NE` - NE
+        * `SN` - SN
+        * `TG` - TG
     Dashboard:
       type: object
       properties:
@@ -4645,6 +5767,35 @@ components:
       description: |-
         * `weekly` - Chaque lundi (semaine écoulée)
         * `monthly` - Chaque fin de mois
+    GrantRequest:
+      type: object
+      description: 'EF-47: a grace (new last day) and/or a temporary capacity until
+        a date.'
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 300
+        grace_until:
+          type: string
+          format: date
+          nullable: true
+        bonus_agents:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          default: 0
+        bonus_sites:
+          type: integer
+          maximum: 500
+          minimum: 0
+          default: 0
+        bonus_until:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - reason
     Health:
       type: object
       properties:
@@ -4837,6 +5988,244 @@ components:
       - invited
       - skipped
       - without_email
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Numéro
+        reference:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+          title: Désignation
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+        period_end:
+          type: string
+          format: date
+          readOnly: true
+        amount_ht:
+          type: integer
+          readOnly: true
+        discount:
+          type: integer
+          readOnly: true
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+        vat:
+          type: integer
+          readOnly: true
+        amount_ttc:
+          type: integer
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_ht
+      - amount_ttc
+      - discount
+      - id
+      - issued_at
+      - label
+      - number
+      - period_end
+      - period_start
+      - reference
+      - vat
+      - vat_rate
+    JoinCode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          title: Libellé
+          maxLength: 120
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Expire le
+        max_uses:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Utilisations maximum
+        uses:
+          type: integer
+          readOnly: true
+          title: Utilisations
+        email_domain:
+          type: string
+          title: Domaine validé automatiquement
+          description: 'ex. palmiers.ci : une adresse confirmée de ce domaine est
+            validée d''office.'
+          maxLength: 120
+        site:
+          type: string
+          format: uuid
+          nullable: true
+        site_name:
+          type: string
+          readOnly: true
+          default: ''
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        state:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+      required:
+      - code
+      - created_at
+      - expires_at
+      - id
+      - link
+      - revoked_at
+      - site_name
+      - state
+      - uses
+    JoinCodeRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          title: Libellé
+          maxLength: 120
+        days:
+          type: integer
+          maximum: 90
+          minimum: 1
+          writeOnly: true
+          default: 7
+        max_uses:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Utilisations maximum
+        email_domain:
+          type: string
+          title: Domaine validé automatiquement
+          description: 'ex. palmiers.ci : une adresse confirmée de ce domaine est
+            validée d''office.'
+          maxLength: 120
+        site:
+          type: string
+          format: uuid
+          nullable: true
+    JoinConfirmRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 400
+      required:
+      - token
+    JoinConfirmed:
+      type: object
+      properties:
+        status:
+          type: string
+        company_code:
+          type: string
+      required:
+      - company_code
+      - status
+    JoinInfo:
+      type: object
+      properties:
+        company:
+          type: string
+        code_label:
+          type: string
+        email_domain:
+          type: string
+      required:
+      - code_label
+      - company
+      - email_domain
+    JoinRequestRequest:
+      type: object
+      properties:
+        company_code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        first_names:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+        phone:
+          type: string
+          maxLength: 32
+        password:
+          type: string
+          writeOnly: true
+          minLength: 10
+          maxLength: 128
+      required:
+      - code
+      - company_code
+      - email
+      - first_names
+      - last_name
+      - password
+    JoinResult:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        username:
+          type: string
+      required:
+      - state
+      - username
     Kiosk:
       type: object
       properties:
@@ -4944,6 +6333,22 @@ components:
       description: |-
         * `active` - Active
         * `revoked` - Révoquée
+    LegalVersions:
+      type: object
+      properties:
+        terms_version:
+          type: string
+        dpa_version:
+          type: string
+        trial_days:
+          type: integer
+        signup_enabled:
+          type: boolean
+      required:
+      - dpa_version
+      - signup_enabled
+      - terms_version
+      - trial_days
     LoginRequest:
       type: object
       properties:
@@ -4996,6 +6401,11 @@ components:
         is_superadmin:
           type: boolean
           readOnly: true
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          readOnly: true
+          title: Rôle éditeur
         agent_id:
           type: string
           format: uuid
@@ -5008,6 +6418,11 @@ components:
         mfa_enabled:
           type: boolean
           readOnly: true
+        support_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
       required:
       - agent_id
       - company
@@ -5016,7 +6431,9 @@ components:
       - id
       - is_superadmin
       - mfa_enabled
+      - platform_role
       - roles
+      - support_ends_at
       - username
     MfaVerifyRequest:
       type: object
@@ -5148,6 +6565,7 @@ components:
       - request
       - report
       - subscription
+      - join
       type: string
       description: |-
         * `missing_exit` - Oubli de sortie
@@ -5157,6 +6575,7 @@ components:
         * `request` - Demande
         * `report` - Rapport prêt
         * `subscription` - Abonnement
+        * `join` - Adhésion
     NullEnum:
       enum:
       - null
@@ -5404,6 +6823,36 @@ components:
       - code
       - legal_name
       - slug
+    OrderRequest:
+      type: object
+      description: What the main administrator orders (EF-61, EF-63).
+      properties:
+        kind:
+          $ref: '#/components/schemas/PaymentKindEnum'
+        offer:
+          type: string
+          minLength: 1
+          nullable: true
+        billing:
+          allOf:
+          - $ref: '#/components/schemas/BillingEnum'
+          default: monthly
+        months:
+          type: integer
+          maximum: 12
+          minimum: 1
+          default: 1
+        quantity:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 1
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          default: transfer
+      required:
+      - kind
     OrgTreeNode:
       type: object
       properties:
@@ -5669,6 +7118,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Holiday'
+    PaginatedInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
+    PaginatedJoinCodeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/JoinCode'
     PaginatedKioskList:
       type: object
       required:
@@ -5738,6 +7233,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrgUnit'
+    PaginatedPaymentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
     PaginatedPeriodList:
       type: object
       required:
@@ -5899,6 +7417,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Subscription'
+    PaginatedTeamMemberList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
     PaginatedUserList:
       type: object
       required:
@@ -6180,6 +7721,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        setup_completed:
+          type: boolean
     PatchedExceptionRequest:
       type: object
       properties:
@@ -6404,6 +7947,38 @@ components:
           description: Liste de SSID ou BSSID acceptés comme second facteur.
         is_active:
           type: boolean
+    PatchedTeamMemberRequest:
+      type: object
+      description: 'An account of the PointQR team (EF-49): super-administrator, support
+        or finance.'
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          title: Rôle éditeur
+        is_active:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
     PatchedUserRequest:
       type: object
       description: Company accounts and their roles (EF-40, ADR-0016).
@@ -6439,6 +8014,142 @@ components:
           type: string
           writeOnly: true
           minLength: 10
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        company_name:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PaymentKindEnum'
+          readOnly: true
+        offer_name:
+          type: string
+          readOnly: true
+          default: ''
+        billing:
+          type: string
+          readOnly: true
+        months:
+          type: integer
+          readOnly: true
+          title: Mois
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité
+        amount_ht:
+          type: integer
+          readOnly: true
+          title: Montant HT
+        discount:
+          type: integer
+          readOnly: true
+          title: Remise
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Taux de TVA
+        vat:
+          type: integer
+          readOnly: true
+          title: TVA
+        amount_ttc:
+          type: integer
+          readOnly: true
+          title: Montant TTC
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        provider_reference:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        invoice_id:
+          type: string
+          nullable: true
+          readOnly: true
+        invoice_number:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - amount_ht
+      - amount_ttc
+      - billing
+      - company_name
+      - created_at
+      - discount
+      - id
+      - invoice_id
+      - invoice_number
+      - kind
+      - method
+      - months
+      - offer_name
+      - paid_at
+      - provider_reference
+      - quantity
+      - reference
+      - status
+      - vat
+      - vat_rate
+    PaymentKindEnum:
+      enum:
+      - subscription
+      - extra_site
+      type: string
+      description: |-
+        * `subscription` - Abonnement
+        * `extra_site` - Site supplémentaire
+    PaymentMethodEnum:
+      enum:
+      - transfer
+      - wave
+      - orange_money
+      - mtn_momo
+      type: string
+      description: |-
+        * `transfer` - Virement
+        * `wave` - Wave
+        * `orange_money` - Orange Money
+        * `mtn_momo` - MTN MoMo
+    PaymentStatusEnum:
+      enum:
+      - pending
+      - paid
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - En attente
+        * `paid` - Payé
+        * `failed` - Échoué
+        * `cancelled` - Annulé
     Period:
       type: object
       properties:
@@ -6560,6 +8271,31 @@ components:
         * `this` - this
         * `other` - other
         * `change_pending` - change_pending
+    PlacedOrder:
+      type: object
+      properties:
+        payment:
+          $ref: '#/components/schemas/Payment'
+        transfer_details:
+          type: string
+          nullable: true
+        checkout_url:
+          type: string
+          nullable: true
+      required:
+      - checkout_url
+      - payment
+      - transfer_details
+    PlatformRoleEnum:
+      enum:
+      - superadmin
+      - support
+      - finance
+      type: string
+      description: |-
+        * `superadmin` - Super-administrateur
+        * `support` - Support
+        * `finance` - Finance
     PlatformStats:
       type: object
       properties:
@@ -6570,6 +8306,11 @@ components:
         agents:
           type: integer
         checkins_today:
+          type: integer
+        pending_companies:
+          type: integer
+          description: Inscriptions à confirmer.
+        signups_last_7_days:
           type: integer
         by_offer:
           type: array
@@ -6586,6 +8327,8 @@ components:
       - by_status
       - checkins_today
       - companies
+      - pending_companies
+      - signups_last_7_days
     PrintedToken:
       type: object
       properties:
@@ -6596,6 +8339,42 @@ components:
       required:
       - caption
       - token
+    Quote:
+      type: object
+      properties:
+        kind:
+          type: string
+        designation:
+          type: string
+        billing:
+          type: string
+        months:
+          type: integer
+        quantity:
+          type: integer
+        amount_ht:
+          type: integer
+        discount:
+          type: integer
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+        vat:
+          type: integer
+        amount_ttc:
+          type: integer
+      required:
+      - amount_ht
+      - amount_ttc
+      - billing
+      - designation
+      - discount
+      - kind
+      - months
+      - quantity
+      - vat
+      - vat_rate
     RangeEnum:
       enum:
       - general
@@ -6623,6 +8402,7 @@ components:
     RefusalCodeEnum:
       enum:
       - COMPANY_SUSPENDED
+      - COMPANY_ARCHIVED
       - SUBSCRIPTION_EXPIRED
       - TOKEN_INVALID
       - TOKEN_EXPIRED
@@ -6630,6 +8410,7 @@ components:
       - KIOSK_REVOKED
       - BADGE_REVOKED
       - AGENT_INACTIVE
+      - AGENT_PENDING
       - DEVICE_NOT_BOUND
       - DEVICE_MISMATCH
       - LOCATION_MISSING
@@ -6643,6 +8424,7 @@ components:
       type: string
       description: |-
         * `COMPANY_SUSPENDED` - Entreprise suspendue
+        * `COMPANY_ARCHIVED` - Espace archivé
         * `SUBSCRIPTION_EXPIRED` - Abonnement expiré
         * `TOKEN_INVALID` - QR invalide
         * `TOKEN_EXPIRED` - QR expiré
@@ -6650,6 +8432,7 @@ components:
         * `KIOSK_REVOKED` - Borne révoquée
         * `BADGE_REVOKED` - Badge remplacé
         * `AGENT_INACTIVE` - Agent inactif
+        * `AGENT_PENDING` - Adhésion en attente de validation
         * `DEVICE_NOT_BOUND` - Téléphone non activé
         * `DEVICE_MISMATCH` - Appareil non autorisé
         * `LOCATION_MISSING` - Position absente
@@ -6660,6 +8443,30 @@ components:
         * `OFFLINE_TOO_OLD` - Pointage hors-ligne trop ancien
         * `DUPLICATE` - Doublon (moins de 2 minutes)
         * `PERIOD_CLOSED` - Période clôturée
+    Renewal:
+      type: object
+      properties:
+        company_id:
+          type: string
+          format: uuid
+        company:
+          type: string
+        offer:
+          type: string
+        end_date:
+          type: string
+          format: date
+        days_left:
+          type: integer
+        status:
+          type: string
+      required:
+      - company
+      - company_id
+      - days_left
+      - end_date
+      - offer
+      - status
     ReopenRequest:
       type: object
       properties:
@@ -6777,6 +8584,7 @@ components:
       - payroll
       - checkins
       - badges
+      - full_export
       type: string
       description: |-
         * `punctuality` - Ponctualité (Excel)
@@ -6784,6 +8592,7 @@ components:
         * `payroll` - Éléments variables de paie (Excel)
         * `checkins` - Pointages (CSV)
         * `badges` - Planche de badges QR (PDF)
+        * `full_export` - Export complet des données (ZIP)
     ReportSchedule:
       type: object
       properties:
@@ -7101,6 +8910,83 @@ components:
           title: Seuil d'heures supplémentaires (min)
       required:
       - name
+    SignupConfirmRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - token
+    SignupConfirmed:
+      type: object
+      properties:
+        company_code:
+          type: string
+        company_name:
+          type: string
+        username:
+          type: string
+      required:
+      - company_code
+      - company_name
+      - username
+    SignupRequest:
+      type: object
+      description: 'EF-50: what a visitor fills in on « Créer mon entreprise ».'
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        sector:
+          type: string
+          maxLength: 120
+        country:
+          allOf:
+          - $ref: '#/components/schemas/CountryEnum'
+          default: CI
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 32
+        company_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        size:
+          $ref: '#/components/schemas/SizeEnum'
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 10
+          maxLength: 128
+        accept_terms:
+          type: boolean
+        accept_dpa:
+          type: boolean
+        website:
+          type: string
+      required:
+      - accept_dpa
+      - accept_terms
+      - email
+      - full_name
+      - legal_name
+      - password
+      - phone
+      - size
     Site:
       type: object
       properties:
@@ -7183,6 +9069,28 @@ components:
       - latitude
       - longitude
       - name
+    SizeEnum:
+      enum:
+      - 1-10
+      - 11-50
+      - 51-200
+      - 201-500
+      - 500+
+      type: string
+      description: |-
+        * `1-10` - 1 à 10 personnes
+        * `11-50` - 11 à 50 personnes
+        * `51-200` - 51 à 200 personnes
+        * `201-500` - 201 à 500 personnes
+        * `500+` - Plus de 500 personnes
+    StateEnum:
+      enum:
+      - pending
+      - confirm_email
+      type: string
+      description: |-
+        * `pending` - pending
+        * `confirm_email` - confirm_email
     StepEnum:
       enum:
       - authenticated
@@ -7342,11 +9250,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/_Limit'
+        mobile_money:
+          type: boolean
+        extra_site_price:
+          type: integer
       required:
       - billing
       - end_date
+      - extra_site_price
       - features
       - grace_ends_on
+      - mobile_money
       - offer
       - status
       - status_label
@@ -7360,6 +9274,7 @@ components:
       - grace
       - read_only
       - none
+      - archived
       type: string
       description: |-
         * `trial` - trial
@@ -7367,6 +9282,7 @@ components:
         * `grace` - grace
         * `read_only` - read_only
         * `none` - none
+        * `archived` - archived
     SubscriptionStatusEnum:
       enum:
       - trial
@@ -7377,6 +9293,115 @@ components:
         * `trial` - Essai
         * `active` - Actif
         * `cancelled` - Résilié
+    SupportAccessOpened:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        company_code:
+          type: string
+      required:
+      - company_code
+      - expires_at
+      - id
+      - token
+    SupportAccessRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 300
+        minutes:
+          type: integer
+          maximum: 60
+          minimum: 5
+          default: 30
+      required:
+      - reason
+    TeamMember:
+      type: object
+      description: 'An account of the PointQR team (EF-49): super-administrator, support
+        or finance.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          title: Rôle éditeur
+        is_active:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Dernière connexion
+      required:
+      - id
+      - last_login
+      - platform_role
+      - username
+    TeamMemberRequest:
+      type: object
+      description: 'An account of the PointQR team (EF-49): super-administrator, support
+        or finance.'
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Identifiant
+          maxLength: 150
+        display_name:
+          type: string
+          title: Nom affiché
+          maxLength: 200
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        platform_role:
+          allOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          title: Rôle éditeur
+        is_active:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+      required:
+      - platform_role
+      - username
     TrustEnum:
       enum:
       - high
@@ -7385,6 +9410,15 @@ components:
       description: |-
         * `high` - Élevé
         * `medium` - Moyen
+    UnlockRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+      - username
     User:
       type: object
       description: Company accounts and their roles (EF-40, ADR-0016).
@@ -7705,6 +9739,98 @@ components:
       - limit
       - resource
       - used
+    _OverviewAdmin:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        owner:
+          type: boolean
+        is_active:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - email
+      - id
+      - is_active
+      - last_login
+      - name
+      - owner
+      - username
+    _OverviewCounts:
+      type: object
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        agents_with_account:
+          type: integer
+        pending:
+          type: integer
+        inactive:
+          type: integer
+      required:
+      - active
+    _OverviewSignup:
+      type: object
+      properties:
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        terms_version:
+          type: string
+        dpa_version:
+          type: string
+      required:
+      - confirmed_at
+      - created_at
+      - dpa_version
+      - email
+      - terms_version
+    _OverviewSupport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        staff:
+          type: string
+        reason:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ended_at
+      - expires_at
+      - id
+      - reason
+      - staff
+      - started_at
     _Recent:
       type: object
       properties:

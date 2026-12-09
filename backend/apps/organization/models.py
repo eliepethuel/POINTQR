@@ -72,6 +72,7 @@ class Agent(TenantModel):
     class Status(models.TextChoices):
         ACTIVE = "active", "Actif"
         INACTIVE = "inactive", "Inactif"
+        PENDING = "pending", "En attente"  # joined with a collective code (RG-19)
 
     employee_number = models.CharField("matricule", max_length=32)
     last_name = models.CharField("nom", max_length=100)

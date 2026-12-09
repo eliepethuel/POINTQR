@@ -5,6 +5,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from . import signup
 from .models import Company, Feature, Offer, Subscription, SubscriptionEvent
 
 
@@ -106,7 +107,9 @@ class _Limit(serializers.Serializer[Any]):
 class SubscriptionStateSerializer(serializers.Serializer[Any]):
     """What the administrators see of their subscription (EF-58, RG-24)."""
 
-    status = serializers.ChoiceField(choices=["trial", "active", "grace", "read_only", "none"])
+    status = serializers.ChoiceField(
+        choices=["trial", "active", "grace", "read_only", "none", "archived"]
+    )
     status_label = serializers.CharField()
     offer = OfferSerializer(allow_null=True)
     billing = serializers.CharField(allow_null=True)
@@ -116,6 +119,8 @@ class SubscriptionStateSerializer(serializers.Serializer[Any]):
     features = serializers.ListField(child=serializers.CharField())
     usage = _Limit(many=True)
     warnings = _Limit(many=True)
+    mobile_money = serializers.BooleanField()
+    extra_site_price = serializers.IntegerField()
 
 
 class CompanySerializer(serializers.ModelSerializer[Company]):
@@ -174,8 +179,25 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
             "break_checkins_enabled",
             "retention_checkins_years",
             "retention_gps_months",
+            "setup_completed",
         ]
         read_only_fields = ["id", "slug", "code"]
+
+    #: EF-04: false until the main administrator finishes or skips the setup assistant.
+    setup_completed = serializers.BooleanField(required=False)
+
+    def to_representation(self, instance: Company) -> dict[str, Any]:
+        data = super().to_representation(instance)
+        data["setup_completed"] = instance.setup_completed_at is not None
+        return data
+
+    def update(self, instance: Company, validated_data: dict[str, Any]) -> Company:
+        done = validated_data.pop("setup_completed", None)
+        if done is not None:
+            from django.utils import timezone
+
+            instance.setup_completed_at = timezone.now() if done else None
+        return super().update(instance, validated_data)
 
     def validate_primary_color(self, value: str) -> str:
         if not HEX_COLOR.match(value):
@@ -183,6 +205,48 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
         return value.upper()
 
     validate_highlight_color = validate_primary_color
+
+
+class SignupSerializer(serializers.Serializer[Any]):
+    """EF-50: what a visitor fills in on « Créer mon entreprise »."""
+
+    legal_name = serializers.CharField(max_length=200)
+    sector = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    country = serializers.ChoiceField(choices=sorted(signup.TIMEZONES), default="CI")
+    phone = serializers.CharField(max_length=32)
+    company_email = serializers.EmailField(required=False, allow_blank=True)
+    size = serializers.ChoiceField(choices=Company.Size.choices)
+    full_name = serializers.CharField(max_length=120)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=10, max_length=128)
+    accept_terms = serializers.BooleanField()
+    accept_dpa = serializers.BooleanField()
+    #: Honeypot: hidden from people, filled in by naive robots (ENF-11).
+    website = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs.get("accept_terms") or not attrs.get("accept_dpa"):
+            raise serializers.ValidationError(
+                "Acceptez les CGU et le contrat de traitement des données pour continuer."
+            )
+        return attrs
+
+
+class SignupConfirmSerializer(serializers.Serializer[Any]):
+    token = serializers.CharField(max_length=200)
+
+
+class SignupConfirmedSerializer(serializers.Serializer[Any]):
+    company_code = serializers.CharField()
+    company_name = serializers.CharField()
+    username = serializers.CharField()
+
+
+class LegalVersionsSerializer(serializers.Serializer[Any]):
+    terms_version = serializers.CharField()
+    dpa_version = serializers.CharField()
+    trial_days = serializers.IntegerField()
+    signup_enabled = serializers.BooleanField()
 
 
 class OnboardingSerializer(serializers.Serializer[Any]):
@@ -231,5 +295,105 @@ class PlatformStatsSerializer(serializers.Serializer[Any]):
     active_companies = serializers.IntegerField()
     agents = serializers.IntegerField()
     checkins_today = serializers.IntegerField()
+    pending_companies = serializers.IntegerField(help_text="Inscriptions à confirmer.")
+    signups_last_7_days = serializers.IntegerField()
     by_offer = _CountSerializer(many=True)
     by_status = _CountSerializer(many=True)
+
+
+# --- PointQR team console (EF-46 to EF-49, ADR-0020) ---------------------------------------
+
+
+class GrantSerializer(serializers.Serializer[Any]):
+    """EF-47: a grace (new last day) and/or a temporary capacity until a date."""
+
+    reason = serializers.CharField(min_length=10, max_length=300)
+    grace_until = serializers.DateField(required=False, allow_null=True)
+    bonus_agents = serializers.IntegerField(min_value=0, max_value=10000, default=0)
+    bonus_sites = serializers.IntegerField(min_value=0, max_value=500, default=0)
+    bonus_until = serializers.DateField(required=False, allow_null=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs.get("grace_until") and not attrs.get("bonus_until"):
+            raise serializers.ValidationError("Indiquez une grâce ou une capacité temporaire.")
+        if attrs.get("bonus_until") and not (attrs["bonus_agents"] or attrs["bonus_sites"]):
+            raise serializers.ValidationError("Indiquez des agents ou des sites en plus.")
+        return attrs
+
+
+class ChangeOwnerSerializer(serializers.Serializer[Any]):
+    user = serializers.UUIDField()
+    reason = serializers.CharField(min_length=10, max_length=300)
+
+
+class UnlockSerializer(serializers.Serializer[Any]):
+    username = serializers.CharField(max_length=150)
+
+
+class SupportAccessRequestSerializer(serializers.Serializer[Any]):
+    reason = serializers.CharField(min_length=10, max_length=300)
+    minutes = serializers.IntegerField(min_value=5, max_value=60, default=30)
+
+
+class SupportAccessOpenedSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    token = serializers.CharField()
+    expires_at = serializers.DateTimeField()
+    company_code = serializers.CharField()
+
+
+class _OverviewAdmin(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    username = serializers.CharField()
+    email = serializers.CharField(allow_blank=True)
+    owner = serializers.BooleanField()
+    is_active = serializers.BooleanField()
+    last_login = serializers.DateTimeField(allow_null=True)
+
+
+class _OverviewCounts(serializers.Serializer[Any]):
+    total = serializers.IntegerField(required=False)
+    active = serializers.IntegerField()
+    agents_with_account = serializers.IntegerField(required=False)
+    pending = serializers.IntegerField(required=False)
+    inactive = serializers.IntegerField(required=False)
+
+
+class _OverviewSignup(serializers.Serializer[Any]):
+    email = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    confirmed_at = serializers.DateTimeField(allow_null=True)
+    terms_version = serializers.CharField()
+    dpa_version = serializers.CharField()
+
+
+class _OverviewSupport(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    staff = serializers.CharField()
+    reason = serializers.CharField()
+    started_at = serializers.DateTimeField()
+    expires_at = serializers.DateTimeField()
+    ended_at = serializers.DateTimeField(allow_null=True)
+
+
+class CompanyOverviewSerializer(serializers.Serializer[Any]):
+    company = CompanySerializer()
+    subscription = SubscriptionStateSerializer()
+    administrators = _OverviewAdmin(many=True)
+    accounts = _OverviewCounts()
+    agents = _OverviewCounts()
+    sites = serializers.IntegerField()
+    kiosks = serializers.IntegerField()
+    signup = _OverviewSignup(allow_null=True)
+    support_accesses = _OverviewSupport(many=True)
+    events = SubscriptionEventSerializer(many=True)
+
+
+class RenewalSerializer(serializers.Serializer[Any]):
+    company_id = serializers.UUIDField()
+    company = serializers.CharField()
+    offer = serializers.CharField()
+    end_date = serializers.DateField()
+    days_left = serializers.IntegerField()
+    status = serializers.CharField()

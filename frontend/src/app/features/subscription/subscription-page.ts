@@ -11,6 +11,7 @@ import { Session } from '../../core/auth/session';
 import { RevealOnScroll } from '../../shared/motion';
 import { FEATURE_LABELS, RESOURCE_LABELS, capacityOf, limitOf, priceOf } from '../../shared/offers';
 import { PageHeader } from '../../shared/ui/page-header';
+import { BillingPanel } from './billing-panel';
 
 const EVENT_LABELS: Record<string, string> = {
   offer_assigned: 'Offre attribuée',
@@ -24,7 +25,7 @@ const EVENT_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'pq-subscription-page',
-  imports: [DatePipe, PageHeader, RevealOnScroll],
+  imports: [DatePipe, PageHeader, RevealOnScroll, BillingPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subscription-page.html',
   styleUrl: './subscription-page.css',

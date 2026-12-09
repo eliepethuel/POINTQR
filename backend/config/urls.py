@@ -6,6 +6,7 @@ from apps.accounts import views as accounts
 from apps.attendance import days_views, me_views
 from apps.attendance import views as attendance
 from apps.audit import views as audit
+from apps.billing import views as billing
 from apps.kiosks import views as kiosks
 from apps.notifications import views as notifications
 from apps.organization import views as organization
@@ -17,6 +18,11 @@ from common.downloads import SignedDownloadView
 
 router = DefaultRouter(trailing_slash=True)
 router.register("users", accounts.UserViewSet, basename="user")
+router.register("join-codes", accounts.JoinCodeViewSet, basename="join-code")
+router.register("platform/team", accounts.TeamViewSet, basename="platform-team")
+router.register("billing/payments", billing.PaymentViewSet, basename="billing-payment")
+router.register("billing/invoices", billing.InvoiceViewSet, basename="billing-invoice")
+router.register("platform/payments", billing.PlatformPaymentViewSet, basename="platform-payment")
 router.register("sites", organization.SiteViewSet, basename="site")
 router.register("org-units", organization.OrgUnitViewSet, basename="org-unit")
 router.register("agents", organization.AgentViewSet, basename="agent")
@@ -49,7 +55,10 @@ auth_urls = [
     path("refresh/", accounts.RefreshView.as_view(), name="refresh"),
     path("logout/", accounts.LogoutView.as_view(), name="logout"),
     path("me/", accounts.MeView.as_view(), name="me"),
+    path("support/end/", accounts.SupportEndView.as_view(), name="support-end"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
+    path("join/", accounts.JoinView.as_view(), name="join"),
+    path("join/confirm/", accounts.JoinConfirmView.as_view(), name="join-confirm"),
 ]
 
 api_v1: list[URLPattern | URLResolver] = [
@@ -57,6 +66,9 @@ api_v1: list[URLPattern | URLResolver] = [
     path("auth/", include((auth_urls, "auth"))),
     path("settings/company/", tenancy.CompanySettingsView.as_view(), name="company-settings"),
     path("offers/", tenancy.PublicOffersView.as_view(), name="offers"),
+    path("signup/", tenancy.SignupView.as_view(), name="signup"),
+    path("signup/confirm/", tenancy.SignupConfirmView.as_view(), name="signup-confirm"),
+    path("signup/legal/", tenancy.LegalVersionsView.as_view(), name="signup-legal"),
     path("subscription/", tenancy.MySubscriptionView.as_view(), name="subscription"),
     path(
         "subscription/history/",
@@ -64,6 +76,10 @@ api_v1: list[URLPattern | URLResolver] = [
         name="subscription-history",
     ),
     path("platform/stats/", tenancy.PlatformStatsView.as_view(), name="platform-stats"),
+    path("platform/renewals/", tenancy.RenewalsView.as_view(), name="platform-renewals"),
+    path("billing/quote/", billing.QuoteView.as_view(), name="billing-quote"),
+    path("billing/addons/", billing.AddOnView.as_view(), name="billing-addons"),
+    path("billing/webhook/", billing.WebhookView.as_view(), name="billing-webhook"),
     path("me/history/", me_views.MyHistoryView.as_view(), name="me-history"),
     path("me/export/", me_views.MyExportView.as_view(), name="me-export"),
     path("corrections/", me_views.CorrectionView.as_view(), name="corrections"),

@@ -6,4 +6,9 @@ import { CompanyStatusEnum } from './company-status-enum';
 /**
  * Each possible value of `CompanyStatusEnum`
  */
-export const COMPANY_STATUS_ENUM: CompanyStatusEnum[] = ['active', 'suspended'];
+export const COMPANY_STATUS_ENUM: CompanyStatusEnum[] = [
+  'pending',
+  'active',
+  'suspended',
+  'archived',
+];

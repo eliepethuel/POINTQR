@@ -58,7 +58,13 @@ def resolve_login_company(request_company: Company | None, company_code: str) ->
 def login(
     request: HttpRequest, *, company: Company | None, username: str, password: str
 ) -> LoginOutcome:
-    if company is not None and not company.is_active:
+    if company is not None and company.status == Company.Status.PENDING:
+        raise DomainError(
+            "Confirmez d'abord votre adresse e-mail : ouvrez le lien reçu après l'inscription.",
+            code="company_pending",
+            status_code=403,
+        )
+    if company is not None and not company.can_sign_in:
         raise DomainError(
             "Cette entreprise est suspendue.", code="company_suspended", status_code=403
         )
