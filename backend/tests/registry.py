@@ -170,3 +170,25 @@ def _phase4_registry() -> None:
 
 
 _phase4_registry()
+
+
+def _join_registry() -> None:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.accounts.models import JoinCode
+    from apps.tenancy.context import tenant_context
+
+    codes = iter(range(1, 100_000))
+
+    def join_code(company: Company) -> Any:
+        with tenant_context(company.id):
+            return JoinCode.objects.create(
+                code=f"R8{next(codes):06d}", expires_at=timezone.now() + timedelta(days=1)
+            )
+
+    FACTORIES[JoinCode] = join_code
+
+
+_join_registry()

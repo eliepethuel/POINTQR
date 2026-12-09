@@ -23,3 +23,27 @@ def send_invitation(
         settings.DEFAULT_FROM_EMAIL,
         [email],
     )
+
+
+JOIN_MAILS = {
+    "confirm": (
+        "Confirmez votre adhésion à {company}",
+        "Bonjour,\n\nPour rejoindre {company} sur PointQR, confirmez votre adresse en ouvrant ce "
+        "lien dans les 48 heures :\n\n{link}\n\nVotre accès sera alors activé.\n\n— PointQR",
+    ),
+    "approved": (
+        "{company} a validé votre adhésion",
+        "Bonjour {first_name},\n\nVotre adhésion à {company} est validée : vous pouvez pointer "
+        "avec l'application PointQR. Au premier pointage, votre téléphone sera lié à votre "
+        "compte.\n\n— PointQR",
+    ),
+}
+
+
+@shared_task(name="accounts.send_join_mail", autoretry_for=(OSError,), max_retries=3)
+def send_join_mail(kind: str, email: str, context: dict[str, str]) -> None:
+    """EF-52: confirmation of the address (domain check) and validation notice."""
+    subject, body = JOIN_MAILS[kind]
+    send_mail(
+        subject.format(**context), body.format(**context), settings.DEFAULT_FROM_EMAIL, [email]
+    )

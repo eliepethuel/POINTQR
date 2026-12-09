@@ -140,3 +140,38 @@ class ActivationInvite(TenantModel):
     class Meta:
         verbose_name = "invitation d'activation"
         indexes = [models.Index(fields=["user", "used_at"])]
+
+
+class JoinCode(TenantModel):
+    """Collective QR or code to join the company (EF-52, ADR-0019).
+
+    The code identifies an invitation, not a person: whoever uses it stays « en attente » until
+    an administrator validates them, unless their confirmed e-mail is on ``email_domain``
+    (RG-19). Expiry, maximum number of uses and revocation are always enforced.
+    """
+
+    code = models.CharField("code", max_length=12, unique=True)
+    label = models.CharField("libellé", max_length=120, blank=True)
+    expires_at = models.DateTimeField("expire le")
+    max_uses = models.PositiveIntegerField("utilisations maximum", null=True, blank=True)
+    uses = models.PositiveIntegerField("utilisations", default=0)
+    email_domain = models.CharField(
+        "domaine validé automatiquement",
+        max_length=120,
+        blank=True,
+        help_text="ex. palmiers.ci : une adresse confirmée de ce domaine est validée d'office.",
+    )
+    site = models.ForeignKey(
+        "organization.Site", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "code d'adhésion"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.code

@@ -211,6 +211,8 @@ def phone_check_in(company: Company, agent: Agent, scan: PhoneScan) -> Outcome:
             raise Refusal(RefusalCode.COMPANY_SUSPENDED)
         if lifecycle.state(company, now.astimezone(tz_of(company)).date()).read_only:
             raise Refusal(RefusalCode.SUBSCRIPTION_EXPIRED)  # RG-25: read only
+        if agent.status == Agent.Status.PENDING:
+            raise Refusal(RefusalCode.AGENT_PENDING)  # RG-19
         if agent.status != Agent.Status.ACTIVE:
             raise Refusal(RefusalCode.AGENT_INACTIVE)
         site, kiosk, window = _check_scanned_token(scan.token, now, base)

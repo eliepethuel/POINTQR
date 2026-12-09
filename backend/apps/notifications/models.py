@@ -14,6 +14,7 @@ class Notification(TenantModel):
         REQUEST = "request", "Demande"
         REPORT = "report", "Rapport prêt"
         SUBSCRIPTION = "subscription", "Abonnement"
+        JOIN = "join", "Adhésion"
 
     user = models.ForeignKey(
         "accounts.User", on_delete=models.CASCADE, related_name="notifications"
