@@ -135,6 +135,9 @@ aussitôt sur le tableau de bord.
 | R9 — rapport mensuel de 500 agents en moins de 30 s | `backend/apps/reports/tests/test_reports.py` |
 | R10 — 2 000 pointages/min, p95 < 500 ms | `infra/locust/locustfile.py`, résultats dans [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | R1, R2, R3, R7 dans le navigateur, invitation (EF-09), chaque page de chaque rôle | `frontend/e2e/` (Playwright), exécutés en CI contre la pile Docker |
+| R11 — QR scanné 25 s après son apparition accepté, 35 s après refusé (ADR-0015) | `backend/apps/attendance/tests/test_tokens.py` |
+| R12 — précision GPS plus large que le rayon du site : refus | `backend/apps/attendance/tests/test_location_accuracy.py` |
+| R14 — l'appareil de l'administrateur devient une borne ; QR de site imprimé et remplacé | `frontend/e2e/mobile-kiosk.e2e.ts`, `site-qr-print.e2e.ts`, `test_recette_pointage.py` |
 
 ## Sécurité multi-entreprises
 
