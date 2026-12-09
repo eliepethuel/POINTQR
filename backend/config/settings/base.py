@@ -178,6 +178,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/min",
         "auth": "20/min",
+        "signup": env("SIGNUP_RATE", default="5/hour"),
         "refresh": "60/min",
         "checkin_device": "12/min",
         "checkin_ip": env("CHECKIN_IP_RATE", default="600/min"),
@@ -283,6 +284,15 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PointQR <no-reply@pointq
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:4200").rstrip("/")
 #: Validity of an agent activation link, in days.
 ACTIVATION_DAYS = env.int("ACTIVATION_DAYS", default=7)
+# Self sign-up (EF-50, EF-51, ADR-0018).
+SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=True)
+SIGNUP_CONFIRM_HOURS = env.int("SIGNUP_CONFIRM_HOURS", default=48)
+#: Offer tried for free during the 14 days that follow the sign-up (RG-29), then « gratuit ».
+SIGNUP_TRIAL_OFFER = env("SIGNUP_TRIAL_OFFER", default="business")
+SIGNUP_TRIAL_DAYS = env.int("SIGNUP_TRIAL_DAYS", default=14)
+#: Versions of the legal texts shown at sign-up; a new version is recorded on new sign-ups only.
+TERMS_VERSION = env("TERMS_VERSION", default="2026-12")
+DPA_VERSION = env("DPA_VERSION", default="2026-12")
 
 LOGGING = {
     "version": 1,
