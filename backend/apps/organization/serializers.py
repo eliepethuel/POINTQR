@@ -3,6 +3,8 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.schedules.models import Schedule
+
 from .models import Agent, Device, DeviceChangeRequest, OrgUnit, Site
 
 
@@ -167,3 +169,26 @@ class ImportReportSerializer(serializers.Serializer[Any]):
 class ImportRequestSerializer(serializers.Serializer[Any]):
     file = serializers.FileField()
     dry_run = serializers.BooleanField(default=False)
+
+
+class ApproveJoinSerializer(serializers.Serializer[Any]):
+    """What the administrator gives a member who joined with a collective code (EF-53)."""
+
+    employee_number = serializers.CharField(max_length=32)
+    site = serializers.PrimaryKeyRelatedField(
+        queryset=Site.objects.all(), required=False, allow_null=True
+    )
+    schedule = serializers.PrimaryKeyRelatedField(
+        queryset=Schedule.objects.all(), required=False, allow_null=True
+    )
+    org_unit = serializers.PrimaryKeyRelatedField(
+        queryset=OrgUnit.objects.all(), required=False, allow_null=True
+    )
+    job_title = serializers.CharField(max_length=120, required=False, allow_blank=True)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # Tenant managers scope the queryset when it is built: build it inside the request.
+        self.fields["site"].queryset = Site.objects.all()  # type: ignore[attr-defined]
+        self.fields["schedule"].queryset = Schedule.objects.all()  # type: ignore[attr-defined]
+        self.fields["org_unit"].queryset = OrgUnit.objects.all()  # type: ignore[attr-defined]
