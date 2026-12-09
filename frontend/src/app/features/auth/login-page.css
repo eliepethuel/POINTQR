@@ -70,3 +70,12 @@ h1 {
 .link {
   justify-self: center;
 }
+
+.signup {
+  font-size: 0.875rem;
+  text-align: center;
+}
+.signup a {
+  color: var(--pq-accent);
+  font-weight: 600;
+}
