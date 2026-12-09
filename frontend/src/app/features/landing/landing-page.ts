@@ -96,7 +96,7 @@ export class LandingPage {
     { fraud: "Avancer l'heure du téléphone", parade: "Seule l'heure du serveur compte" },
     {
       fraud: 'Appli « fake GPS »',
-      parade: 'Détection de position simulée + Wi-Fi de l’entreprise',
+      parade: 'La PWA contrôle la zone, sans pouvoir certifier le GPS',
     },
     { fraud: 'Rejouer une requête', parade: 'Jeton signé à usage unique, HTTPS' },
     { fraud: 'Borne volée ou déplacée', parade: 'Révocable à distance, nouvelle clé en un clic' },
