@@ -199,7 +199,13 @@ Pour la gestion courante, depuis `Bornes` :
    au moins, pas uniquement des chiffres), confirmez-le, puis appuyez sur **Activer mon accès**.
 3. Vous arrivez dans l'application. Appuyez sur **Activer ce téléphone** : un seul téléphone peut
    pointer pour vous, et tout changement devra ensuite être validé par le service RH (voir §9).
-   Vous pouvez ajouter l'application à l'écran d'accueil.
+4. Installez l'application : une carte **Installez PointQR** apparaît en haut de l'écran.
+   - **Android** (Chrome) : appuyez sur **Installer**.
+   - **iPhone** (Safari) : appuyez sur **Comment faire**, puis suivez les trois étapes : bouton
+     **Partager**, **Sur l'écran d'accueil**, **Ajouter**.
+   - La page `/installer` reprend ces étapes pour chaque appareil, ordinateur compris.
+
+   Si vous effacez les données du navigateur, le téléphone devra être activé à nouveau.
 
 Les fois suivantes, connectez-vous sur `/connexion` avec le code entreprise, votre identifiant et
 votre mot de passe.
