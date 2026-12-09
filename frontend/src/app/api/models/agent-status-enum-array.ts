@@ -6,4 +6,4 @@ import { AgentStatusEnum } from './agent-status-enum';
 /**
  * Each possible value of `AgentStatusEnum`
  */
-export const AGENT_STATUS_ENUM: AgentStatusEnum[] = ['active', 'inactive'];
+export const AGENT_STATUS_ENUM: AgentStatusEnum[] = ['active', 'inactive', 'pending'];

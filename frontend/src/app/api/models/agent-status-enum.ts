@@ -4,5 +4,6 @@
 /**
  * * `active` - Actif
  * * `inactive` - Inactif
+ * * `pending` - En attente
  */
-export type AgentStatusEnum = 'active' | 'inactive';
+export type AgentStatusEnum = 'active' | 'inactive' | 'pending';

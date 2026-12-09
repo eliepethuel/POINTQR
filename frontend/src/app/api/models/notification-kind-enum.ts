@@ -9,6 +9,14 @@
  * * `request` - Demande
  * * `report` - Rapport prêt
  * * `subscription` - Abonnement
+ * * `join` - Adhésion
  */
 export type NotificationKindEnum =
-  'missing_exit' | 'absent_alert' | 'early_leave' | 'fraud' | 'request' | 'report' | 'subscription';
+  | 'missing_exit'
+  | 'absent_alert'
+  | 'early_leave'
+  | 'fraud'
+  | 'request'
+  | 'report'
+  | 'subscription'
+  | 'join';
