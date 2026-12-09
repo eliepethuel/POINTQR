@@ -4,7 +4,7 @@ import csv
 import io
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import IO, Any
 
@@ -12,6 +12,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from openpyxl import load_workbook
+
+from common.exceptions import DomainError
 
 from .models import Agent, OrgUnit, Site
 
@@ -78,8 +80,18 @@ def read_rows(filename: str, stream: IO[bytes]) -> Iterable[list[Any]]:
     raise ValueError("Format non pris en charge : utilisez .xlsx ou .csv.")
 
 
-def import_agents(filename: str, stream: IO[bytes], *, dry_run: bool = False) -> ImportReport:
-    """Create or update agents by employee number. Nothing is written if any line is invalid."""
+def import_agents(
+    filename: str,
+    stream: IO[bytes],
+    *,
+    dry_run: bool = False,
+    check_new: Callable[[int], None] | None = None,
+) -> ImportReport:
+    """Create or update agents by employee number. Nothing is written if any line is invalid.
+
+    ``check_new(n)`` vets the number of new agents (offer limit, RG-24) before anything is
+    written; its error is reported like a line error.
+    """
     report = ImportReport(dry_run=dry_run)
     rows = iter(read_rows(filename, stream))
     header = next(rows, None)
@@ -134,8 +146,14 @@ def import_agents(filename: str, stream: IO[bytes], *, dry_run: bool = False) ->
             agent.org_unit = units[values["org_unit"].lower()]
         pending.append((agent, is_new))
 
+    new_count = sum(1 for _, new in pending if new)
+    if check_new is not None and new_count and not report.errors:
+        try:
+            check_new(new_count)
+        except DomainError as exc:
+            report.errors.append(RowError(0, "offre", str(exc.detail)))
     if report.errors or dry_run:
-        report.created = sum(1 for _, new in pending if new)
+        report.created = new_count
         report.updated = len(pending) - report.created
         return report
 
