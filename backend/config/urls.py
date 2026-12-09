@@ -17,6 +17,7 @@ from common.downloads import SignedDownloadView
 
 router = DefaultRouter(trailing_slash=True)
 router.register("users", accounts.UserViewSet, basename="user")
+router.register("join-codes", accounts.JoinCodeViewSet, basename="join-code")
 router.register("sites", organization.SiteViewSet, basename="site")
 router.register("org-units", organization.OrgUnitViewSet, basename="org-unit")
 router.register("agents", organization.AgentViewSet, basename="agent")
@@ -50,6 +51,8 @@ auth_urls = [
     path("logout/", accounts.LogoutView.as_view(), name="logout"),
     path("me/", accounts.MeView.as_view(), name="me"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
+    path("join/", accounts.JoinView.as_view(), name="join"),
+    path("join/confirm/", accounts.JoinConfirmView.as_view(), name="join-confirm"),
 ]
 
 api_v1: list[URLPattern | URLResolver] = [

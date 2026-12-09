@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db.models import QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action
@@ -9,16 +10,23 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.audit.services import record
+from apps.tenancy.models import Company
 from apps.tenancy.resolver import REFRESH_COOKIE
 from common.exceptions import DomainError
 
-from . import invitations, services
-from .models import User
+from . import invitations, joining, services
+from .models import JoinCode, User
 from .permissions import IsAdmin, IsOwner
 from .serializers import (
     ActivationInfoSerializer,
     ActivationSerializer,
     AuthResponseSerializer,
+    JoinCodeSerializer,
+    JoinConfirmedSerializer,
+    JoinConfirmSerializer,
+    JoinInfoSerializer,
+    JoinRequestSerializer,
+    JoinResultSerializer,
     LoginSerializer,
     MeSerializer,
     MfaVerifySerializer,
@@ -203,3 +211,90 @@ class UserViewSet(
             request=request._request,
         )
         return Response(UserSerializer(target, context={"request": request}).data)
+
+
+# --- joining with a collective code (EF-52, EF-53, ADR-0019) ------------------------------
+
+
+class JoinView(AuthThrottled):
+    throttle_scope = "signup"
+
+    @extend_schema(
+        operation_id="auth_join_check",
+        parameters=[
+            OpenApiParameter("entreprise", str, required=True),
+            OpenApiParameter("code", str, required=True),
+        ],
+        responses=JoinInfoSerializer,
+        tags=["auth"],
+    )
+    def get(self, request: Request) -> Response:
+        company = services.resolve_login_company(None, request.query_params.get("entreprise", ""))
+        if company is None:
+            raise DomainError("Code entreprise manquant.", code="unknown_company", status_code=404)
+        return Response(joining.check(company, request.query_params.get("code", "")))
+
+    @extend_schema(
+        operation_id="auth_join",
+        request=JoinRequestSerializer,
+        responses=JoinResultSerializer,
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        data = JoinRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        company = services.resolve_login_company(None, v["company_code"])
+        if company is None:
+            raise DomainError("Code entreprise manquant.", code="unknown_company", status_code=404)
+        done = joining.join(company, v["code"], v, request=request._request)
+        return Response({"state": done.state, "username": done.username}, status=201)
+
+
+class JoinConfirmView(AuthThrottled):
+    @extend_schema(
+        operation_id="auth_join_confirm",
+        request=JoinConfirmSerializer,
+        responses=JoinConfirmedSerializer,
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        data = JoinConfirmSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        agent = joining.confirm_email(data.validated_data["token"], request=request._request)
+        company = Company.objects.get(id=agent.company_id)
+        return Response({"status": agent.status, "company_code": company.code})
+
+
+class JoinCodeViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet[JoinCode],
+):
+    """Collective join codes of the company (EF-52), administrators only."""
+
+    serializer_class = JoinCodeSerializer
+    permission_classes = [IsAdmin]
+    queryset = JoinCode.objects.none()
+
+    def get_queryset(self) -> QuerySet[JoinCode]:
+        return JoinCode.objects.select_related("site")
+
+    def perform_create(self, serializer: Any) -> None:
+        v = serializer.validated_data
+        serializer.instance = joining.create_code(
+            label=v.get("label", ""),
+            days=v.get("days", 7),
+            max_uses=v.get("max_uses"),
+            email_domain=v.get("email_domain", ""),
+            site=v.get("site"),
+            actor=self.request.user,
+            request=self.request._request,
+        )
+
+    @extend_schema(operation_id="join_codes_revoke", request=None, responses=JoinCodeSerializer)
+    @action(detail=True, methods=["post"])
+    def revoke(self, request: Request, pk: Any = None) -> Response:
+        jc = joining.revoke(self.get_object(), actor=request.user, request=request._request)
+        return Response(JoinCodeSerializer(jc).data)
