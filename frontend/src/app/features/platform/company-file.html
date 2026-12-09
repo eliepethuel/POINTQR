@@ -1,0 +1,237 @@
+@if (file.isLoading()) {
+  <p class="muted">Chargement de la fiche…</p>
+} @else if (file.error()) {
+  <p class="pq-error-text" role="alert">Fiche indisponible.</p>
+} @else if (file.value(); as f) {
+  <section class="block">
+    <h3>{{ f.company.legal_name }}</h3>
+    <p class="muted">
+      <span class="pq-mono">{{ f.company.code }}</span> ·
+      {{ f.company.sector || 'secteur non indiqué' }} · créée le
+      {{ f.company.created_at | date: 'dd/MM/yyyy' }}
+    </p>
+    @if (f.signup; as s) {
+      <p class="muted">
+        Inscription par {{ s.email }} le {{ s.created_at | date: 'dd/MM/yyyy HH:mm' }} ·
+        @if (s.confirmed_at) {
+          confirmée le {{ s.confirmed_at | date: 'dd/MM/yyyy' }}
+        } @else {
+          <strong>e-mail non confirmé</strong>
+        }
+        · CGU {{ s.terms_version }} · contrat {{ s.dpa_version }}
+      </p>
+    }
+  </section>
+
+  <section class="block">
+    <h4>Abonnement</h4>
+    <p>
+      <strong>{{ f.subscription.offer?.name ?? 'Aucune offre' }}</strong> ·
+      {{ f.subscription.status_label }}
+      @if (f.subscription.end_date) {
+        · jusqu'au {{ f.subscription.end_date | date: 'dd/MM/yyyy' }}
+      }
+    </p>
+    <ul class="usage">
+      @for (u of f.subscription.usage; track u.resource) {
+        <li [class.full]="u.blocked">
+          {{ u.used }} / {{ limitOf(u.limit) }} {{ resourceLabels[u.resource] }}
+        </li>
+      }
+      <li>{{ f.agents.pending }} agent(s) en attente · {{ f.kiosks }} borne(s)</li>
+    </ul>
+  </section>
+
+  <section class="block">
+    <h4>Administrateurs</h4>
+    <ul class="people">
+      @for (a of f.administrators; track a.id) {
+        <li>
+          <strong>{{ a.name }}</strong>
+          @if (a.owner) {
+            <span class="pq-badge pq-badge-accent">principal</span>
+          }
+          @if (!a.is_active) {
+            <span class="pq-badge">désactivé</span>
+          }
+          <br /><span class="muted"
+            >{{ a.email || a.username }} · dernière connexion
+            {{ a.last_login ? (a.last_login | date: 'dd/MM/yyyy HH:mm') : 'jamais' }}</span
+          >
+        </li>
+      }
+    </ul>
+    <p class="muted">{{ f.accounts.active }} compte(s) actif(s) sur {{ f.accounts.total }}.</p>
+  </section>
+
+  <section class="block actions">
+    @if (canSupport()) {
+      <button type="button" class="pq-btn pq-btn-sm" (click)="open('support')">
+        Accès d'assistance
+      </button>
+      <button type="button" class="pq-btn pq-btn-sm" (click)="open('unlock')">
+        Débloquer un compte
+      </button>
+      @if (f.company.status === 'pending') {
+        <button type="button" class="pq-btn pq-btn-sm" [disabled]="busy()" (click)="resend()">
+          Renvoyer la confirmation
+        </button>
+      }
+    }
+    @if (isAdmin()) {
+      <button type="button" class="pq-btn pq-btn-sm" (click)="open('grant')">
+        Grâce ou capacité
+      </button>
+      <button type="button" class="pq-btn pq-btn-sm" (click)="open('owner')">
+        Changer l'administrateur principal
+      </button>
+    }
+  </section>
+
+  @switch (panel()) {
+    @case ('support') {
+      <form class="block form" (ngSubmit)="openSupport()" #s="ngForm">
+        <p class="muted">
+          Lecture seule, 60 minutes au plus. L'accès apparaît dans le journal d'audit du client.
+        </p>
+        <label class="pq-field"
+          ><span class="pq-label">Motif (vu par le client)</span>
+          <input
+            class="pq-input"
+            name="reason"
+            [(ngModel)]="support.reason"
+            minlength="10"
+            required
+            placeholder="ex. Le client ne voit pas les pointages d'hier"
+        /></label>
+        <label class="pq-field"
+          ><span class="pq-label">Durée (minutes)</span>
+          <input
+            class="pq-input"
+            type="number"
+            min="5"
+            max="60"
+            name="minutes"
+            [(ngModel)]="support.minutes"
+        /></label>
+        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !s.valid">
+          Ouvrir dans un nouvel onglet
+        </button>
+      </form>
+    }
+    @case ('unlock') {
+      <form class="block form" (ngSubmit)="unlock()" #u="ngForm">
+        <label class="pq-field"
+          ><span class="pq-label">Identifiant bloqué après 5 échecs</span>
+          <input class="pq-input" name="username" [(ngModel)]="unlockName" required
+        /></label>
+        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !u.valid">
+          Débloquer
+        </button>
+      </form>
+    }
+    @case ('grant') {
+      <form class="block form" (ngSubmit)="saveGrant()" #g="ngForm">
+        <label class="pq-field"
+          ><span class="pq-label">Motif</span>
+          <input
+            class="pq-input"
+            name="reason"
+            [(ngModel)]="grant.reason"
+            minlength="10"
+            required
+            placeholder="ex. Virement annoncé par le client"
+        /></label>
+        <label class="pq-field"
+          ><span class="pq-label">Grâce jusqu'au (facultatif)</span>
+          <input class="pq-input" type="date" name="grace" [(ngModel)]="grant.grace_until"
+        /></label>
+        <div class="pq-grid-2">
+          <label class="pq-field"
+            ><span class="pq-label">Agents en plus</span>
+            <input
+              class="pq-input"
+              type="number"
+              min="0"
+              name="agents"
+              [(ngModel)]="grant.bonus_agents"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Sites en plus</span>
+            <input
+              class="pq-input"
+              type="number"
+              min="0"
+              name="sites"
+              [(ngModel)]="grant.bonus_sites"
+          /></label>
+        </div>
+        <label class="pq-field"
+          ><span class="pq-label">Capacité jusqu'au</span>
+          <input class="pq-input" type="date" name="until" [(ngModel)]="grant.bonus_until"
+        /></label>
+        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !g.valid">
+          Accorder
+        </button>
+      </form>
+    }
+    @case ('owner') {
+      <form class="block form" (ngSubmit)="changeOwner()" #o="ngForm">
+        <p class="muted">
+          Uniquement sur demande vérifiée (courrier signé, appel au numéro du contrat…).
+        </p>
+        <label class="pq-field"
+          ><span class="pq-label">Nouvel administrateur principal</span>
+          <select class="pq-select" name="user" [(ngModel)]="owner.user" required>
+            @for (a of f.administrators; track a.id) {
+              @if (!a.owner && a.is_active) {
+                <option [value]="a.id">{{ a.name }}</option>
+              }
+            }
+          </select></label
+        >
+        <label class="pq-field"
+          ><span class="pq-label">Comment la demande a été vérifiée</span>
+          <input class="pq-input" name="reason" [(ngModel)]="owner.reason" minlength="10" required
+        /></label>
+        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !o.valid">
+          Changer
+        </button>
+      </form>
+    }
+  }
+
+  <section class="block">
+    <h4>Accès d'assistance</h4>
+    <ul class="history">
+      @for (a of f.support_accesses; track a.id) {
+        <li>
+          <span class="pq-mono muted">{{ a.started_at | date: 'dd/MM HH:mm' }}</span>
+          {{ a.staff }} — {{ a.reason }}
+          <span class="muted"
+            >({{ a.ended_at ? 'terminé' : 'jusqu’à ' + (a.expires_at | date: 'HH:mm') }})</span
+          >
+        </li>
+      } @empty {
+        <li class="muted">Aucun.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="block">
+    <h4>Historique de l'abonnement</h4>
+    <ul class="history">
+      @for (e of f.events; track e.id) {
+        <li>
+          <span class="pq-mono muted">{{ e.created_at | date: 'dd/MM/yyyy' }}</span>
+          {{ eventLabels[e.kind] ?? e.kind }}
+          @if (e.author_name) {
+            <span class="muted">par {{ e.author_name }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="muted">Aucun événement.</li>
+      }
+    </ul>
+  </section>
+}

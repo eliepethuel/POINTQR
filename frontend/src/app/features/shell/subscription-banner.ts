@@ -13,7 +13,13 @@ import { RESOURCE_LABELS } from '../../shared/offers';
   imports: [DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (state.value(); as s) {
+    @if (session.supportEndsAt(); as until) {
+      <p class="banner info" role="status">
+        Accès d'assistance chez {{ session.company()?.legal_name }} : lecture seule, jusqu'à
+        {{ until | date: 'HH:mm' }}. Il figure dans le journal d'audit du client.
+        <button type="button" class="end" (click)="session.endSupport()">Terminer</button>
+      </p>
+    } @else if (state.value(); as s) {
       @if (s.status === 'read_only' || s.status === 'none') {
         <p class="banner danger" role="alert">
           Abonnement expiré : l'espace est en lecture seule et les pointages sont refusés.
@@ -46,6 +52,17 @@ import { RESOURCE_LABELS } from '../../shared/offers';
       font-size: 0.875rem;
       border: 1px solid currentColor;
     }
+    .end {
+      margin-left: 8px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .banner a {
       margin-left: 6px;
       font-weight: 600;
@@ -64,11 +81,12 @@ import { RESOURCE_LABELS } from '../../shared/offers';
 })
 export class SubscriptionBanner {
   private readonly api = inject(Api);
-  private readonly session = inject(Session);
+  protected readonly session = inject(Session);
   protected readonly labels = RESOURCE_LABELS;
 
   protected readonly state = resource({
-    params: () => (this.session.hasRole('owner', 'admin') ? true : undefined),
+    params: () =>
+      this.session.hasRole('owner', 'admin') && !this.session.supportEndsAt() ? true : undefined,
     loader: () => this.api.invoke(subscriptionCurrent),
   });
 
