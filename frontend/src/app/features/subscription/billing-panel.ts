@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -19,6 +20,7 @@ import { billingInvoicesList } from '../../api/fn/billing/billing-invoices-list'
 import { billingOrder } from '../../api/fn/billing/billing-order';
 import { billingPaymentsList } from '../../api/fn/billing/billing-payments-list';
 import { billingQuote } from '../../api/fn/billing/billing-quote';
+import { billingRefresh } from '../../api/fn/billing/billing-refresh';
 import { billingSandboxComplete } from '../../api/fn/billing/billing-sandbox-complete';
 import { reportsCreate } from '../../api/fn/reports/reports-create';
 import { reportsRetrieve } from '../../api/fn/reports/reports-retrieve';
@@ -44,6 +46,9 @@ const STATUSES: Record<string, string> = {
   failed: 'échoué',
   cancelled: 'annulé',
 };
+/** How long the page follows a Mobile Money payment being confirmed (45 × 4 s = 3 min). */
+const FOLLOW_TRIES = 45;
+const FOLLOW_DELAY_MS = 4000;
 
 /**
  * Paying the subscription or extra sites (EF-61, EF-63), payments and invoices (EF-62), and the
@@ -81,10 +86,13 @@ export class BillingPanel {
     months: 1,
     quantity: 1,
     method: 'transfer',
+    phone: '',
   };
   protected readonly quote = signal<Quote | null>(null);
   protected readonly placed = signal<PlacedOrder | null>(null);
   protected readonly busy = signal(false);
+  /** A Mobile Money payment waiting for the payer's confirmation (FeexPay, ADR-0022). */
+  protected readonly waiting = signal<Payment | null>(null);
 
   protected readonly payments = resource({
     loader: () => this.api.invoke(billingPaymentsList, { limit: 50 }),
@@ -104,6 +112,21 @@ export class BillingPanel {
 
   protected readonly exporting = signal(false);
   protected readonly exportUrl = signal<string | null>(null);
+
+  constructor() {
+    // Back from the Wave or Orange page (?paiement=…): ask where the payment stands, once.
+    const ref = this.query.get('paiement');
+    let followed = false;
+    effect(() => {
+      if (followed || !ref || this.query.get('simulation') === '1') return;
+      const payment = (this.payments.value()?.results ?? []).find(
+        (p) => p.reference === ref && p.status === 'pending' && p.method !== 'transfer',
+      );
+      if (!payment) return;
+      followed = true;
+      void this.follow(payment);
+    });
+  }
 
   /** « 18.00 » → « 18 », « 18.50 » → « 18,5 ». */
   protected rate(value: string): string {
@@ -135,7 +158,44 @@ export class BillingPanel {
       }
       this.quote.set(null); // a new order needs a new quote: no double order by mistake
       this.placed.set(placed);
+      if (placed.payment.status === 'paid') this.settled(placed.payment);
+      else if (placed.confirm_on_phone) void this.follow(placed.payment);
     });
+  }
+
+  /** Follow a payment the payer confirms on the phone, until it is paid, refused or too long. */
+  protected async follow(payment: Payment): Promise<void> {
+    this.waiting.set(payment);
+    try {
+      let current = payment;
+      for (let i = 0; i < FOLLOW_TRIES && current.status === 'pending'; i++) {
+        if (i > 0) await new Promise((r) => setTimeout(r, FOLLOW_DELAY_MS));
+        current = await this.api.invoke(billingRefresh, { id: payment.id });
+      }
+      if (current.status === 'pending') {
+        this.toast.show(
+          'Paiement toujours en attente : il sera activé dès la confirmation de l’opérateur.',
+        );
+      } else {
+        this.settled(current);
+      }
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    } finally {
+      this.waiting.set(null);
+      this.payments.reload();
+    }
+  }
+
+  private settled(payment: Payment): void {
+    if (payment.status === 'paid') {
+      this.toast.success(`Paiement ${payment.reference} reçu : votre commande est active.`);
+      this.placed.set(null);
+      this.invoices.reload();
+      this.paid.emit();
+    } else if (payment.status === 'failed') {
+      this.toast.error(`Paiement ${payment.reference} refusé par l’opérateur.`);
+    }
   }
 
   protected async cancel(payment: Payment): Promise<void> {
@@ -189,6 +249,7 @@ export class BillingPanel {
   private body(): OrderRequest {
     const body: OrderRequest = { ...this.order };
     if (body.kind === 'extra_site') body.offer = null;
+    if (body.method === 'transfer') delete body.phone;
     return body;
   }
 
