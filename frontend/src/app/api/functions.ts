@@ -71,6 +71,8 @@ export type { BillingPaymentsRetrieve$Params as BillingPaymentsRetrieve$Params }
 export { billingPaymentsRetrieve as billingPaymentsRetrieve } from './fn/billing/billing-payments-retrieve';
 export type { BillingCancel$Params as BillingCancel$Params } from './fn/billing/billing-cancel';
 export { billingCancel as billingCancel } from './fn/billing/billing-cancel';
+export type { BillingRefresh$Params as BillingRefresh$Params } from './fn/billing/billing-refresh';
+export { billingRefresh as billingRefresh } from './fn/billing/billing-refresh';
 export type { BillingSandboxComplete$Params as BillingSandboxComplete$Params } from './fn/billing/billing-sandbox-complete';
 export { billingSandboxComplete as billingSandboxComplete } from './fn/billing/billing-sandbox-complete';
 export type { BillingOrder$Params as BillingOrder$Params } from './fn/billing/billing-order';
