@@ -22,6 +22,13 @@ class OrderSerializer(serializers.Serializer[Any]):
     method = serializers.ChoiceField(
         choices=Payment.Method.choices, default=Payment.Method.TRANSFER
     )
+    phone = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=20,
+        write_only=True,
+        help_text="Numéro Mobile Money du payeur (FeexPay), par exemple 07 00 00 00 00.",
+    )
 
 
 class QuoteSerializer(serializers.Serializer[Any]):
@@ -82,6 +89,9 @@ class PlacedOrderSerializer(serializers.Serializer[Any]):
     payment = PaymentSerializer()
     transfer_details = serializers.CharField(allow_null=True)
     checkout_url = serializers.CharField(allow_null=True)
+    confirm_on_phone = serializers.BooleanField(
+        help_text="Le payeur valide le paiement sur son téléphone (MTN)."
+    )
 
 
 class InvoiceSerializer(serializers.ModelSerializer[Invoice]):

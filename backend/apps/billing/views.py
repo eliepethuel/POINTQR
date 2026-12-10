@@ -81,15 +81,24 @@ class PaymentViewSet(
         payment = services.place_order(
             company_of(request), q, method=payload.validated_data["method"], author=request.user
         )
+        checkout = providers.start(payment, phone=payload.validated_data.get("phone", ""))
+        payment.refresh_from_db()
         transfer = payment.method == Payment.Method.TRANSFER
         return Response(
             {
                 "payment": PaymentSerializer(payment).data,
                 "transfer_details": settings.BANK_TRANSFER_DETAILS if transfer else None,
-                "checkout_url": providers.checkout_url(payment),
+                "checkout_url": checkout.url,
+                "confirm_on_phone": checkout.confirm_on_phone,
             },
             status=201,
         )
+
+    @extend_schema(operation_id="billing_refresh", request=None, responses=PaymentSerializer)
+    @action(detail=True, methods=["post"])
+    def refresh(self, request: Request, pk: Any = None) -> Response:
+        """Ask the provider where a pending Mobile Money payment stands."""
+        return Response(PaymentSerializer(providers.refresh(self.get_object())).data)
 
     @extend_schema(operation_id="billing_cancel", request=None, responses=PaymentSerializer)
     @action(detail=True, methods=["post"])
@@ -150,13 +159,12 @@ class WebhookView(APIView):
 
     def post(self, request: Request) -> Response:
         callback = providers.parse_callback(request.body, request.META)
-        payment = Payment.objects.filter(reference=callback.reference).first()
+        if callback.status == "ignored":
+            return Response({"ok": True})
+        payment = providers.find(callback)
         if payment is None:
             raise DomainError("Paiement inconnu.", code="unknown_payment", status_code=404)
-        if callback.status == "paid":
-            services.mark_paid(payment, provider_reference=callback.provider_reference)
-        elif callback.status == "failed":
-            services.fail(payment, provider_reference=callback.provider_reference)
+        providers.settle(payment, callback.status, callback.provider_reference)
         return Response({"ok": True})
 
 
