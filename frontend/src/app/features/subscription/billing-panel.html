@@ -99,6 +99,20 @@
           }
         </select></label
       >
+      @if (order.method !== 'transfer') {
+        <label class="pq-field"
+          ><span class="pq-label">Numéro {{ methods[order.method ?? 'transfer'] }}</span>
+          <input
+            class="pq-input"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            name="phone"
+            placeholder="07 00 00 00 00"
+            [(ngModel)]="order.phone"
+            required
+        /></label>
+      }
     </div>
     @if (!mobileMoney()) {
       <p class="muted">Le paiement Mobile Money arrive bientôt : réglez par virement.</p>
@@ -139,6 +153,15 @@
         </p>
         <p class="muted">{{ p.transfer_details }}</p>
       }
+    </div>
+  }
+  @if (waiting(); as w) {
+    <div class="placed" role="status" aria-live="polite">
+      <p>
+        <strong>Validez le paiement sur votre téléphone</strong> : {{ fcfa(w.amount_ttc) }} TTC,
+        {{ methods[w.method] }}, référence <span class="pq-mono">{{ w.reference }}</span>.
+      </p>
+      <p class="muted">Cette page se met à jour dès la confirmation de l’opérateur.</p>
     </div>
   }
 </section>

@@ -286,6 +286,11 @@ def _beat_schedule() -> dict[str, Any]:
             "task": "attendance.absence_alerts",
             "schedule": crontab(minute="*/15", hour="5-12"),
         },
+        # ADR-0022: pending Mobile Money payments whose webhook is late or lost.
+        "check-pending-payments": {
+            "task": "billing.check_pending_payments",
+            "schedule": crontab(minute="*/5"),
+        },
     }
 
 
@@ -309,10 +314,17 @@ DPA_VERSION = env("DPA_VERSION", default="2026-12")
 VAT_RATE = env.float("VAT_RATE", default=18.0)  # to be confirmed by the accountant (§11)
 EXTRA_SITE_MONTHLY_PRICE = env.int("EXTRA_SITE_MONTHLY_PRICE", default=5000)
 PIONEER_DISCOUNT_PERCENT = env.int("PIONEER_DISCOUNT_PERCENT", default=30)
-#: "" (transfer only), "sandbox" (local simulation) or "webhook" (aggregator, signed callbacks).
+#: "" (transfer only), "sandbox" (local simulation), "webhook" (generic signed callbacks) or
+#: "feexpay" (PQR-017, ADR-0022).
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="")
 PAYMENT_CHECKOUT_URL = env("PAYMENT_CHECKOUT_URL", default="")
 PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET", default="")
+#: FeexPay: sandbox by default; production is https://api-v2.feexpay.me with live keys.
+FEEXPAY_API_URL = env("FEEXPAY_API_URL", default="https://sandbox-api.feexpay.me")
+FEEXPAY_API_KEY = env("FEEXPAY_API_KEY", default="")
+FEEXPAY_SHOP_ID = env("FEEXPAY_SHOP_ID", default="")
+#: Secret of the webhook URL (fxp_whsec_…), shown once in the FeexPay dashboard.
+FEEXPAY_WEBHOOK_SECRET = env("FEEXPAY_WEBHOOK_SECRET", default="")
 #: Shown on the transfer instructions and on the invoices.
 BANK_TRANSFER_DETAILS = env(
     "BANK_TRANSFER_DETAILS",

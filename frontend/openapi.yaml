@@ -847,6 +847,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Payment'
           description: ''
+  /api/v1/billing/payments/{id}/refresh/:
+    post:
+      operationId: billing_refresh
+      description: Ask the provider where a pending Mobile Money payment stands.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
   /api/v1/billing/payments/{id}/sandbox-complete/:
     post:
       operationId: billing_sandbox_complete
@@ -6851,6 +6874,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/PaymentMethodEnum'
           default: transfer
+        phone:
+          type: string
+          writeOnly: true
+          description: Numéro Mobile Money du payeur (FeexPay), par exemple 07 00
+            00 00 00.
+          maxLength: 20
       required:
       - kind
     OrgTreeNode:
@@ -8282,8 +8311,12 @@ components:
         checkout_url:
           type: string
           nullable: true
+        confirm_on_phone:
+          type: boolean
+          description: Le payeur valide le paiement sur son téléphone (MTN).
       required:
       - checkout_url
+      - confirm_on_phone
       - payment
       - transfer_details
     PlatformRoleEnum:
