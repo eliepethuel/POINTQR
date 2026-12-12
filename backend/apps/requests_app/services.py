@@ -1,5 +1,6 @@
 """Justifications and corrections, validated in one level by an administrator (RG-22, EF-29 to EF-32)."""
 
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -22,6 +23,19 @@ MAX_ATTACHMENT = 5 * 1024 * 1024
 ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 
 
+def _sniff(head: bytes) -> str | None:
+    """The real format, read from the first bytes: the browser's content type can be forged."""
+    if head.startswith(b"%PDF-"):
+        return ".pdf"
+    if head.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
 def _validate_attachment(upload: Any) -> None:
     if upload is None:
         return
@@ -29,10 +43,15 @@ def _validate_attachment(upload: Any) -> None:
         raise DomainError(
             "Pièce jointe trop lourde (5 Mo maximum).", code="file_too_large", status_code=400
         )
-    if upload.content_type not in ALLOWED_TYPES:
+    head = upload.read(12)
+    upload.seek(0)
+    extension = _sniff(head)
+    if upload.content_type not in ALLOWED_TYPES or extension is None:
         raise DomainError(
             "Formats acceptés : PDF, JPEG, PNG, WebP.", code="file_type", status_code=400
         )
+    # Stored under a random name with the real extension: never the name chosen by the sender.
+    upload.name = f"{uuid.uuid4().hex}{extension}"
 
 
 def create(

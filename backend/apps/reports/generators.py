@@ -1,6 +1,5 @@
 """Report builders. Figures come only from WorkDay rows, so they always match the dashboard (R9)."""
 
-import csv
 import io
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,6 +20,7 @@ from reportlab.pdfgen.canvas import Canvas
 from apps.attendance.models import CheckIn, WorkDay
 from apps.organization.models import Agent
 from apps.tenancy.models import Company
+from common.spreadsheet import SafeWriter, safe_row
 
 Progress = Callable[[int], None]
 VIOLET = colors.HexColor("#7C5CFF")
@@ -127,7 +127,7 @@ def _sheet(title: str, headers: list[str], rows: list[list[Any]]) -> bytes:
         cell.fill = PatternFill("solid", fgColor="7C5CFF")
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     for row in rows:
-        ws.append(row)
+        ws.append(safe_row(row))
     for i, header in enumerate(headers, start=1):
         ws.column_dimensions[get_column_letter(i)].width = max(12, len(header) + 2)
     ws.freeze_panes = "A2"
@@ -251,7 +251,7 @@ def checkins_csv(
     )
     out = io.StringIO()
     out.write("﻿")
-    writer = csv.writer(out, delimiter=";")
+    writer = SafeWriter(out, delimiter=";")
     writer.writerow(
         [
             "Matricule",
@@ -626,7 +626,7 @@ def full_export_zip(
 def _csv(columns: list[str], rows: Any) -> str:
     out = io.StringIO()
     out.write("﻿")
-    writer = csv.writer(out, delimiter=";")
+    writer = SafeWriter(out, delimiter=";")
     writer.writerow(columns)
     for row in rows:
         writer.writerow(["" if v is None else v for v in row])

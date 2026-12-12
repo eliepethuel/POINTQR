@@ -4,6 +4,7 @@ import csv
 import io
 import re
 import unicodedata
+import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import IO, Any
@@ -33,6 +34,10 @@ COLUMNS: dict[str, str] = {
 }
 REQUIRED = ("employee_number", "last_name", "first_names")
 MAX_ROWS = 5000
+#: An import file is a list of people: a few hundred kilobytes. Larger means a mistake or an attack.
+MAX_FILE_BYTES = 5 * 1024 * 1024
+#: An .xlsx is a ZIP: its unpacked size is checked before reading (« zip bomb »).
+MAX_UNPACKED_BYTES = 50 * 1024 * 1024
 
 
 @dataclass(slots=True)
@@ -57,6 +62,15 @@ def _normalise(header: Any) -> str:
 
 
 def _rows_from_xlsx(stream: IO[bytes]) -> Iterator[list[Any]]:
+    # openpyxl reads the XML with defusedxml (installed): no entity expansion, no external entity.
+    try:
+        with zipfile.ZipFile(stream) as archive:
+            unpacked = sum(info.file_size for info in archive.infolist())
+    except zipfile.BadZipFile as exc:
+        raise ValueError("Fichier Excel illisible : enregistrez-le de nouveau en .xlsx.") from exc
+    if unpacked > MAX_UNPACKED_BYTES:
+        raise ValueError("Fichier Excel trop volumineux une fois décompressé.")
+    stream.seek(0)
     workbook = load_workbook(stream, read_only=True, data_only=True)
     sheet = workbook.active
     if sheet is None:
@@ -73,6 +87,9 @@ def _rows_from_csv(stream: IO[bytes]) -> Iterator[list[Any]]:
 
 
 def read_rows(filename: str, stream: IO[bytes]) -> Iterable[list[Any]]:
+    size = getattr(stream, "size", None)
+    if size is not None and size > MAX_FILE_BYTES:
+        raise ValueError("Fichier trop lourd (5 Mo maximum).")
     if filename.lower().endswith((".xlsx", ".xlsm")):
         return _rows_from_xlsx(stream)
     if filename.lower().endswith((".csv", ".txt")):
