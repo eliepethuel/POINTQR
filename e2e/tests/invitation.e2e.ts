@@ -32,7 +32,7 @@ test('le RH invite un agent, qui active son accès puis arrive sur l’applicati
   await expect(agent.page.getByText(username)).toBeVisible();
   await agent.page.getByLabel('Mot de passe', { exact: true }).fill('Ma-cle-de-pointage-2026');
   await agent.page.getByLabel('Confirmez le mot de passe').fill('Ma-cle-de-pointage-2026');
-  await agent.page.getByRole('button', { name: 'Activer mon accès' }).click();
+  await agent.page.getByRole('button', { name: 'Enregistrer mon mot de passe' }).click();
   await expect(agent.page).toHaveURL(/\/agent/);
   await expect(agent.page.getByRole('button', { name: 'Activer ce téléphone' })).toBeVisible();
 

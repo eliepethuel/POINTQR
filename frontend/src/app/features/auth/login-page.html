@@ -74,6 +74,12 @@
               required
             />
           </label>
+          <a
+            class="forgot"
+            routerLink="/mot-de-passe-oublie"
+            [queryParams]="{ entreprise: companyCode || null }"
+            >Mot de passe oublié ?</a
+          >
           <button
             class="pq-btn pq-btn-highlight submit"
             type="submit"
