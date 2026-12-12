@@ -2390,6 +2390,59 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/platform/companies/{id}/delete/:
+    post:
+      operationId: platform_companies_delete
+      description: Final deletion of a suspended company and its data; invoices are
+        kept.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyDeleteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyDeleted'
+          description: ''
+  /api/v1/platform/companies/{id}/deletion-preview/:
+    get:
+      operationId: platform_companies_deletion_preview
+      description: What deleting this company would remove (super-administrator only).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyDeletionPreview'
+          description: ''
   /api/v1/platform/companies/{id}/grant/:
     post:
       operationId: platform_companies_grant
@@ -5277,6 +5330,89 @@ components:
       - slug
       - status
       - timezone
+    CompanyDeleteRequest:
+      type: object
+      properties:
+        confirm_code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - confirm_code
+      - reason
+    CompanyDeleted:
+      type: object
+      properties:
+        accounts:
+          type: integer
+        agents:
+          type: integer
+        sites:
+          type: integer
+        kiosks:
+          type: integer
+        checkins:
+          type: integer
+        invoices_kept:
+          type: integer
+        deletable:
+          type: boolean
+        blocked_reason:
+          type: string
+        id:
+          type: string
+          format: uuid
+        legal_name:
+          type: string
+        code:
+          type: string
+        rows:
+          type: integer
+      required:
+      - accounts
+      - agents
+      - blocked_reason
+      - checkins
+      - code
+      - deletable
+      - id
+      - invoices_kept
+      - kiosks
+      - legal_name
+      - rows
+      - sites
+    CompanyDeletionPreview:
+      type: object
+      properties:
+        accounts:
+          type: integer
+        agents:
+          type: integer
+        sites:
+          type: integer
+        kiosks:
+          type: integer
+        checkins:
+          type: integer
+        invoices_kept:
+          type: integer
+        deletable:
+          type: boolean
+        blocked_reason:
+          type: string
+      required:
+      - accounts
+      - agents
+      - blocked_reason
+      - checkins
+      - deletable
+      - invoices_kept
+      - kiosks
+      - sites
     CompanyOverview:
       type: object
       properties:
@@ -8056,6 +8192,8 @@ components:
           title: Référence
         company_name:
           type: string
+          description: 'A deleted company leaves its paid orders: the invoice still
+            names the client.'
           readOnly: true
         kind:
           allOf:

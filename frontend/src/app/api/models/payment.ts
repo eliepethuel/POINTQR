@@ -8,6 +8,10 @@ export interface Payment {
   amount_ht: number;
   amount_ttc: number;
   billing: string;
+
+  /**
+   * A deleted company leaves its paid orders: the invoice still names the client.
+   */
   company_name: string;
   created_at: string;
   discount: number;
