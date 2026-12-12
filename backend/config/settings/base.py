@@ -188,6 +188,9 @@ REST_FRAMEWORK = {
     },
 }
 
+#: /api/docs/ and /api/schema/: on in development, off in production unless asked for.
+API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=DEBUG)
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "PointQR API",
     "DESCRIPTION": "API de pointage par QR code dynamique — « Le pointage qui ne ment pas. »",

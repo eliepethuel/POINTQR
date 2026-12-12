@@ -9,8 +9,8 @@ export interface LiveEvent {
 }
 
 /**
- * WebSocket to /ws/dashboard/ (JWT in the query string, scoped by the server to the company or
- * the manager's teams). Reconnects with exponential backoff.
+ * WebSocket to /ws/dashboard/, scoped by the server to the company. The JWT travels in the
+ * subprotocol list, never in the URL (logged by proxies). Reconnects with exponential backoff.
  */
 @Injectable({ providedIn: 'root' })
 export class DashboardSocket {
@@ -38,9 +38,10 @@ export class DashboardSocket {
     const token = this.session.token();
     if (!token) return;
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(
-      `${scheme}://${location.host}/ws/dashboard/?token=${encodeURIComponent(token)}`,
-    );
+    const socket = new WebSocket(`${scheme}://${location.host}/ws/dashboard/`, [
+      'pointqr.v1',
+      `bearer.${token}`,
+    ]);
     this.socket = socket;
     socket.onopen = () => {
       this.retry = 0;

@@ -63,7 +63,7 @@ check(
 )
 
 status, _, body = get("/api/schema/")
-check("OpenAPI schema served", status == 200 and b"openapi" in body[:200])
+check("API documentation closed in production", status == 404)
 
 if failures:
     sys.exit(f"{len(failures)} smoke check(s) failed")

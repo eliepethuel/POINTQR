@@ -74,7 +74,7 @@ Linux / macOS : mêmes cibles avec `make` (`make env db-init install migrate sup
 | http://localhost:4200/agent | Application agent (PWA) |
 | http://localhost:4200/plateforme | Espace éditeur (super-admin) |
 | http://localhost:8000/api/docs/ | Documentation de l'API (Swagger) |
-| http://localhost:8000/api/schema/ | Schéma OpenAPI 3 |
+| http://localhost:8000/api/schema/ | Schéma OpenAPI 3 (développement ; fermé en production, `API_DOCS_ENABLED`) |
 
 ## Avec Docker
 

@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
@@ -97,6 +98,10 @@ class KioskViewSet(
         return Response(KioskSerializer(kiosk).data)
 
 
+#: Wrong pairing codes accepted per company during a code's lifetime (15 minutes).
+PAIRING_FAILURES_MAX = 20
+
+
 class KioskPairView(APIView):
     """The tablet exchanges the 6-digit code for its identity, key and machine token."""
 
@@ -123,8 +128,22 @@ class KioskPairView(APIView):
             raise DomainError("Entreprise suspendue.", code="company_suspended", status_code=403)
         data = PairRequestSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        with transaction.atomic():
-            result = services.pair(data.validated_data["code"])
+        # 6 digits: besides the per-IP limit, a company accepts few wrong codes per quarter hour,
+        # so many machines together cannot try the million combinations.
+        failures_key = f"pq:pair-failures:{company.id}"
+        if cache.get(failures_key, 0) >= PAIRING_FAILURES_MAX:
+            raise DomainError(
+                "Trop de codes erronés : réessayez dans 15 minutes.",
+                code="pairing_locked",
+                status_code=429,
+            )
+        try:
+            with transaction.atomic():
+                result = services.pair(data.validated_data["code"])
+        except DomainError:
+            cache.add(failures_key, 0, int(services.PAIRING_TTL.total_seconds()))
+            cache.incr(failures_key)
+            raise
         site = result.kiosk.site
         return Response(
             {
