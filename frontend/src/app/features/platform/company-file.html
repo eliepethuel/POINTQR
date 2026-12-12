@@ -72,6 +72,9 @@
       <button type="button" class="pq-btn pq-btn-sm" (click)="open('unlock')">
         Débloquer un compte
       </button>
+      <button type="button" class="pq-btn pq-btn-sm" (click)="open('mfa')">
+        Double authentification perdue
+      </button>
       @if (f.company.status === 'pending') {
         <button type="button" class="pq-btn pq-btn-sm" [disabled]="busy()" (click)="resend()">
           Renvoyer la confirmation
@@ -116,6 +119,37 @@
         /></label>
         <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !s.valid">
           Ouvrir dans un nouvel onglet
+        </button>
+      </form>
+    }
+    @case ('mfa') {
+      <form class="block form" (ngSubmit)="resetMfa()" #m="ngForm">
+        <label class="pq-field"
+          ><span class="pq-label">Administrateur qui a perdu son téléphone</span>
+          <select class="pq-select" name="user" [(ngModel)]="mfa.user" required>
+            @for (a of f.administrators; track a.id) {
+              @if (a.is_active) {
+                <option [value]="a.id">{{ a.name }}{{ a.owner ? ' (principal)' : '' }}</option>
+              }
+            }
+          </select></label
+        >
+        <label class="pq-field"
+          ><span class="pq-label">Vérification faite (visible dans le journal du client)</span>
+          <input
+            class="pq-input"
+            name="reason"
+            [(ngModel)]="mfa.reason"
+            minlength="5"
+            required
+            placeholder="ex. appel au numéro du contrat, pièce d'identité vérifiée"
+        /></label>
+        <p class="pq-hint">
+          À sa prochaine connexion, il scannera un nouveau QR. Ne le faites qu'après avoir vérifié
+          son identité.
+        </p>
+        <button type="submit" class="pq-btn pq-btn-danger" [disabled]="busy() || !m.valid">
+          Réinitialiser
         </button>
       </form>
     }

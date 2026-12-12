@@ -57,8 +57,14 @@ export const routes: Routes = [
   },
   {
     path: 'activation',
-    title: 'Activer mon accès · PointQR',
+    title: 'Choisir mon mot de passe · PointQR',
     loadComponent: () => import('./features/auth/activation-page').then((m) => m.ActivationPage),
+  },
+  {
+    path: 'mot-de-passe-oublie',
+    title: 'Mot de passe oublié · PointQR',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/forgot-page').then((m) => m.ForgotPage),
   },
   {
     path: 'installer',
