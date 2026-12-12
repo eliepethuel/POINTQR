@@ -196,6 +196,9 @@ def _purge(cursor: Any, company: Company) -> int:
             f'DELETE FROM "{model._meta.db_table}" WHERE "{pk}" IN (SELECT pk FROM "{tmp}")'  # noqa: S608
         )
         total += int(cursor.rowcount)
+    # Dropped now, not at commit: another deletion may follow in the same transaction.
+    for tmp in marked.values():
+        cursor.execute(f'DROP TABLE "{tmp}"')
     return total
 
 

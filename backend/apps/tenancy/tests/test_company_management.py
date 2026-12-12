@@ -206,3 +206,15 @@ def test_invoices_are_kept_without_the_company(company_x):
 
     rows = _staff("finance").get("/api/v1/platform/payments/").json()["results"]
     assert [r["company_name"] for r in rows] == ["Ministère X"]
+
+
+def test_two_companies_are_deleted_in_one_transaction(company_x, company_y):
+    """A script (or a test) may delete several companies before committing."""
+    from apps.tenancy import purge
+
+    for company in (company_x, company_y):
+        _populate(company)
+        _suspend(company)
+    for company in (company_x, company_y):
+        purge.delete_company(company, actor=None, confirm_code=company.code, reason="Nettoyage")
+    assert not Company.objects.filter(id__in=[company_x.id, company_y.id]).exists()
