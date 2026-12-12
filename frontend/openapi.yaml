@@ -629,6 +629,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
           description: ''
+  /api/v1/auth/password/forgot/:
+    post:
+      operationId: auth_forgot_password
+      description: 'Forgotten password: a link by e-mail. Same answer whether the
+        account exists or not.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh
@@ -2539,6 +2557,32 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/platform/companies/{id}/reset-mfa/:
+    post:
+      operationId: platform_companies_reset_mfa
+      description: 'Lost authenticator phone, on a verified request: the next sign-in
+        enrols a new one.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) entreprise.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetSecondFactorRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/companies/{id}/subscription-history/:
     get:
       operationId: platform_companies_subscription_history
@@ -4437,6 +4481,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
           description: ''
+  /api/v1/users/{id}/reset-mfa/:
+    post:
+      operationId: users_reset_mfa
+      description: The main administrator removes a secondary administrator's lost
+        authenticator.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/users/{id}/reset-password/:
+    post:
+      operationId: users_reset_password
+      description: A new single-use link (24 h), e-mailed if the account has an address,
+        else shown.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetLink'
+          description: ''
   /api/v1/workdays/:
     get:
       operationId: workdays_list
@@ -5918,6 +6006,21 @@ components:
         * `branding` - Logo et couleurs de l'entreprise
         * `advanced_stats` - Statistiques consolidées avancées
         * `deployment_support` - Accompagnement au déploiement
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        company_code:
+          type: string
+          minLength: 1
+          maxLength: 12
+        identifier:
+          type: string
+          minLength: 1
+          description: Identifiant ou adresse e-mail.
+          maxLength: 254
+      required:
+      - company_code
+      - identifier
     FrequencyEnum:
       enum:
       - weekly
@@ -8949,6 +9052,33 @@ components:
         * `approved` - Validée
         * `rejected` - Refusée
         * `cancelled` - Annulée
+    ResetLink:
+      type: object
+      properties:
+        link:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        sent_to:
+          type: string
+      required:
+      - expires_at
+      - link
+      - sent_to
+    ResetSecondFactorRequest:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+      - reason
+      - user
     ResourceEnum:
       enum:
       - agents
