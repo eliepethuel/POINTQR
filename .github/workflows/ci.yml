@@ -108,6 +108,13 @@ jobs:
       - uses: actions/checkout@v5
       - name: Environment with random secrets
         run: sh infra/scripts/init-env.sh
+      - name: Production overlay is valid (HTTPS, e-mail, backups)
+        run: |
+          mv .env /tmp/dev.env
+          ENV_TEMPLATE=.env.production.example sh infra/scripts/init-env.sh
+          sed -i 's/^DOMAIN=$/DOMAIN=app.example.test/; s/^ACME_EMAIL=$/ACME_EMAIL=ops@example.test/' .env
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
+          mv /tmp/dev.env .env
       - name: Build images
         run: docker compose build
       - name: Start the stack

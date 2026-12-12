@@ -1,0 +1,106 @@
+# Production on one server: HTTPS (Caddy), real e-mail, daily backups, rotated logs.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Every value comes from .env (see .env.production.example); the runbook is in the
+# documentation folder (DEPLOIEMENT.md).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-prod-env: &prod-env
+  # localhost: the container health check calls the API from inside.
+  DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set DOMAIN in .env},backend,localhost
+  CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
+  SECURE_SSL_REDIRECT: "true"
+  FRONTEND_URL: https://${DOMAIN}
+  TENANT_BASE_DOMAINS: ${DOMAIN}
+  # Browser → Caddy → nginx → Django: the client address is two hops back (rate limits).
+  NUM_PROXIES: ${NUM_PROXIES:-2}
+  EMAIL_URL: ${EMAIL_URL:?set EMAIL_URL in .env (Brevo SMTP)}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?set DEFAULT_FROM_EMAIL in .env}
+  APP_VERSION: ${APP_VERSION:?set APP_VERSION in .env}
+  API_DOCS_ENABLED: "false"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+    logging: *logging
+
+  web:
+    # Reached through Caddy only: no port opened on the server.
+    ports: !reset []
+    logging: *logging
+
+  backend:
+    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    env_file: [.env]
+    environment: *prod-env
+    logging: *logging
+
+  migrate:
+    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    env_file: [.env]
+    environment: *prod-env
+    logging: *logging
+
+  worker:
+    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    env_file: [.env]
+    environment: *prod-env
+    logging: *logging
+
+  beat:
+    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    env_file: [.env]
+    environment: *prod-env
+    logging: *logging
+
+  postgres:
+    logging: *logging
+
+  redis:
+    logging: *logging
+
+  storage:
+    logging: *logging
+
+  # Real e-mail goes through EMAIL_URL: the local catcher does not start in production.
+  mailpit:
+    profiles: ["local-mail"]
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGUSER: ${POSTGRES_OWNER_USER:-pointqr_owner}
+      PGPASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-pointqr}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-02}
+      TZ: ${TZ:-Africa/Abidjan}
+    volumes:
+      - ./infra/backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
