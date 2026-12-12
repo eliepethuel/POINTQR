@@ -193,6 +193,10 @@ export type { PlatformCompaniesChangeOffer$Params as PlatformCompaniesChangeOffe
 export { platformCompaniesChangeOffer as platformCompaniesChangeOffer } from './fn/platform/platform-companies-change-offer';
 export type { PlatformCompaniesChangeOwner$Params as PlatformCompaniesChangeOwner$Params } from './fn/platform/platform-companies-change-owner';
 export { platformCompaniesChangeOwner as platformCompaniesChangeOwner } from './fn/platform/platform-companies-change-owner';
+export type { PlatformCompaniesDelete$Params as PlatformCompaniesDelete$Params } from './fn/platform/platform-companies-delete';
+export { platformCompaniesDelete as platformCompaniesDelete } from './fn/platform/platform-companies-delete';
+export type { PlatformCompaniesDeletionPreview$Params as PlatformCompaniesDeletionPreview$Params } from './fn/platform/platform-companies-deletion-preview';
+export { platformCompaniesDeletionPreview as platformCompaniesDeletionPreview } from './fn/platform/platform-companies-deletion-preview';
 export type { PlatformCompaniesGrant$Params as PlatformCompaniesGrant$Params } from './fn/platform/platform-companies-grant';
 export { platformCompaniesGrant as platformCompaniesGrant } from './fn/platform/platform-companies-grant';
 export type { PlatformCompaniesOverview$Params as PlatformCompaniesOverview$Params } from './fn/platform/platform-companies-overview';
