@@ -1,0 +1,17 @@
+# TLS in front of the PointQR stack (docker-compose.prod.yml). Caddy obtains and renews the
+# Let's Encrypt certificate for $DOMAIN by itself; ports 80 and 443 must reach this server.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# The web container serves the app and proxies /api and /ws to Django.
+	reverse_proxy web:8080
+}
