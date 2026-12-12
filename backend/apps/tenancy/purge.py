@@ -86,17 +86,20 @@ def delete_company(
             rows = _purge(cursor, company)
             # Checked now, not at commit: a dangling reference rolls the whole deletion back.
             cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+            cursor.execute("SET CONSTRAINTS ALL DEFERRED")  # Django's default, for what follows
             cursor.execute("SELECT set_config(%s, '', true)", [PURGE_SETTING])
-        record(
-            "company.deleted",
-            None,
-            actor=actor,
-            request=request,
-            object_type="tenancy.company",
-            object_id=identity["id"],
-            before=identity,
-            after={"reason": reason.strip(), "rows": rows, "invoices_kept": kept},
-        )
+        # The entry belongs to the platform log, whatever scope the caller runs in (API, script).
+        with tenant_context(None, platform=True):
+            record(
+                "company.deleted",
+                None,
+                actor=actor,
+                request=request,
+                object_type="tenancy.company",
+                object_id=identity["id"],
+                before=identity,
+                after={"reason": reason.strip(), "rows": rows, "invoices_kept": kept},
+            )
         transaction.on_commit(lambda: _delete_files(files))
     # The data is gone: a cache that cannot be reached must not report a failure.
     with suppress(Exception):
