@@ -22,6 +22,22 @@ class ActivationSerializer(serializers.Serializer[Any]):
     password = serializers.CharField(max_length=128, trim_whitespace=False)
 
 
+class ForgotPasswordSerializer(serializers.Serializer[Any]):
+    company_code = serializers.CharField(max_length=12)
+    identifier = serializers.CharField(max_length=254, help_text="Identifiant ou adresse e-mail.")
+
+
+class ResetLinkSerializer(serializers.Serializer[Any]):
+    link = serializers.CharField()
+    expires_at = serializers.DateTimeField()
+    sent_to = serializers.CharField(allow_blank=True)
+
+
+class ResetSecondFactorSerializer(serializers.Serializer[Any]):
+    user = serializers.UUIDField()
+    reason = serializers.CharField(min_length=5, max_length=500)
+
+
 class ActivationInfoSerializer(serializers.Serializer[Any]):
     first_name = serializers.CharField()
     username = serializers.CharField()
