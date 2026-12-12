@@ -1,8 +1,11 @@
-"""WebSocket ``/ws/dashboard/?token=<access JWT>``: live events for one company and the manager's
-scope only (checkin.accepted, checkin.refused, kiosk.status, request.created)."""
+"""WebSocket ``/ws/dashboard/``: live events for one company (checkin.accepted, checkin.refused,
+kiosk.status, request.created), administrators only.
+
+The access JWT travels in the subprotocol list (``["pointqr.v1", "bearer.<jwt>"]``), not in the
+URL: query strings end up in proxy and server access logs.
+"""
 
 from typing import Any
-from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
@@ -27,15 +30,22 @@ def _scope_for(user_id: str, company_id: str) -> list[str] | None:
         return [company_group(company_id)]
 
 
+PROTOCOL = "pointqr.v1"
+BEARER = "bearer."
+
+
+def _bearer(subprotocols: list[str]) -> str:
+    return next((p[len(BEARER) :] for p in subprotocols if p.startswith(BEARER)), "")
+
+
 class DashboardConsumer(AsyncJsonWebsocketConsumer):
     groups_joined: list[str]
 
     async def connect(self) -> None:
         self.groups_joined = []
-        query = parse_qs(self.scope.get("query_string", b"").decode())
-        raw = (query.get("token") or [""])[0]
+        raw = _bearer(list(self.scope.get("subprotocols") or []))
         try:
-            token = AccessToken(raw)
+            token = AccessToken(raw)  # type: ignore[arg-type]  # a raw JWT string
         except TokenError:
             await self.close(code=4401)
             return
@@ -50,7 +60,7 @@ class DashboardConsumer(AsyncJsonWebsocketConsumer):
         for group in groups:
             await self.channel_layer.group_add(group, self.channel_name)
         self.groups_joined = groups
-        await self.accept()
+        await self.accept(subprotocol=PROTOCOL)
         await self.send_json({"event": "hello", "payload": {"groups": len(groups)}})
 
     async def disconnect(self, code: int) -> None:

@@ -92,8 +92,13 @@ def _dataset(company: Company, count: int, lifetime: timedelta) -> dict[str, Any
             number.lower(), None, company=company, roles=[Role.AGENT], agent=agent
         )
         agents.append({"device_id": device_id, "access": _access(user, lifetime)})
+    # A few administrators read the live dashboard and the check-in list during the run.
+    manager = User.objects.filter(username="lt-admin").first() or User.objects.create_user(
+        "lt-admin", None, company=company, roles=[Role.ADMIN]
+    )
     return {
         "company_code": company.code,
+        "manager_access": _access(manager, lifetime, mfa=True),
         "site_id": str(site.id),
         "kiosk_id": str(kiosk.id),
         "kiosk_key": b64url(decrypt(kiosk.secret_key)),
@@ -103,12 +108,12 @@ def _dataset(company: Company, count: int, lifetime: timedelta) -> dict[str, Any
     }
 
 
-def _access(user: User, lifetime: timedelta) -> str:
+def _access(user: User, lifetime: timedelta, *, mfa: bool = False) -> str:
     refresh = RefreshToken.for_user(user)
     refresh["company_id"] = str(user.company_id)
     refresh["platform"] = False
     refresh["roles"] = list(user.roles)
-    refresh["mfa"] = False
+    refresh["mfa"] = mfa
     access = refresh.access_token
     access.set_exp(lifetime=lifetime)
     return str(access)

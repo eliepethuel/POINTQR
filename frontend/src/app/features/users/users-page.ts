@@ -13,6 +13,9 @@ import { usersCreate } from '../../api/fn/users/users-create';
 import { usersList } from '../../api/fn/users/users-list';
 import { usersMakeOwner } from '../../api/fn/users/users-make-owner';
 import { usersPartialUpdate } from '../../api/fn/users/users-partial-update';
+import { usersResetMfa } from '../../api/fn/users/users-reset-mfa';
+import { usersResetPassword } from '../../api/fn/users/users-reset-password';
+import type { ResetLink } from '../../api/models/reset-link';
 import type { RoleEnum } from '../../api/models/role-enum';
 import type { User } from '../../api/models/user';
 import { Session } from '../../core/auth/session';
@@ -21,6 +24,7 @@ import { RevealOnScroll } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { QrCanvas } from '../../kiosk/qr-canvas';
 
 export const ROLE_LABELS: Record<RoleEnum, string> = {
   owner: 'Administrateur principal',
@@ -34,7 +38,7 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
  */
 @Component({
   selector: 'pq-users-page',
-  imports: [FormsModule, PageHeader, Drawer, RevealOnScroll],
+  imports: [FormsModule, PageHeader, Drawer, RevealOnScroll, QrCanvas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
@@ -148,6 +152,43 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
           </button>
         }
       </form>
+      @if (editing(); as user) {
+        @if (canReset(user)) {
+          <section class="recovery">
+            <h3>Accès perdu</h3>
+            <button type="button" class="pq-btn pq-btn-ghost" (click)="resetPassword(user)">
+              Réinitialiser le mot de passe
+            </button>
+            @if (isOwner() && user.roles.includes('admin') && !user.roles.includes('owner')) {
+              <button type="button" class="pq-btn pq-btn-ghost" (click)="resetMfa(user)">
+                Réinitialiser la double authentification
+              </button>
+            }
+            @if (resetLink(); as r) {
+              <div class="reset-link pq-pop-in">
+                @if (r.sent_to) {
+                  <p class="pq-hint">
+                    Lien envoyé à {{ r.sent_to }}. Vous pouvez aussi le montrer :
+                  </p>
+                } @else {
+                  <p class="pq-hint">
+                    Pas d'e-mail sur ce compte : faites scanner ce QR, ou copiez le lien.
+                  </p>
+                }
+                <pq-qr-canvas
+                  class="reset-qr"
+                  [value]="r.link"
+                  label="Lien du nouveau mot de passe"
+                />
+                <button type="button" class="pq-btn pq-btn-sm" (click)="copy(r.link)">
+                  Copier le lien
+                </button>
+                <p class="pq-hint">Valable une seule fois, 24 heures.</p>
+              </div>
+            }
+          </section>
+        }
+      }
     </pq-drawer>
   `,
   styles: `
@@ -169,6 +210,25 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
       display: flex;
       gap: 6px;
       justify-content: flex-end;
+    }
+    .recovery {
+      display: grid;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--pq-border);
+    }
+    .recovery h3 {
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+    .reset-link {
+      display: grid;
+      gap: 8px;
+      justify-items: start;
+    }
+    .reset-qr {
+      width: 200px;
     }
   `,
 })
@@ -200,6 +260,7 @@ export class UsersPage {
   }
 
   protected edit(user: User): void {
+    this.resetLink.set(null);
     this.editingId.set(user.id);
     this.username = user.username;
     this.displayName = user.display_name ?? '';
@@ -209,6 +270,55 @@ export class UsersPage {
     const eligible = this.isOwner() && user.is_active && !user.roles.includes('owner');
     this.transferable.set(eligible ? user : null);
     this.open.set(true);
+  }
+
+  // --- lost access: new password link, second factor ----------------------------------------
+
+  protected readonly editing = computed(() => {
+    const id = this.editingId();
+    return (this.users.value()?.results ?? []).find((u) => u.id === id) ?? null;
+  });
+  protected readonly resetLink = signal<ResetLink | null>(null);
+
+  /** Same rules as the server: the main administrator's account is reset by PointQR only. */
+  protected canReset(user: User): boolean {
+    if (user.roles.includes('owner') || user.is_active === false) return false;
+    return this.isOwner() || !user.roles.includes('admin');
+  }
+
+  protected async resetPassword(user: User): Promise<void> {
+    try {
+      this.resetLink.set(await this.api.invoke(usersResetPassword, { id: user.id }));
+      this.toast.success('Nouveau lien créé : les anciens ne fonctionnent plus.');
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
+  }
+
+  protected async resetMfa(user: User): Promise<void> {
+    const name = user.display_name || user.username;
+    if (
+      !confirm(
+        `Réinitialiser la double authentification de ${name} ? À sa prochaine connexion, ` +
+          'il scannera un nouveau QR avec son téléphone.',
+      )
+    )
+      return;
+    try {
+      await this.api.invoke(usersResetMfa, { id: user.id });
+      this.toast.success(`Double authentification de ${name} réinitialisée.`);
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
+  }
+
+  protected async copy(link: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(link);
+      this.toast.success('Lien copié.');
+    } catch {
+      this.toast.error('Copie impossible : sélectionnez le lien à la main.');
+    }
   }
 
   protected toggleRole(role: RoleEnum): void {

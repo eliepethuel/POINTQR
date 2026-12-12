@@ -1,5 +1,7 @@
 from typing import Any
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.tenancy.models import Company
@@ -20,6 +22,22 @@ class ActivationSerializer(serializers.Serializer[Any]):
     company_code = serializers.CharField(max_length=12)
     token = serializers.CharField(max_length=128)
     password = serializers.CharField(max_length=128, trim_whitespace=False)
+
+
+class ForgotPasswordSerializer(serializers.Serializer[Any]):
+    company_code = serializers.CharField(max_length=12)
+    identifier = serializers.CharField(max_length=254, help_text="Identifiant ou adresse e-mail.")
+
+
+class ResetLinkSerializer(serializers.Serializer[Any]):
+    link = serializers.CharField()
+    expires_at = serializers.DateTimeField()
+    sent_to = serializers.CharField(allow_blank=True)
+
+
+class ResetSecondFactorSerializer(serializers.Serializer[Any]):
+    user = serializers.UUIDField()
+    reason = serializers.CharField(min_length=5, max_length=500)
 
 
 class ActivationInfoSerializer(serializers.Serializer[Any]):
@@ -123,10 +141,22 @@ class UserSerializer(serializers.ModelSerializer[User]):
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         from .services import check_account_change
 
+        actor = self.context["request"].user
         target = self.instance
         roles = attrs.get("roles", target.roles if target else [])
         active = attrs.get("is_active", target.is_active if target else True)
-        check_account_change(self.context["request"].user, target, roles, active=active)
+        check_account_change(actor, target, roles, active=active)
+        if target is not None and target.id != actor.id and target.is_admin:
+            # Another administrator's account (password, e-mail…): the main administrator only,
+            # and nobody else touches the main administrator's account.
+            from .recovery import check_can_manage
+
+            check_can_manage(actor, target)
+        if attrs.get("password"):
+            try:
+                validate_password(attrs["password"], target)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> User:
@@ -144,6 +174,10 @@ class UserSerializer(serializers.ModelSerializer[User]):
         if password:
             instance.set_password(password)
         instance.save()
+        if password:
+            from .recovery import after_new_password
+
+            after_new_password(instance)  # the previous sessions end with the old password
         return instance
 
 

@@ -231,3 +231,40 @@ def test_the_import_template_downloads_as_the_browser_asks(admin_x):
     """The browser asks for a binary file: no 406 from content negotiation."""
     res = admin_x.get("/api/v1/agents/import-template/", HTTP_ACCEPT="application/octet-stream")
     assert res.status_code == 200 and res.content[:2] == b"PK"  # an .xlsx is a ZIP
+
+
+# --- import file limits (zip bomb, oversized file) -------------------------------------------
+
+
+def test_an_xlsx_that_unpacks_too_big_is_refused():
+    import io
+    import zipfile
+
+    from apps.organization.importer import MAX_UNPACKED_BYTES, import_agents
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/worksheets/sheet1.xml", b"0" * (MAX_UNPACKED_BYTES + 1))
+    buffer.seek(0)
+    with pytest.raises(ValueError, match="décompressé"):
+        import_agents("bombe.xlsx", buffer, dry_run=True)
+
+
+def test_a_damaged_xlsx_is_refused_cleanly():
+    import io
+
+    from apps.organization.importer import import_agents
+
+    with pytest.raises(ValueError, match="illisible"):
+        import_agents("agents.xlsx", io.BytesIO(b"not a zip"), dry_run=True)
+
+
+def test_an_oversized_import_is_refused_before_reading(admin_x):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.organization.importer import MAX_FILE_BYTES
+
+    big = SimpleUploadedFile("agents.csv", b"m;n;p\n" * (MAX_FILE_BYTES // 6 + 1), "text/csv")
+    res = admin_x.post("/api/v1/agents/import/", {"file": big}, format="multipart")
+    assert res.status_code == 400, res.content
+    assert "5 Mo" in res.json()["line_errors"][0]["message"]

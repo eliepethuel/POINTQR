@@ -1,6 +1,5 @@
 """Agents' rights (ENF-05): see their data, export their history; HR direct corrections (R7)."""
 
-import csv
 from datetime import date
 from typing import Any
 
@@ -16,6 +15,7 @@ from apps.accounts.permissions import IsAdmin
 from apps.tenancy import lifecycle
 from common.exceptions import DomainError
 from common.request import company_of
+from common.spreadsheet import SafeWriter
 
 from . import corrections
 from .days_views import WorkDaySerializer
@@ -80,7 +80,7 @@ class MyExportView(APIView):
             f'attachment; filename="pointages-{agent.employee_number}.csv"'
         )
         response.write("﻿")  # Excel opens UTF-8 correctly with a BOM
-        writer = csv.writer(response, delimiter=";")
+        writer = SafeWriter(response, delimiter=";")
         writer.writerow(
             [
                 "Date et heure",

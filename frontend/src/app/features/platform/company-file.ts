@@ -15,6 +15,7 @@ import { Api } from '../../api/api';
 import { platformCompaniesChangeOwner } from '../../api/fn/platform/platform-companies-change-owner';
 import { platformCompaniesGrant } from '../../api/fn/platform/platform-companies-grant';
 import { platformCompaniesOverview } from '../../api/fn/platform/platform-companies-overview';
+import { platformCompaniesResetMfa } from '../../api/fn/platform/platform-companies-reset-mfa';
 import { platformCompaniesResendConfirmation } from '../../api/fn/platform/platform-companies-resend-confirmation';
 import { platformCompaniesSupportAccess } from '../../api/fn/platform/platform-companies-support-access';
 import { platformCompaniesUnlock } from '../../api/fn/platform/platform-companies-unlock';
@@ -23,7 +24,7 @@ import { problemMessage } from '../../core/http/problem';
 import { RESOURCE_LABELS, limitOf } from '../../shared/offers';
 import { ToastService } from '../../shared/ui/toast';
 
-type Panel = 'support' | 'grant' | 'owner' | 'unlock' | null;
+type Panel = 'support' | 'grant' | 'owner' | 'unlock' | 'mfa' | null;
 
 /**
  * Company record of the console (EF-46): accounts, usage, subscription and its history,
@@ -74,6 +75,7 @@ export class CompanyFile {
   };
   protected owner = { user: '', reason: '' };
   protected unlockName = '';
+  protected mfa = { user: '', reason: '' };
 
   protected open(panel: Panel): void {
     this.panel.set(this.panel() === panel ? null : panel);
@@ -133,6 +135,18 @@ export class CompanyFile {
       });
       this.toast.success(`Compte « ${this.unlockName} » débloqué.`);
       this.unlockName = '';
+      this.panel.set(null);
+    });
+  }
+
+  protected async resetMfa(): Promise<void> {
+    await this.run(async () => {
+      await this.api.invoke(platformCompaniesResetMfa, {
+        id: this.companyId(),
+        body: { user: this.mfa.user, reason: this.mfa.reason },
+      });
+      this.toast.success('Double authentification réinitialisée : un nouveau QR sera proposé.');
+      this.mfa = { user: '', reason: '' };
       this.panel.set(null);
     });
   }

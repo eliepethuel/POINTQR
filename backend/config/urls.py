@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
@@ -57,6 +58,7 @@ auth_urls = [
     path("me/", accounts.MeView.as_view(), name="me"),
     path("support/end/", accounts.SupportEndView.as_view(), name="support-end"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
+    path("password/forgot/", accounts.ForgotPasswordView.as_view(), name="password-forgot"),
     path("join/", accounts.JoinView.as_view(), name="join"),
     path("join/confirm/", accounts.JoinConfirmView.as_view(), name="join-confirm"),
 ]
@@ -106,8 +108,12 @@ api_v1: list[URLPattern | URLResolver] = [
     path("", include(router.urls)),
 ]
 
-urlpatterns = [
+urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include((api_v1, "v1"))),
-    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]
+# The interactive documentation maps every route: development only, unless switched on.
+if settings.API_DOCS_ENABLED:
+    urlpatterns += [
+        path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+        path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    ]

@@ -5,7 +5,8 @@
         --headless -u 300 -r 50 -t 3m --csv ../infra/locust/r10
 
 Each simulated phone scans the live kiosk QR (signed exactly like the kiosk does) every
-~9 s, so 300 users give ~2,000 check-ins per minute. The run fails (exit code 1) when the
+~9 s, so 300 users give ~2,000 check-ins per minute. Five administrators read the live
+dashboard and the check-in list meanwhile. The run fails (exit code 1) when the
 p95 exceeds 500 ms or more than 1 % of requests error.
 """
 
@@ -22,9 +23,9 @@ from pathlib import Path
 from locust import HttpUser, between, events, task
 
 DATA = json.loads(
-    Path(
-        os.environ.get("LOADTEST_DATA", Path(__file__).with_name(".loadtest.json"))
-    ).read_text(encoding="utf-8")
+    Path(os.environ.get("LOADTEST_DATA", Path(__file__).with_name(".loadtest.json"))).read_text(
+        encoding="utf-8"
+    )
 )
 KEY = base64.urlsafe_b64decode(DATA["kiosk_key"] + "=" * (-len(DATA["kiosk_key"]) % 4))
 AGENTS = itertools.cycle(DATA["agents"])
@@ -40,6 +41,7 @@ def kiosk_token(now: float) -> str:
 
 
 class Phone(HttpUser):
+    weight = 1
     wait_time = between(7, 11)
 
     def on_start(self) -> None:
@@ -72,6 +74,29 @@ class Phone(HttpUser):
                 response.success()
             else:
                 response.failure(f"HTTP {response.status_code}: {response.text[:120]}")
+
+
+class Manager(HttpUser):
+    """An administrator with the live dashboard open: reads while the phones check in."""
+
+    fixed_count = 5
+    wait_time = between(3, 6)
+
+    def on_start(self) -> None:
+        self.client.headers.update(
+            {
+                "Authorization": f"Bearer {DATA['manager_access']}",
+                "X-Company-Code": DATA["company_code"],
+            }
+        )
+
+    @task(3)
+    def dashboard(self) -> None:
+        self.client.get("/api/v1/dashboard/today/", name="GET /dashboard/today/")
+
+    @task(1)
+    def checkins(self) -> None:
+        self.client.get("/api/v1/checkins/?page_size=50", name="GET /checkins/")
 
 
 @events.quitting.add_listener

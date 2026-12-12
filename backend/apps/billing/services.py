@@ -171,12 +171,12 @@ def _next_number(year: int) -> str:
     return f"PQR-{year}-{seq.last:05d}"
 
 
-def _period(payment: Payment) -> tuple[date, date]:
+def _period(payment: Payment, company: Company) -> tuple[date, date]:
     """From today, or right after the current period when renewing the same offer."""
     today = timezone.localdate()
     start = today
     if payment.kind == Payment.Kind.SUBSCRIPTION:
-        current = lifecycle.current_subscription(payment.company)
+        current = lifecycle.current_subscription(company)
         if (
             current is not None
             and current.offer_id == payment.offer_id
@@ -198,7 +198,11 @@ def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "")
     if payment.status != Payment.Status.PENDING:
         raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
     company = payment.company
-    start, end = _period(payment)
+    if company is None:  # only paid orders outlive a deleted company
+        raise DomainError(
+            "Cette entreprise a été supprimée.", code="company_deleted", status_code=409
+        )
+    start, end = _period(payment, company)
     if payment.kind == Payment.Kind.SUBSCRIPTION and payment.offer is not None:
         current = lifecycle.current_subscription(company)
         lifecycle.assign_offer(  # RG-28: effective at once

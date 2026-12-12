@@ -131,8 +131,9 @@ def test_absence_alert_at_h_plus_30(scene, hr_x):
 async def test_websocket_requires_a_staff_token():
     communicator = WebsocketCommunicator(
         application,
-        "/ws/dashboard/?token=invalid",
+        "/ws/dashboard/",
         headers=[(b"origin", b"http://localhost"), (b"host", b"localhost")],
+        subprotocols=["pointqr.v1", "bearer.invalid"],
     )
     connected, _code = await communicator.connect()
     assert not connected
@@ -151,11 +152,12 @@ async def test_websocket_receives_checkin_events(company_x):
     token = (await sync_to_async(issue_tokens)(user, mfa=True)).access
     communicator = WebsocketCommunicator(
         application,
-        f"/ws/dashboard/?token={token}",
+        "/ws/dashboard/",
         headers=[(b"origin", b"http://localhost"), (b"host", b"localhost")],
+        subprotocols=["pointqr.v1", f"bearer.{token}"],
     )
-    connected, _ = await communicator.connect()
-    assert connected
+    connected, protocol = await communicator.connect()
+    assert connected and protocol == "pointqr.v1"
     assert (await communicator.receive_json_from())["event"] == "hello"
     await get_channel_layer().group_send(
         company_group(company_x.id),
@@ -163,6 +165,25 @@ async def test_websocket_receives_checkin_events(company_x):
     )
     message = await communicator.receive_json_from()
     assert message == {"event": "checkin.accepted", "payload": {"agent_name": "Aya"}}
+    await communicator.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_websocket_ignores_a_token_in_the_url():
+    """Query strings are logged by proxies: a token there is refused."""
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    access = AccessToken()
+    access["user_id"] = "00000000-0000-0000-0000-000000000001"
+    access["company_id"] = "00000000-0000-0000-0000-000000000002"
+    token = str(access)
+    communicator = WebsocketCommunicator(
+        application,
+        f"/ws/dashboard/?token={token}",
+        headers=[(b"origin", b"http://localhost"), (b"host", b"localhost")],
+    )
+    connected, _ = await communicator.connect()
+    assert not connected
     await communicator.disconnect()
 
 

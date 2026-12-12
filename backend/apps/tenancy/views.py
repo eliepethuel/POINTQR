@@ -19,13 +19,20 @@ from apps.accounts.permissions import (
     IsPlatformStaff,
     IsPlatformSupport,
 )
+from apps.accounts.serializers import ResetSecondFactorSerializer
 from apps.audit.services import record
+from common.exceptions import DomainError
 
-from . import lifecycle, platform, services, signup, support
+from . import lifecycle, platform, purge, services, signup, support
+from .context import tenant_context
 from .models import Company, Feature, Offer, Signup, Subscription
 from .serializers import (
+    EDITABLE_COMPANY_FIELDS,
     AssignOfferSerializer,
     ChangeOwnerSerializer,
+    CompanyDeletedSerializer,
+    CompanyDeleteSerializer,
+    CompanyDeletionPreviewSerializer,
     CompanyOverviewSerializer,
     CompanySerializer,
     CompanySettingsSerializer,
@@ -62,7 +69,9 @@ class CompanyViewSet(
     #: EF-49: what each editor role may do; anything else is super-administrator only.
     STAFF_ACTIONS = frozenset({"list", "retrieve"})
     #: Support sees accounts and usage, never payments; Finance never sees client accounts.
-    SUPPORT_ACTIONS = frozenset({"overview", "support_access", "unlock", "resend_confirmation"})
+    SUPPORT_ACTIONS = frozenset(
+        {"overview", "support_access", "unlock", "resend_confirmation", "reset_mfa"}
+    )
     FINANCE_ACTIONS = frozenset({"subscription_history"})
 
     def get_permissions(self) -> Any:
@@ -241,6 +250,80 @@ class CompanyViewSet(
             request=request._request,
         )
         return Response(CompanySerializer(company).data)
+
+    def perform_update(self, serializer: Any) -> None:
+        """The team corrects a company's identity or contact; written to its audit log."""
+        company = serializer.instance
+        before = {f: getattr(company, f) for f in EDITABLE_COMPANY_FIELDS}
+        changes = {f: v for f, v in serializer.validated_data.items() if f in before}
+        serializer.save()
+        changed = {f: v for f, v in changes.items() if before[f] != v}
+        if changed:
+            lifecycle.forget(company)
+            with tenant_context(company.id):
+                record(
+                    "company.updated",
+                    company,
+                    actor=self.request.user,
+                    request=self.request._request,
+                    before={f: before[f] for f in changed},
+                    after=changed,
+                )
+
+    @extend_schema(
+        operation_id="platform_companies_reset_mfa",
+        request=ResetSecondFactorSerializer,
+        responses={204: None},
+    )
+    @action(detail=True, methods=["post"], url_path="reset-mfa")
+    def reset_mfa(self, request: Request, pk: Any = None) -> Response:
+        """Lost authenticator phone, on a verified request: the next sign-in enrols a new one."""
+        from apps.accounts.models import User
+        from apps.accounts.recovery import reset_second_factor
+
+        company = self.get_object()
+        payload = ResetSecondFactorSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        with tenant_context(company.id):
+            target = User.objects.filter(id=payload.validated_data["user"], company=company).first()
+            if target is None:
+                raise DomainError("Compte introuvable.", code="not_found", status_code=404)
+            reset_second_factor(
+                target,
+                actor=None,
+                actor_label=platform._staff_label(request.user),
+                reason=payload.validated_data["reason"],
+                request=request._request,
+            )
+        return Response(status=204)
+
+    @extend_schema(
+        operation_id="platform_companies_deletion_preview",
+        responses=CompanyDeletionPreviewSerializer,
+    )
+    @action(detail=True, methods=["get"], url_path="deletion-preview")
+    def deletion_preview(self, request: Request, pk: Any = None) -> Response:
+        """What deleting this company would remove (super-administrator only)."""
+        return Response(CompanyDeletionPreviewSerializer(purge.preview(self.get_object())).data)
+
+    @extend_schema(
+        operation_id="platform_companies_delete",
+        request=CompanyDeleteSerializer,
+        responses=CompanyDeletedSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="delete")
+    def delete_company(self, request: Request, pk: Any = None) -> Response:
+        """Final deletion of a suspended company and its data; invoices are kept."""
+        payload = CompanyDeleteSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        result = purge.delete_company(
+            self.get_object(),
+            actor=request.user,
+            confirm_code=payload.validated_data["confirm_code"],
+            reason=payload.validated_data["reason"],
+            request=request._request,
+        )
+        return Response(CompanyDeletedSerializer(result).data)
 
     @extend_schema(
         operation_id="platform_companies_reactivate", request=None, responses=CompanySerializer

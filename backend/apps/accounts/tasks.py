@@ -25,6 +25,27 @@ def send_invitation(
     )
 
 
+@shared_task(name="accounts.send_password_reset", autoretry_for=(OSError,), max_retries=3)
+def send_password_reset(
+    email: str, name: str, company: str, username: str, link: str, expires: str
+) -> None:
+    """Forgotten password or reset by an administrator: a single-use link."""
+    send_mail(
+        f"{company} — nouveau mot de passe PointQR",
+        (
+            f"Bonjour {name},\n\n"
+            "Pour choisir un nouveau mot de passe PointQR, ouvrez ce lien :\n\n"
+            f"{link}\n\n"
+            f"Votre identifiant : {username}\n"
+            f"Ce lien ne sert qu'une fois et expire le {expires}.\n\n"
+            "Vous n'avez rien demandé ? Ignorez ce message : votre mot de passe actuel reste "
+            "valable.\n\n— PointQR"
+        ),
+        settings.DEFAULT_FROM_EMAIL,
+        [email],
+    )
+
+
 JOIN_MAILS = {
     "confirm": (
         "Confirmez votre adhésion à {company}",

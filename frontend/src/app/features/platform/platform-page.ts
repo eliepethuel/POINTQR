@@ -11,8 +11,11 @@ import { FormsModule } from '@angular/forms';
 
 import { Api } from '../../api/api';
 import { platformCompaniesChangeOffer } from '../../api/fn/platform/platform-companies-change-offer';
+import { platformCompaniesDelete } from '../../api/fn/platform/platform-companies-delete';
+import { platformCompaniesDeletionPreview } from '../../api/fn/platform/platform-companies-deletion-preview';
 import { platformCompaniesList } from '../../api/fn/platform/platform-companies-list';
 import { platformCompaniesOnboard } from '../../api/fn/platform/platform-companies-onboard';
+import { platformCompaniesPartialUpdate } from '../../api/fn/platform/platform-companies-partial-update';
 import { platformCompaniesReactivate } from '../../api/fn/platform/platform-companies-reactivate';
 import { platformCompaniesSubscriptionHistory } from '../../api/fn/platform/platform-companies-subscription-history';
 import { platformCompaniesSuspend } from '../../api/fn/platform/platform-companies-suspend';
@@ -22,10 +25,12 @@ import { platformOffersPartialUpdate } from '../../api/fn/platform/platform-offe
 import { platformStats } from '../../api/fn/platform/platform-stats';
 import type { AssignOfferRequest } from '../../api/models/assign-offer-request';
 import type { Company } from '../../api/models/company';
+import type { CompanyDeletionPreview } from '../../api/models/company-deletion-preview';
 import type { FeaturesEnum } from '../../api/models/features-enum';
 import type { Offer } from '../../api/models/offer';
 import type { OfferRequest } from '../../api/models/offer-request';
 import type { OnboardingRequest } from '../../api/models/onboarding-request';
+import type { PatchedCompanyRequest } from '../../api/models/patched-company-request';
 import type { SubscriptionEvent } from '../../api/models/subscription-event';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
@@ -49,6 +54,14 @@ const COMPANY_STATUS: Record<string, string> = {
   suspended: 'suspendue',
   archived: 'archivée',
 };
+
+/** Lower case, without accents: « Ministère » matches « ministere ». */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 const EVENT_LABELS: Record<string, string> = {
   offer_assigned: 'Offre attribuée',
@@ -95,6 +108,21 @@ export class PlatformPage {
   });
 
   protected readonly offers = resource({ loader: () => this.api.invoke(platformOffersList) });
+
+  // --- search ------------------------------------------------------------------------------
+
+  protected readonly search = signal('');
+  protected readonly statusFilter = signal('');
+  protected readonly statusEntries = Object.entries(COMPANY_STATUS);
+  protected readonly visibleCompanies = computed(() => {
+    const words = fold(this.search()).split(/\s+/).filter(Boolean);
+    const status = this.statusFilter();
+    return (this.companies.value()?.results ?? []).filter((c) => {
+      if (status && c.status !== status) return false;
+      const text = fold(`${c.legal_name} ${c.code} ${c.slug} ${c.sector ?? ''}`);
+      return words.every((w) => text.includes(w));
+    });
+  });
 
   // EF-49: each editor role sees the tabs and buttons of its job.
   private readonly session = inject(Session);
@@ -186,6 +214,108 @@ export class PlatformPage {
       this.companies.reload();
     } catch (err) {
       this.toast.error(problemMessage(err));
+    }
+  }
+
+  // --- edit a company -----------------------------------------------------------------------
+
+  protected readonly editingCompany = signal<Company | null>(null);
+  protected companyForm: PatchedCompanyRequest = {};
+
+  protected openEdit(company: Company): void {
+    this.companyForm = {
+      legal_name: company.legal_name,
+      code: company.code,
+      slug: company.slug,
+      sector: company.sector ?? '',
+      country: company.country ?? 'CI',
+      timezone: company.timezone ?? 'Africa/Abidjan',
+      contact_name: company.contact_name ?? '',
+      contact_email: company.contact_email ?? '',
+      contact_phone: company.contact_phone ?? '',
+    };
+    this.editingCompany.set(company);
+  }
+
+  protected codeChanged(): boolean {
+    const company = this.editingCompany();
+    return !!company && (this.companyForm.code ?? '').trim().toUpperCase() !== company.code;
+  }
+
+  protected async saveCompany(): Promise<void> {
+    const company = this.editingCompany();
+    if (!company) return;
+    this.busy.set(true);
+    try {
+      const body = {
+        ...this.companyForm,
+        code: (this.companyForm.code ?? '').trim().toUpperCase(),
+      };
+      await this.api.invoke(platformCompaniesPartialUpdate, { id: company.id, body });
+      this.toast.success(`${body.legal_name} mise à jour.`);
+      this.editingCompany.set(null);
+      this.companies.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // --- delete a company ----------------------------------------------------------------------
+
+  protected readonly deleting = signal<Company | null>(null);
+  protected readonly deletion = signal<CompanyDeletionPreview | null>(null);
+  protected deleteReason = '';
+  protected deleteCode = '';
+
+  protected async openDelete(company: Company): Promise<void> {
+    this.deleteReason = '';
+    this.deleteCode = '';
+    this.deletion.set(null);
+    this.deleting.set(company);
+    try {
+      this.deletion.set(
+        await this.api.invoke(platformCompaniesDeletionPreview, { id: company.id }),
+      );
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+      this.deleting.set(null);
+    }
+  }
+
+  protected canConfirmDelete(company: Company): boolean {
+    return (
+      this.deleteCode.trim().toUpperCase() === company.code && this.deleteReason.trim().length >= 5
+    );
+  }
+
+  protected async suspendThenDelete(company: Company): Promise<void> {
+    try {
+      await this.api.invoke(platformCompaniesSuspend, { id: company.id });
+      this.companies.reload();
+      await this.openDelete({ ...company, status: 'suspended' });
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
+  }
+
+  protected async confirmDelete(company: Company): Promise<void> {
+    if (!this.canConfirmDelete(company)) return;
+    this.busy.set(true);
+    try {
+      await this.api.invoke(platformCompaniesDelete, {
+        id: company.id,
+        body: { confirm_code: this.deleteCode.trim(), reason: this.deleteReason.trim() },
+      });
+      this.toast.success(`${company.legal_name} a été supprimée.`);
+      this.deleting.set(null);
+      this.companies.reload();
+      this.stats.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    } finally {
+      this.busy.set(false);
     }
   }
 

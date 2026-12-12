@@ -17,6 +17,7 @@ import { problemMessage } from '../../core/http/problem';
 /**
  * EF-09: the agent opens the link of their invitation (e-mail or QR shown by HR), chooses a
  * password and lands in the agent app, where the phone is bound at the first check-in.
+ * The same page sets a new password from a reset link (forgotten password, administrator).
  */
 @Component({
   selector: 'pq-activation-page',
@@ -36,10 +37,7 @@ import { problemMessage } from '../../core/http/problem';
           <a class="pq-btn" routerLink="/connexion">Aller à la connexion</a>
         } @else if (info.value(); as i) {
           <h1 id="activation-title">Bonjour {{ i.first_name }}</h1>
-          <p class="lead">
-            Choisissez votre mot de passe pour activer votre accès à PointQR chez
-            {{ i.company }}.
-          </p>
+          <p class="lead">Choisissez votre mot de passe PointQR chez {{ i.company }}.</p>
           <p class="lead">
             Votre identifiant : <strong class="pq-mono">{{ i.username }}</strong>
           </p>
@@ -76,7 +74,7 @@ import { problemMessage } from '../../core/http/problem';
               type="submit"
               [disabled]="busy() || !form.valid"
             >
-              {{ busy() ? 'Activation…' : 'Activer mon accès' }}
+              {{ busy() ? 'Enregistrement…' : 'Enregistrer mon mot de passe' }}
             </button>
           </form>
         }

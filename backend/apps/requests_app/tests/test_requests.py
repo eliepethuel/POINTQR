@@ -11,6 +11,7 @@ from apps.attendance.models import CheckIn, WorkDay
 from apps.attendance.tests.conftest import at, scene  # noqa: F401  (shared fixture)
 from apps.audit.models import AuditLog
 from apps.notifications.models import Notification
+from apps.requests_app.models import Request
 from apps.tenancy.context import tenant_context
 from tests import factories
 
@@ -187,6 +188,46 @@ def test_attachment_type_and_size_are_checked(scene):
             format="multipart",
         )
     assert res.status_code == 400 and res.json()["code"] == "file_type"
+
+
+def test_a_file_disguised_as_a_pdf_is_refused(scene):
+    """The announced content type is not trusted: the first bytes must match."""
+    with time_machine.travel(at(9, 0), tick=False):
+        res = scene.agent_client.post(
+            "/api/v1/requests/",
+            {
+                "kind": "justification",
+                "category": "late",
+                "target_date": "2026-11-16",
+                "reason": "x",
+                "attachment": SimpleUploadedFile(
+                    "attestation.pdf", b"<html><script>alert(1)</script>", "application/pdf"
+                ),
+            },
+            format="multipart",
+        )
+    assert res.status_code == 400 and res.json()["code"] == "file_type"
+
+
+def test_an_attachment_is_stored_under_a_random_name(scene):
+    with time_machine.travel(at(9, 0), tick=False):
+        res = scene.agent_client.post(
+            "/api/v1/requests/",
+            {
+                "kind": "justification",
+                "category": "late",
+                "target_date": "2026-11-16",
+                "reason": "Photo du certificat",
+                "attachment": SimpleUploadedFile(
+                    "../../certificat.html", b"\x89PNG\r\n\x1a\n0000", "image/png"
+                ),
+            },
+            format="multipart",
+        )
+    assert res.status_code == 201, res.content
+    with tenant_context(scene.company.id):
+        name = Request.objects.get(id=res.json()["id"]).attachment.name
+    assert name.endswith(".png") and "certificat" not in name
 
 
 def test_agent_sees_only_their_requests_and_can_cancel(team):

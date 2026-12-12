@@ -46,7 +46,7 @@ class QuoteSerializer(serializers.Serializer[Any]):
 
 class PaymentSerializer(serializers.ModelSerializer[Payment]):
     offer_name = serializers.CharField(source="offer.name", read_only=True, default="")
-    company_name = serializers.CharField(source="company.legal_name", read_only=True)
+    company_name = serializers.SerializerMethodField()
     invoice_id = serializers.SerializerMethodField()
     invoice_number = serializers.SerializerMethodField()
 
@@ -75,6 +75,13 @@ class PaymentSerializer(serializers.ModelSerializer[Payment]):
             "invoice_number",
         ]
         read_only_fields = fields
+
+    def get_company_name(self, obj: Payment) -> str:
+        """A deleted company leaves its paid orders: the invoice still names the client."""
+        if obj.company is not None:
+            return obj.company.legal_name
+        invoice = getattr(obj, "invoice", None)
+        return str(invoice.customer.get("legal_name", "")) if invoice else ""
 
     def get_invoice_id(self, obj: Payment) -> str | None:
         invoice = getattr(obj, "invoice", None)
