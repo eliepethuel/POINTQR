@@ -45,7 +45,7 @@ class DashboardConsumer(AsyncJsonWebsocketConsumer):
         self.groups_joined = []
         raw = _bearer(list(self.scope.get("subprotocols") or []))
         try:
-            token = AccessToken(raw)
+            token = AccessToken(raw)  # type: ignore[arg-type]  # a raw JWT string
         except TokenError:
             await self.close(code=4401)
             return
