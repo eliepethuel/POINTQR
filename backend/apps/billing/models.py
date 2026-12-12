@@ -27,8 +27,9 @@ class Payment(models.Model):
         CANCELLED = "cancelled", "Annulé"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    #: Empty once the company is deleted: paid orders and invoices are kept (accounting).
     company = models.ForeignKey(
-        "tenancy.Company", on_delete=models.PROTECT, related_name="payments"
+        "tenancy.Company", on_delete=models.PROTECT, null=True, related_name="payments"
     )
     #: Shown to the client: the label of a transfer, the order of a Mobile Money payment.
     reference = models.CharField("référence", max_length=24, unique=True)
@@ -68,8 +69,9 @@ class Invoice(models.Model):
     """Legal invoice in FCFA, HT + VAT = TTC (EF-62, RG-31); numbers never reused."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    #: Empty once the company is deleted; ``customer`` still names the client.
     company = models.ForeignKey(
-        "tenancy.Company", on_delete=models.PROTECT, related_name="invoices"
+        "tenancy.Company", on_delete=models.PROTECT, null=True, related_name="invoices"
     )
     payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="invoice")
     number = models.CharField("numéro", max_length=24, unique=True)
