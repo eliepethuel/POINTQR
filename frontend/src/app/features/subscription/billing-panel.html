@@ -59,6 +59,12 @@
               <option value="annual">Annuelle (10 mois payés pour 12)</option>
             </select></label
           >
+        } @else {
+          <p class="pq-hint school-year">
+            Année scolaire de septembre à août. En cours d'année, seuls les mois de cours restants
+            (sur 10, de septembre à juin) sont facturés ; à partir de juin, la commande vaut pour
+            l'année suivante.
+          </p>
         }
       } @else {
         <label class="pq-field"
