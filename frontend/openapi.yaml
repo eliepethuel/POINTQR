@@ -4717,8 +4717,11 @@ components:
     AddOnKindEnum:
       enum:
       - extra_site
+      - extra_agent
       type: string
-      description: '* `extra_site` - Site supplémentaire'
+      description: |-
+        * `extra_site` - Site supplémentaire
+        * `extra_agent` - Agent supplémentaire
     Agent:
       type: object
       properties:
@@ -7106,7 +7109,7 @@ components:
           default: 1
         quantity:
           type: integer
-          maximum: 20
+          maximum: 250
           minimum: 1
           default: 1
         method:
@@ -8392,10 +8395,12 @@ components:
       enum:
       - subscription
       - extra_site
+      - extra_agent
       type: string
       description: |-
         * `subscription` - Abonnement
         * `extra_site` - Site supplémentaire
+        * `extra_agent` - Agent supplémentaire
     PaymentMethodEnum:
       enum:
       - transfer
@@ -9555,9 +9560,12 @@ components:
           type: boolean
         extra_site_price:
           type: integer
+        extra_agent_price:
+          type: integer
       required:
       - billing
       - end_date
+      - extra_agent_price
       - extra_site_price
       - features
       - grace_ends_on
