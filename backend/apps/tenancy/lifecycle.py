@@ -184,6 +184,10 @@ def upgrade_for(company: Company, resource: str, needed: int) -> Offer | None:
     return min(fitting, key=lambda o: o.monthly_price or o.annual_price or 0, default=None)
 
 
+#: Limits that can be raised by an add-on (EF-63) instead of a new offer.
+ADD_ONS = {"agents": "agents supplémentaires", "sites": "sites supplémentaires"}
+
+
 def check_limit(company: Company, resource: str, adding: int = 1) -> None:
     """Blocks a *new* addition at 100 % of the offer (RG-24); existing ones are untouched."""
     current = state(company)
@@ -197,6 +201,8 @@ def check_limit(company: Company, resource: str, adding: int = 1) -> None:
         return
     upgrade = upgrade_for(company, resource, used + adding)
     hint = f" Passez à l'offre {upgrade.name}." if upgrade else " Contactez l'équipe PointQR."
+    if resource in ADD_ONS:  # a few more agents or sites, without changing offer
+        hint += f" Ou ajoutez des {ADD_ONS[resource]} dans « Abonnement »."
     raise DomainError(
         f"Limite de l'offre {current.offer.name if current.offer else ''} atteinte : "
         f"{limit} {RESOURCES[resource]}.{hint}",

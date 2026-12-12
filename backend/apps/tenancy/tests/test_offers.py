@@ -72,6 +72,7 @@ def test_the_free_offer_blocks_the_sixth_agent(make_client):
     assert res.status_code == 402
     body = res.json()
     assert body["code"] == "quota_exceeded" and "Starter" in body["detail"]
+    assert "agents supplémentaires" in body["detail"]
 
 
 def test_inactive_agents_do_not_count_and_reactivation_takes_a_slot(make_client):
