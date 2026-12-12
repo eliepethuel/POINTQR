@@ -121,6 +121,7 @@ class SubscriptionStateSerializer(serializers.Serializer[Any]):
     warnings = _Limit(many=True)
     mobile_money = serializers.BooleanField()
     extra_site_price = serializers.IntegerField()
+    extra_agent_price = serializers.IntegerField()
 
 
 class CompanySerializer(serializers.ModelSerializer[Company]):

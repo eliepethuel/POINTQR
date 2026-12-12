@@ -37,8 +37,9 @@ def test_the_catalogue_holds_the_grid_of_the_specification():
     offers = {o.code: o for o in Offer.objects.all()}
     assert len(offers) == 13
     assert offers["gratuit"].is_free and offers["gratuit"].max_agents == 5
-    assert offers["starter"].monthly_price == 9900 and offers["starter"].max_admins == 1
-    assert offers["business-education"].annual_price == 175000
+    assert offers["starter"].monthly_price == 24900 and offers["starter"].max_admins == 1
+    assert offers["business-education"].annual_price == 629900
+    assert offers["enterprise"].monthly_price == 349900  # decreasing per agent from 100 agents
     assert offers["sur-mesure"].on_quote and offers["sur-mesure"].max_agents is None
     assert "branding" in offers["business"].features
     assert "branding" not in offers["equipe"].features
