@@ -186,3 +186,32 @@ def test_pointqr_support_resets_the_owners_second_factor_with_a_reason(company_x
         log = AuditLog.objects.get(action="auth.mfa_reset")
     assert log.actor_label.startswith("Équipe PointQR")
     assert log.after["reason"] == "Téléphone perdu, identité vérifiée"
+
+
+# --- direct password change from the accounts page -------------------------------------------
+
+
+def test_a_secondary_administrator_cannot_take_over_the_main_administrator(company_x, hr_x):
+    owner = _account(company_x, Role.OWNER, username="patron")
+    for body in (
+        {"password": "Prise-de-controle-2026"},
+        {"email": "pirate@example.ci"},
+        {"display_name": "Autre nom"},
+    ):
+        res = hr_x.patch(f"/api/v1/users/{owner.id}/", body, format="json")
+        assert res.status_code == 403, (body, res.content)
+    with tenant_context(company_x.id):
+        owner.refresh_from_db()
+    assert owner.check_password(factories.PASSWORD) and owner.email == "aya@example.ci"
+
+
+def test_a_password_typed_by_an_administrator_follows_the_rules_and_ends_sessions(company_x, hr_x):
+    agent = _account(company_x, Role.AGENT, username="mx0050")
+    refresh = issue_tokens(agent, mfa=False).refresh
+    weak = hr_x.patch(f"/api/v1/users/{agent.id}/", {"password": "1234567890"}, format="json")
+    assert weak.status_code == 400
+    ok = hr_x.patch(f"/api/v1/users/{agent.id}/", {"password": NEW_PASSWORD}, format="json")
+    assert ok.status_code == 200, ok.content
+    stale = APIClient()
+    stale.cookies["pq_refresh"] = refresh
+    assert stale.post("/api/v1/auth/refresh/").status_code == 401
