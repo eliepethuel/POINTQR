@@ -142,3 +142,22 @@
 section.pq-card {
   overflow-x: auto;
 }
+
+.company-filters {
+  margin-bottom: 14px;
+}
+.company-filters .pq-select {
+  max-width: 200px;
+}
+.danger-text {
+  color: var(--pq-danger);
+}
+.warning {
+  color: var(--pq-danger);
+}
+.deletion-counts {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}

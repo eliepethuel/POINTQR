@@ -63,6 +63,28 @@
 </div>
 
 @if (tab() === 'companies') {
+  <div class="pq-toolbar company-filters">
+    <input
+      class="pq-input"
+      type="search"
+      placeholder="Rechercher un nom, un code…"
+      aria-label="Rechercher une entreprise"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
+    <select
+      class="pq-select"
+      aria-label="Filtrer par état"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    >
+      <option value="">Tous les états</option>
+      @for (entry of statusEntries; track entry[0]) {
+        <option [value]="entry[0]">{{ entry[1] }}</option>
+      }
+    </select>
+    <span class="muted">{{ visibleCompanies().length }} entreprise(s)</span>
+  </div>
   <section class="pq-card">
     <table class="pq-table">
       <thead>
@@ -76,7 +98,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (company of companies.value()?.results ?? []; track company.id; let i = $index) {
+        @for (company of visibleCompanies(); track company.id; let i = $index) {
           <tr pqRevealOnScroll [revealIndex]="i">
             <td>
               <strong>{{ company.legal_name }}</strong><br /><span class="muted">{{
@@ -122,6 +144,9 @@
                 </button>
               }
               @if (isAdmin()) {
+                <button type="button" class="pq-btn pq-btn-sm" (click)="openEdit(company)">
+                  Modifier
+                </button>
                 <button type="button" class="pq-btn pq-btn-sm" (click)="openChange(company)">
                   Offre
                 </button>
@@ -139,8 +164,19 @@
                       : 'Suspendre'
                   }}
                 </button>
+                <button
+                  type="button"
+                  class="pq-btn pq-btn-sm pq-btn-ghost danger-text"
+                  (click)="openDelete(company)"
+                >
+                  Supprimer
+                </button>
               }
             </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="muted">Aucune entreprise ne correspond.</td>
           </tr>
         }
       </tbody>
@@ -542,5 +578,169 @@
 >
   @if (fileOf(); as c) {
     <pq-company-file [companyId]="c.id" (changed)="companies.reload()" />
+  }
+</pq-drawer>
+
+<pq-drawer
+  [open]="editingCompany() !== null"
+  [title]="'Modifier ' + (editingCompany()?.legal_name ?? '')"
+  (closed)="editingCompany.set(null)"
+>
+  <form class="form" (ngSubmit)="saveCompany()">
+    <label class="pq-field"
+      ><span class="pq-label">Raison sociale</span>
+      <input class="pq-input" name="legal_name" required [(ngModel)]="companyForm.legal_name"
+    /></label>
+    <div class="pq-grid-2">
+      <label class="pq-field"
+        ><span class="pq-label">Code entreprise</span>
+        <input
+          class="pq-input pq-mono"
+          name="code"
+          required
+          maxlength="12"
+          [(ngModel)]="companyForm.code"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Sous-domaine</span>
+        <input
+          class="pq-input pq-mono"
+          name="slug"
+          required
+          pattern="[a-z0-9-]+"
+          [(ngModel)]="companyForm.slug"
+      /></label>
+    </div>
+    @if (codeChanged()) {
+      <p class="pq-hint warning">
+        Tous les comptes de cette entreprise et ses bornes devront saisir le nouveau code
+        {{ companyForm.code | uppercase }} à la prochaine connexion.
+      </p>
+    }
+    <div class="pq-grid-2">
+      <label class="pq-field"
+        ><span class="pq-label">Secteur</span>
+        <input class="pq-input" name="sector" [(ngModel)]="companyForm.sector"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Pays (code à 2 lettres)</span>
+        <input
+          class="pq-input pq-mono"
+          name="country"
+          maxlength="2"
+          [(ngModel)]="companyForm.country"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Fuseau horaire</span>
+        <input class="pq-input pq-mono" name="timezone" [(ngModel)]="companyForm.timezone"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Contact</span>
+        <input class="pq-input" name="contact_name" [(ngModel)]="companyForm.contact_name"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">E-mail du contact</span>
+        <input
+          class="pq-input"
+          type="email"
+          name="contact_email"
+          [(ngModel)]="companyForm.contact_email"
+      /></label>
+      <label class="pq-field"
+        ><span class="pq-label">Téléphone du contact</span>
+        <input class="pq-input" name="contact_phone" [(ngModel)]="companyForm.contact_phone"
+      /></label>
+    </div>
+    <p class="pq-hint">
+      L'offre et l'état se changent avec les boutons « Offre » et « Suspendre ». Chaque modification
+      est inscrite au journal d'audit de l'entreprise.
+    </p>
+    <div class="nav">
+      <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">Enregistrer</button>
+    </div>
+  </form>
+</pq-drawer>
+
+<pq-drawer
+  [open]="deleting() !== null"
+  [title]="'Supprimer ' + (deleting()?.legal_name ?? '')"
+  (closed)="deleting.set(null)"
+>
+  @if (deleting(); as company) {
+    @if (deletion(); as d) {
+      @if (!d.deletable) {
+        <p class="pq-hint warning">{{ d.blocked_reason }}</p>
+        <div class="nav">
+          <button type="button" class="pq-btn pq-btn-danger" (click)="suspendThenDelete(company)">
+            Suspendre maintenant
+          </button>
+        </div>
+      } @else {
+        <form class="form" (ngSubmit)="confirmDelete(company)">
+          <p>
+            La suppression est <strong>définitive</strong>. Elle efface toutes les données de
+            l'entreprise :
+          </p>
+          <ul class="deletion-counts">
+            <li>
+              <strong>{{ d.accounts }}</strong> compte(s)
+            </li>
+            <li>
+              <strong>{{ d.agents }}</strong> agent(s)
+            </li>
+            <li>
+              <strong>{{ d.sites }}</strong> site(s) et <strong>{{ d.kiosks }}</strong> borne(s)
+            </li>
+            <li>
+              <strong>{{ d.checkins }}</strong> pointage(s), demandes, rapports et journal
+            </li>
+          </ul>
+          @if (d.invoices_kept) {
+            <p class="pq-hint">
+              {{ d.invoices_kept }} facture(s) et leurs paiements sont conservés (obligation
+              comptable) : ils restent visibles dans « Paiements ».
+            </p>
+          }
+          <p class="pq-hint">
+            Pensez à faire exporter les données par l'administrateur principal avant, si le client
+            les demande.
+          </p>
+          <label class="pq-field"
+            ><span class="pq-label">Motif (inscrit au journal de la plateforme)</span>
+            <textarea
+              class="pq-textarea"
+              name="reason"
+              rows="2"
+              required
+              [(ngModel)]="deleteReason"
+            ></textarea>
+          </label>
+          <label class="pq-field"
+            ><span class="pq-label"
+              >Pour confirmer, tapez le code <span class="pq-mono">{{ company.code }}</span></span
+            >
+            <input
+              class="pq-input pq-mono"
+              name="confirm"
+              autocomplete="off"
+              [(ngModel)]="deleteCode"
+          /></label>
+          <div class="nav">
+            <button type="button" class="pq-btn pq-btn-ghost" (click)="deleting.set(null)">
+              Annuler
+            </button>
+            <button
+              type="submit"
+              class="pq-btn pq-btn-danger"
+              [disabled]="busy() || !canConfirmDelete(company)"
+            >
+              Supprimer définitivement
+            </button>
+          </div>
+        </form>
+      }
+    } @else {
+      <p class="muted">Calcul de ce qui sera supprimé…</p>
+    }
   }
 </pq-drawer>
