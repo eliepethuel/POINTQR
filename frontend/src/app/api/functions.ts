@@ -53,6 +53,8 @@ export type { AuthMe$Params as AuthMe$Params } from './fn/auth/auth-me';
 export { authMe as authMe } from './fn/auth/auth-me';
 export type { AuthMfaVerify$Params as AuthMfaVerify$Params } from './fn/auth/auth-mfa-verify';
 export { authMfaVerify as authMfaVerify } from './fn/auth/auth-mfa-verify';
+export type { AuthForgotPassword$Params as AuthForgotPassword$Params } from './fn/auth/auth-forgot-password';
+export { authForgotPassword as authForgotPassword } from './fn/auth/auth-forgot-password';
 export type { AuthRefresh$Params as AuthRefresh$Params } from './fn/auth/auth-refresh';
 export { authRefresh as authRefresh } from './fn/auth/auth-refresh';
 export type { AuthSupportEnd$Params as AuthSupportEnd$Params } from './fn/auth/auth-support-end';
@@ -205,6 +207,8 @@ export type { PlatformCompaniesReactivate$Params as PlatformCompaniesReactivate$
 export { platformCompaniesReactivate as platformCompaniesReactivate } from './fn/platform/platform-companies-reactivate';
 export type { PlatformCompaniesResendConfirmation$Params as PlatformCompaniesResendConfirmation$Params } from './fn/platform/platform-companies-resend-confirmation';
 export { platformCompaniesResendConfirmation as platformCompaniesResendConfirmation } from './fn/platform/platform-companies-resend-confirmation';
+export type { PlatformCompaniesResetMfa$Params as PlatformCompaniesResetMfa$Params } from './fn/platform/platform-companies-reset-mfa';
+export { platformCompaniesResetMfa as platformCompaniesResetMfa } from './fn/platform/platform-companies-reset-mfa';
 export type { PlatformCompaniesSubscriptionHistory$Params as PlatformCompaniesSubscriptionHistory$Params } from './fn/platform/platform-companies-subscription-history';
 export { platformCompaniesSubscriptionHistory as platformCompaniesSubscriptionHistory } from './fn/platform/platform-companies-subscription-history';
 export type { PlatformCompaniesSupportAccess$Params as PlatformCompaniesSupportAccess$Params } from './fn/platform/platform-companies-support-access';
@@ -355,6 +359,10 @@ export type { UsersPartialUpdate$Params as UsersPartialUpdate$Params } from './f
 export { usersPartialUpdate as usersPartialUpdate } from './fn/users/users-partial-update';
 export type { UsersMakeOwner$Params as UsersMakeOwner$Params } from './fn/users/users-make-owner';
 export { usersMakeOwner as usersMakeOwner } from './fn/users/users-make-owner';
+export type { UsersResetMfa$Params as UsersResetMfa$Params } from './fn/users/users-reset-mfa';
+export { usersResetMfa as usersResetMfa } from './fn/users/users-reset-mfa';
+export type { UsersResetPassword$Params as UsersResetPassword$Params } from './fn/users/users-reset-password';
+export { usersResetPassword as usersResetPassword } from './fn/users/users-reset-password';
 export type { WorkdaysList$Params as WorkdaysList$Params } from './fn/workdays/workdays-list';
 export { workdaysList as workdaysList } from './fn/workdays/workdays-list';
 export type { WorkdaysRecompute$Params as WorkdaysRecompute$Params } from './fn/workdays/workdays-recompute';
