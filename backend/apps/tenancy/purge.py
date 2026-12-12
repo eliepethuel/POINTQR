@@ -98,7 +98,9 @@ def delete_company(
             after={"reason": reason.strip(), "rows": rows, "invoices_kept": kept},
         )
         transaction.on_commit(lambda: _delete_files(files))
-    lifecycle.forget(company)
+    # The data is gone: a cache that cannot be reached must not report a failure.
+    with suppress(Exception):
+        lifecycle.forget(company)
     return {**identity, **summary, "rows": rows, "invoices_kept": kept}
 
 

@@ -37,6 +37,22 @@ def test_pairing_returns_identity_key_and_token_once(company_x, admin_x):
     assert code_reuse.status_code == 400
 
 
+def test_wrong_pairing_codes_are_capped_per_company(company_x, admin_x):
+    """Many machines together cannot try the million 6-digit codes of one company."""
+    from django.core.cache import cache
+
+    from apps.kiosks.views import PAIRING_FAILURES_MAX
+
+    tablet = APIClient(HTTP_X_COMPANY_CODE=company_x.code)
+    assert tablet.post("/api/v1/kiosk/pair/", {"code": "000000"}, format="json").status_code == 400
+    key = f"pq:pair-failures:{company_x.id}"
+    assert cache.get(key) == 1
+    cache.set(key, PAIRING_FAILURES_MAX, 900)
+    site = factories.SiteFactory(company=company_x)
+    res = _pair(company_x, admin_x, site)  # even the right code waits
+    assert res.status_code == 429 and res.json()["code"] == "pairing_locked"
+
+
 def test_heartbeat_resyncs_clock_and_delivers_rotated_key(company_x, admin_x):
     site = factories.SiteFactory(company=company_x)
     body = _pair(company_x, admin_x, site).json()
