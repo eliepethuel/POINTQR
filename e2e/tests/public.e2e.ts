@@ -27,3 +27,13 @@ test('un mauvais mot de passe est refusé avec un message clair', async ({ page 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(/\/connexion/);
 });
+
+test('le mot de passe oublié répond sans révéler si le compte existe', async ({ page }) => {
+  await page.goto('/connexion');
+  await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
+  await expect(page).toHaveURL(/\/mot-de-passe-oublie/);
+  await page.getByLabel('Code entreprise').fill('E2ETEST');
+  await page.getByLabel('Identifiant ou e-mail').fill('personne-inconnue');
+  await page.getByRole('button', { name: 'Recevoir un lien' }).click();
+  await expect(page.getByRole('status')).toContainText('Si un compte correspond');
+});
