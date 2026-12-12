@@ -18,7 +18,7 @@ class OrderSerializer(serializers.Serializer[Any]):
         choices=Subscription.Billing.choices, default=Subscription.Billing.MONTHLY
     )
     months = serializers.IntegerField(min_value=1, max_value=12, default=1)
-    quantity = serializers.IntegerField(min_value=1, max_value=20, default=1)
+    quantity = serializers.IntegerField(min_value=1, max_value=250, default=1)
     method = serializers.ChoiceField(
         choices=Payment.Method.choices, default=Payment.Method.TRANSFER
     )

@@ -42,6 +42,10 @@ class Quote:
     amount_ttc: int
 
 
+#: Up to the next offer: 250 agents separate Business Plus from Enterprise.
+MAX_EXTRA_AGENTS = 250
+
+
 def _round(value: Decimal) -> int:
     return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
@@ -98,6 +102,15 @@ def quote(
         offer, billing = None, Subscription.Billing.MONTHLY
         base = settings.EXTRA_SITE_MONTHLY_PRICE * quantity * months
         label = f"{quantity} site(s) supplémentaire(s) — {months} mois"
+    elif kind == Payment.Kind.EXTRA_AGENT:
+        # A few agents above the offer: no doubling of the bill for one more employee.
+        if not 1 <= quantity <= MAX_EXTRA_AGENTS or not 1 <= months <= 12:
+            raise DomainError(
+                f"De 1 à {MAX_EXTRA_AGENTS} agents, pour 1 à 12 mois.", code="invalid_quantity"
+            )
+        offer, billing = None, Subscription.Billing.MONTHLY
+        base = settings.EXTRA_AGENT_MONTHLY_PRICE * quantity * months
+        label = f"{quantity} agent(s) supplémentaire(s) — {months} mois"
     else:
         raise DomainError("Commande inconnue.", code="invalid_kind")
 
@@ -217,7 +230,11 @@ def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "")
     else:
         AddOn.objects.create(
             company=company,
-            kind=AddOn.Kind.EXTRA_SITE,
+            kind=(
+                AddOn.Kind.EXTRA_AGENT
+                if payment.kind == Payment.Kind.EXTRA_AGENT
+                else AddOn.Kind.EXTRA_SITE
+            ),
             quantity=payment.quantity,
             start_date=start,
             end_date=end,
@@ -307,11 +324,17 @@ def fail(payment: Payment, *, provider_reference: str = "") -> Payment:
 
 def extra_sites(company_id: Any, today: date) -> int:
     """Extra sites bought and valid on ``today`` (EF-63)."""
+    return _bought(company_id, today, AddOn.Kind.EXTRA_SITE)
+
+
+def extra_agents(company_id: Any, today: date) -> int:
+    """Extra agents bought and valid on ``today``."""
+    return _bought(company_id, today, AddOn.Kind.EXTRA_AGENT)
+
+
+def _bought(company_id: Any, today: date, kind: str) -> int:
     return sum(
         AddOn.objects.filter(
-            company_id=company_id,
-            kind=AddOn.Kind.EXTRA_SITE,
-            start_date__lte=today,
-            end_date__gte=today,
+            company_id=company_id, kind=kind, start_date__lte=today, end_date__gte=today
         ).values_list("quantity", flat=True)
     )
