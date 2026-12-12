@@ -156,6 +156,54 @@ class CompanySerializer(serializers.ModelSerializer[Company]):
         sub = current_subscription(obj)
         return SubscriptionSerializer(sub).data if sub else None
 
+    def to_internal_value(self, data: Any) -> Any:
+        """The code is typed by agents and kiosks: stored upper case, before its validators."""
+        if hasattr(data, "copy") and isinstance(data.get("code"), str):
+            code = data.get("code").strip().upper()
+            data = data.copy()  # a QueryDict copy is mutable
+            data["code"] = code
+        return super().to_internal_value(data)
+
+
+#: Fields the PointQR team may change on a company (status and offer have their own actions).
+EDITABLE_COMPANY_FIELDS = (
+    "legal_name",
+    "slug",
+    "code",
+    "sector",
+    "country",
+    "timezone",
+    "contact_name",
+    "contact_email",
+    "contact_phone",
+    "primary_color",
+    "highlight_color",
+)
+
+
+class CompanyDeleteSerializer(serializers.Serializer[Any]):
+    #: Typed again by the operator, as a confirmation.
+    confirm_code = serializers.CharField(max_length=12)
+    reason = serializers.CharField(max_length=500)
+
+
+class CompanyDeletionPreviewSerializer(serializers.Serializer[Any]):
+    accounts = serializers.IntegerField()
+    agents = serializers.IntegerField()
+    sites = serializers.IntegerField()
+    kiosks = serializers.IntegerField()
+    checkins = serializers.IntegerField()
+    invoices_kept = serializers.IntegerField()
+    deletable = serializers.BooleanField()
+    blocked_reason = serializers.CharField(allow_blank=True)
+
+
+class CompanyDeletedSerializer(CompanyDeletionPreviewSerializer):
+    id = serializers.UUIDField()
+    legal_name = serializers.CharField()
+    code = serializers.CharField()
+    rows = serializers.IntegerField()
+
 
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 

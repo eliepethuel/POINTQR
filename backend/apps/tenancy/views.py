@@ -21,11 +21,16 @@ from apps.accounts.permissions import (
 )
 from apps.audit.services import record
 
-from . import lifecycle, platform, services, signup, support
+from . import lifecycle, platform, purge, services, signup, support
+from .context import tenant_context
 from .models import Company, Feature, Offer, Signup, Subscription
 from .serializers import (
+    EDITABLE_COMPANY_FIELDS,
     AssignOfferSerializer,
     ChangeOwnerSerializer,
+    CompanyDeletedSerializer,
+    CompanyDeleteSerializer,
+    CompanyDeletionPreviewSerializer,
     CompanyOverviewSerializer,
     CompanySerializer,
     CompanySettingsSerializer,
@@ -241,6 +246,53 @@ class CompanyViewSet(
             request=request._request,
         )
         return Response(CompanySerializer(company).data)
+
+    def perform_update(self, serializer: Any) -> None:
+        """The team corrects a company's identity or contact; written to its audit log."""
+        company = serializer.instance
+        before = {f: getattr(company, f) for f in EDITABLE_COMPANY_FIELDS}
+        changes = {f: v for f, v in serializer.validated_data.items() if f in before}
+        serializer.save()
+        changed = {f: v for f, v in changes.items() if before[f] != v}
+        if changed:
+            lifecycle.forget(company)
+            with tenant_context(company.id):
+                record(
+                    "company.updated",
+                    company,
+                    actor=self.request.user,
+                    request=self.request._request,
+                    before={f: before[f] for f in changed},
+                    after=changed,
+                )
+
+    @extend_schema(
+        operation_id="platform_companies_deletion_preview",
+        responses=CompanyDeletionPreviewSerializer,
+    )
+    @action(detail=True, methods=["get"], url_path="deletion-preview")
+    def deletion_preview(self, request: Request, pk: Any = None) -> Response:
+        """What deleting this company would remove (super-administrator only)."""
+        return Response(CompanyDeletionPreviewSerializer(purge.preview(self.get_object())).data)
+
+    @extend_schema(
+        operation_id="platform_companies_delete",
+        request=CompanyDeleteSerializer,
+        responses=CompanyDeletedSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="delete")
+    def delete_company(self, request: Request, pk: Any = None) -> Response:
+        """Final deletion of a suspended company and its data; invoices are kept."""
+        payload = CompanyDeleteSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        result = purge.delete_company(
+            self.get_object(),
+            actor=request.user,
+            confirm_code=payload.validated_data["confirm_code"],
+            reason=payload.validated_data["reason"],
+            request=request._request,
+        )
+        return Response(CompanyDeletedSerializer(result).data)
 
     @extend_schema(
         operation_id="platform_companies_reactivate", request=None, responses=CompanySerializer
