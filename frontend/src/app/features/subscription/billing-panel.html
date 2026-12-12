@@ -23,6 +23,9 @@
           <option value="extra_site">
             Sites supplémentaires ({{ fcfa(extraSitePrice()) }} HT / site / mois)
           </option>
+          <option value="extra_agent">
+            Agents supplémentaires ({{ fcfa(extraAgentPrice()) }} HT / agent / mois)
+          </option>
         </select></label
       >
       @if (order.kind === 'subscription') {
@@ -59,18 +62,20 @@
         }
       } @else {
         <label class="pq-field"
-          ><span class="pq-label">Nombre de sites</span>
+          ><span class="pq-label">{{
+            order.kind === 'extra_agent' ? "Nombre d'agents en plus" : 'Nombre de sites'
+          }}</span>
           <input
             class="pq-input"
             type="number"
             min="1"
-            max="20"
+            [max]="order.kind === 'extra_agent' ? 250 : 20"
             name="quantity"
             [(ngModel)]="order.quantity"
             (ngModelChange)="changed()"
         /></label>
       }
-      @if (order.kind === 'extra_site' || (order.billing === 'monthly' && !isEducation())) {
+      @if (order.kind !== 'subscription' || (order.billing === 'monthly' && !isEducation())) {
         <label class="pq-field"
           ><span class="pq-label">Durée (mois)</span>
           <input
