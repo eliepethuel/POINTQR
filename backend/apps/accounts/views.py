@@ -14,7 +14,7 @@ from apps.tenancy.models import Company
 from apps.tenancy.resolver import REFRESH_COOKIE
 from common.exceptions import DomainError
 
-from . import invitations, joining, services
+from . import invitations, joining, recovery, services
 from .models import JoinCode, User
 from .permissions import IsAdmin, IsOwner, IsPlatformAdmin, support_access_id
 from .serializers import (
@@ -22,6 +22,7 @@ from .serializers import (
     ActivationSerializer,
     AuthResponseSerializer,
     CompanyBrandingSerializer,
+    ForgotPasswordSerializer,
     JoinCodeSerializer,
     JoinConfirmedSerializer,
     JoinConfirmSerializer,
@@ -31,6 +32,7 @@ from .serializers import (
     LoginSerializer,
     MeSerializer,
     MfaVerifySerializer,
+    ResetLinkSerializer,
     TeamMemberSerializer,
     UserSerializer,
 )
@@ -125,6 +127,30 @@ class ActivationView(AuthThrottled):
         if user.mfa_required:  # privileged account: the usual sign-in with its second factor
             return Response({"step": "activated"})
         return _authenticated(user, issue_tokens(user, mfa=False))
+
+
+class ForgotPasswordView(AuthThrottled):
+    """Forgotten password: a link by e-mail. Same answer whether the account exists or not."""
+
+    throttle_scope = "recovery"
+
+    @extend_schema(
+        operation_id="auth_forgot_password",
+        request=ForgotPasswordSerializer,
+        responses={202: None},
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        data = ForgotPasswordSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            company = services.resolve_login_company(None, data.validated_data["company_code"])
+        except DomainError:
+            company = None  # an unknown code gets the same answer
+        recovery.forgot_password(
+            company, data.validated_data["identifier"], request=request._request
+        )
+        return Response(status=202)
 
 
 class MfaVerifyView(AuthThrottled):
@@ -237,6 +263,30 @@ class UserViewSet(
             before=before,
             after={"roles": user.roles, "is_active": user.is_active},
         )
+
+    @extend_schema(operation_id="users_reset_password", request=None, responses=ResetLinkSerializer)
+    @action(detail=True, methods=["post"], url_path="reset-password")
+    def reset_password(self, request: Request, pk: Any = None) -> Response:
+        """A new single-use link (24 h), e-mailed if the account has an address, else shown."""
+        result = recovery.admin_reset_password(
+            request.user,  # type: ignore[arg-type]
+            self.get_object(),
+            request=request._request,
+        )
+        return Response(
+            ResetLinkSerializer(
+                {"link": result.link, "expires_at": result.expires_at, "sent_to": result.sent_to}
+            ).data
+        )
+
+    @extend_schema(operation_id="users_reset_mfa", request=None, responses={204: None})
+    @action(detail=True, methods=["post"], url_path="reset-mfa", permission_classes=[IsOwner])
+    def reset_mfa(self, request: Request, pk: Any = None) -> Response:
+        """The main administrator removes a secondary administrator's lost authenticator."""
+        target = self.get_object()
+        recovery.check_can_manage(request.user, target)  # type: ignore[arg-type]
+        recovery.reset_second_factor(target, actor=request.user, request=request._request)
+        return Response(status=204)
 
     @extend_schema(operation_id="users_make_owner", request=None, responses=UserSerializer)
     @action(detail=True, methods=["post"], url_path="make-owner", permission_classes=[IsOwner])

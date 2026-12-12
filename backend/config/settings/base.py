@@ -181,6 +181,7 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "auth": "20/min",
         "signup": env("SIGNUP_RATE", default="5/hour"),
+        "recovery": env("RECOVERY_RATE", default="10/hour"),
         "refresh": "60/min",
         "checkin_device": "12/min",
         "checkin_ip": env("CHECKIN_IP_RATE", default="600/min"),

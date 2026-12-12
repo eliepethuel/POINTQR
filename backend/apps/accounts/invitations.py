@@ -175,9 +175,18 @@ def activate(company: Company, token: str, password: str, *, request: Any = None
             raise DomainError(
                 " ".join(exc.messages), code="weak_password", status_code=400
             ) from exc
+        first = not user.has_usable_password()
         user.set_password(password)
         user.save(update_fields=["password"])
         invitation.used_at = timezone.now()
         invitation.save(update_fields=["used_at", "updated_at"])
-        record("agent.activated", user, actor=user, request=request)
+        from .recovery import after_new_password
+
+        after_new_password(user)
+        record(
+            "agent.activated" if first else "auth.password_changed",
+            user,
+            actor=user,
+            request=request,
+        )
         return user

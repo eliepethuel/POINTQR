@@ -19,7 +19,9 @@ from apps.accounts.permissions import (
     IsPlatformStaff,
     IsPlatformSupport,
 )
+from apps.accounts.serializers import ResetSecondFactorSerializer
 from apps.audit.services import record
+from common.exceptions import DomainError
 
 from . import lifecycle, platform, purge, services, signup, support
 from .context import tenant_context
@@ -67,7 +69,9 @@ class CompanyViewSet(
     #: EF-49: what each editor role may do; anything else is super-administrator only.
     STAFF_ACTIONS = frozenset({"list", "retrieve"})
     #: Support sees accounts and usage, never payments; Finance never sees client accounts.
-    SUPPORT_ACTIONS = frozenset({"overview", "support_access", "unlock", "resend_confirmation"})
+    SUPPORT_ACTIONS = frozenset(
+        {"overview", "support_access", "unlock", "resend_confirmation", "reset_mfa"}
+    )
     FINANCE_ACTIONS = frozenset({"subscription_history"})
 
     def get_permissions(self) -> Any:
@@ -265,6 +269,33 @@ class CompanyViewSet(
                     before={f: before[f] for f in changed},
                     after=changed,
                 )
+
+    @extend_schema(
+        operation_id="platform_companies_reset_mfa",
+        request=ResetSecondFactorSerializer,
+        responses={204: None},
+    )
+    @action(detail=True, methods=["post"], url_path="reset-mfa")
+    def reset_mfa(self, request: Request, pk: Any = None) -> Response:
+        """Lost authenticator phone, on a verified request: the next sign-in enrols a new one."""
+        from apps.accounts.models import User
+        from apps.accounts.recovery import reset_second_factor
+
+        company = self.get_object()
+        payload = ResetSecondFactorSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        with tenant_context(company.id):
+            target = User.objects.filter(id=payload.validated_data["user"], company=company).first()
+            if target is None:
+                raise DomainError("Compte introuvable.", code="not_found", status_code=404)
+            reset_second_factor(
+                target,
+                actor=None,
+                actor_label=platform._staff_label(request.user),
+                reason=payload.validated_data["reason"],
+                request=request._request,
+            )
+        return Response(status=204)
 
     @extend_schema(
         operation_id="platform_companies_deletion_preview",
