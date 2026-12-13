@@ -60,8 +60,9 @@
         <div class="decide">
           <input
             class="pq-input"
-            [(ngModel)]="comment"
-            name="comment"
+            [ngModel]="comments()[req.id] ?? ''"
+            (ngModelChange)="setComment(req.id, $event)"
+            [name]="'comment-' + req.id"
             placeholder="Commentaire (optionnel)"
             aria-label="Commentaire"
           />
