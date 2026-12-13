@@ -6,7 +6,7 @@ export interface PlacedOrder {
   checkout_url: string | null;
 
   /**
-   * Le payeur valide le paiement sur son téléphone (MTN).
+   * Le payeur valide le paiement sur son téléphone (MTN, Moov).
    */
   confirm_on_phone: boolean;
   payment: Payment;

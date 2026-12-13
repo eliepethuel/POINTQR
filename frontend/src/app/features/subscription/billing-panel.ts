@@ -39,6 +39,8 @@ const METHODS: Record<string, string> = {
   wave: 'Wave',
   orange_money: 'Orange Money',
   mtn_momo: 'MTN MoMo',
+  moov_money: 'Moov Money',
+  djamo: 'Djamo',
 };
 const STATUSES: Record<string, string> = {
   pending: 'en attente',
@@ -92,7 +94,7 @@ export class BillingPanel {
   protected readonly quote = signal<Quote | null>(null);
   protected readonly placed = signal<PlacedOrder | null>(null);
   protected readonly busy = signal(false);
-  /** A Mobile Money payment waiting for the payer's confirmation (FeexPay, ADR-0022). */
+  /** A Mobile Money payment waiting for the payer's confirmation (MTN, Moov — ADR-0025). */
   protected readonly waiting = signal<Payment | null>(null);
 
   protected readonly payments = resource({
