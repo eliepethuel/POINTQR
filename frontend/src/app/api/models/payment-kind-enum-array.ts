@@ -6,4 +6,4 @@ import { PaymentKindEnum } from './payment-kind-enum';
 /**
  * Each possible value of `PaymentKindEnum`
  */
-export const PAYMENT_KIND_ENUM: PaymentKindEnum[] = ['subscription', 'extra_site'];
+export const PAYMENT_KIND_ENUM: PaymentKindEnum[] = ['subscription', 'extra_site', 'extra_agent'];

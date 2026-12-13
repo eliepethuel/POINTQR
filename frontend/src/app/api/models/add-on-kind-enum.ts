@@ -3,5 +3,6 @@
 
 /**
  * * `extra_site` - Site supplémentaire
+ * * `extra_agent` - Agent supplémentaire
  */
-export type AddOnKindEnum = 'extra_site';
+export type AddOnKindEnum = 'extra_site' | 'extra_agent';

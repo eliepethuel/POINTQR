@@ -505,6 +505,7 @@ def subscription_payload(company: Company) -> dict[str, Any]:
         # EF-61: transfer always; Mobile Money once a provider is configured.
         "mobile_money": bool(settings.PAYMENT_PROVIDER),
         "extra_site_price": settings.EXTRA_SITE_MONTHLY_PRICE,
+        "extra_agent_price": settings.EXTRA_AGENT_MONTHLY_PRICE,
     }
 
 

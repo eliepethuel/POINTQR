@@ -4,5 +4,6 @@
 /**
  * * `subscription` - Abonnement
  * * `extra_site` - Site supplémentaire
+ * * `extra_agent` - Agent supplémentaire
  */
-export type PaymentKindEnum = 'subscription' | 'extra_site';
+export type PaymentKindEnum = 'subscription' | 'extra_site' | 'extra_agent';

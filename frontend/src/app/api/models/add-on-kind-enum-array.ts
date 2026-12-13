@@ -6,4 +6,4 @@ import { AddOnKindEnum } from './add-on-kind-enum';
 /**
  * Each possible value of `AddOnKindEnum`
  */
-export const ADD_ON_KIND_ENUM: AddOnKindEnum[] = ['extra_site'];
+export const ADD_ON_KIND_ENUM: AddOnKindEnum[] = ['extra_site', 'extra_agent'];

@@ -41,6 +41,20 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Brand mark (monogram P) in front of every « PointQR » wordmark. */
+.brand::before {
+  content: '';
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.4em;
+  vertical-align: -0.3em;
+  background: url('/icons/mark.svg') center / contain no-repeat;
+}
+:root[data-theme='light'] .brand::before {
+  background-image: url('/icons/mark-light.svg');
+}
+
 .font-tabular {
   font-variant-numeric: tabular-nums;
 }

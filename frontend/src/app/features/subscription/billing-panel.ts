@@ -69,7 +69,8 @@ export class BillingPanel {
   readonly offers = input.required<Offer[]>();
   readonly currentOffer = input<string | null>(null);
   readonly mobileMoney = input(false);
-  readonly extraSitePrice = input(5000);
+  readonly extraSitePrice = input(10000);
+  readonly extraAgentPrice = input(1000);
   readonly paid = output();
 
   protected readonly fcfa = fcfa;
@@ -248,7 +249,7 @@ export class BillingPanel {
 
   private body(): OrderRequest {
     const body: OrderRequest = { ...this.order };
-    if (body.kind === 'extra_site') body.offer = null;
+    if (body.kind !== 'subscription') body.offer = null;
     if (body.method === 'transfer') delete body.phone;
     return body;
   }

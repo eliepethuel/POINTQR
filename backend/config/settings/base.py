@@ -316,7 +316,9 @@ DPA_VERSION = env("DPA_VERSION", default="2026-12")
 
 # Billing (EF-61 to EF-63, RG-31, ADR-0021). Prices are HT; VAT is added on the invoice.
 VAT_RATE = env.float("VAT_RATE", default=18.0)  # to be confirmed by the accountant (§11)
-EXTRA_SITE_MONTHLY_PRICE = env.int("EXTRA_SITE_MONTHLY_PRICE", default=5000)
+EXTRA_SITE_MONTHLY_PRICE = env.int("EXTRA_SITE_MONTHLY_PRICE", default=10000)
+#: One agent above the offer's limit, until the next offer is worth it (no threshold effect).
+EXTRA_AGENT_MONTHLY_PRICE = env.int("EXTRA_AGENT_MONTHLY_PRICE", default=1000)
 PIONEER_DISCOUNT_PERCENT = env.int("PIONEER_DISCOUNT_PERCENT", default=30)
 #: "" (transfer only), "sandbox" (local simulation), "webhook" (generic signed callbacks) or
 #: "feexpay" (PQR-017, ADR-0022).

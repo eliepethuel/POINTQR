@@ -52,7 +52,7 @@ def test_a_quote_adds_vat_to_the_price_ht(owner):
         {"kind": "subscription", "offer": "starter", "months": 3},
         format="json",
     ).json()
-    assert q["amount_ht"] == 29700 and q["vat"] == 5346 and q["amount_ttc"] == 35046
+    assert q["amount_ht"] == 74700 and q["vat"] == 13446 and q["amount_ttc"] == 88146
 
 
 def test_the_annual_price_is_ten_months(owner):
@@ -61,7 +61,7 @@ def test_the_annual_price_is_ten_months(owner):
         {"kind": "subscription", "offer": "starter", "billing": "annual"},
         format="json",
     ).json()
-    assert q["amount_ht"] == 99000 and q["months"] == 12
+    assert q["amount_ht"] == 249000 and q["months"] == 12
 
 
 def test_the_pioneer_discount_applies_the_first_year(free_company, owner):
@@ -71,7 +71,7 @@ def test_the_pioneer_discount_applies_the_first_year(free_company, owner):
     q = owner.post(
         "/api/v1/billing/quote/", {"kind": "subscription", "offer": "business"}, format="json"
     ).json()
-    assert q["discount"] == 7470 and q["amount_ht"] == 24900
+    assert q["discount"] == 26970 and q["amount_ht"] == 89900
 
 
 def test_free_and_on_quote_offers_are_not_sold_online(owner):
@@ -141,6 +141,30 @@ def test_an_extra_site_raises_the_site_limit_for_its_period(free_company, owner)
     assert lifecycle.state(free_company).limits["sites"] == 3
     later = timezone.localdate() + timedelta(days=40)
     assert lifecycle.state(free_company, later).limits["sites"] == 1
+
+
+def test_extra_agents_raise_the_agent_limit_for_their_period(free_company, owner):
+    """One more employee does not double the bill: 1,000 FCFA per agent per month."""
+    q = owner.post(
+        "/api/v1/billing/quote/",
+        {"kind": "extra_agent", "quantity": 3, "months": 2},
+        format="json",
+    ).json()
+    assert q["amount_ht"] == 6000 and q["discount"] == 0
+    assert lifecycle.state(free_company).limits["agents"] == 5
+    pid = _order(owner, kind="extra_agent", quantity=3, months=1).json()["payment"]["id"]
+    _finance().post(f"/api/v1/platform/payments/{pid}/confirm/")
+    lifecycle.forget(free_company)
+    assert lifecycle.state(free_company).limits["agents"] == 8
+    later = timezone.localdate() + timedelta(days=40)
+    assert lifecycle.state(free_company, later).limits["agents"] == 5
+
+
+def test_extra_sites_stay_capped_at_twenty(owner):
+    res = owner.post(
+        "/api/v1/billing/quote/", {"kind": "extra_site", "quantity": 21}, format="json"
+    )
+    assert res.status_code == 422 and res.json()["code"] == "invalid_quantity"
 
 
 def test_a_downgrade_cannot_be_paid_while_usage_exceeds_it(make_client):

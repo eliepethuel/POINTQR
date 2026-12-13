@@ -76,7 +76,12 @@ export class RequestsPage {
   protected readonly draft = signal<Draft | null>(null);
   protected readonly dragging = signal(false);
   protected readonly busy = signal(false);
-  protected comment = '';
+  /** Decision comments being typed, one per request card. */
+  protected readonly comments = signal<Record<string, string>>({});
+
+  protected setComment(id: string, text: string): void {
+    this.comments.update((all) => ({ ...all, [id]: text }));
+  }
 
   protected openNew(): void {
     this.draft.set({
@@ -153,9 +158,11 @@ export class RequestsPage {
     try {
       const fresh = await this.api.invoke(requestsDecide, {
         id: req.id,
-        body: { approve, comment: this.comment },
+        body: { approve, comment: this.comments()[req.id] ?? '' },
       });
-      this.comment = '';
+      this.comments.update((all) =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => id !== req.id)),
+      );
       this.toast.success(approve ? 'Demande validée.' : 'Demande refusée.');
       this.replace(fresh);
     } catch (err) {

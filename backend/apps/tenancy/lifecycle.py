@@ -85,11 +85,15 @@ def _limits(source: Offer | Subscription) -> dict[str, int | None]:
 def _effective_limits(sub: Subscription, today: date) -> dict[str, int | None]:
     """Contract limits, plus the temporary capacity granted until ``bonus_until`` (EF-47)."""
     limits = _limits(sub)
-    from apps.billing.services import extra_sites
+    from apps.billing.services import extra_agents, extra_sites
 
-    bought = extra_sites(sub.company_id, today)  # EF-63: sites bought as add-ons
-    if bought and limits["sites"] is not None:
-        limits["sites"] = int(limits["sites"] or 0) + bought
+    # EF-63: sites and agents bought as add-ons for their period.
+    for resource, bought in (
+        ("sites", extra_sites(sub.company_id, today)),
+        ("agents", extra_agents(sub.company_id, today)),
+    ):
+        if bought and limits[resource] is not None:
+            limits[resource] = int(limits[resource] or 0) + bought
     if sub.bonus_until and today <= sub.bonus_until:
         for resource, extra in (("agents", sub.bonus_agents), ("sites", sub.bonus_sites)):
             if limits[resource] is not None and extra:
@@ -180,6 +184,10 @@ def upgrade_for(company: Company, resource: str, needed: int) -> Offer | None:
     return min(fitting, key=lambda o: o.monthly_price or o.annual_price or 0, default=None)
 
 
+#: Limits that can be raised by an add-on (EF-63) instead of a new offer.
+ADD_ONS = {"agents": "agents supplémentaires", "sites": "sites supplémentaires"}
+
+
 def check_limit(company: Company, resource: str, adding: int = 1) -> None:
     """Blocks a *new* addition at 100 % of the offer (RG-24); existing ones are untouched."""
     current = state(company)
@@ -193,6 +201,8 @@ def check_limit(company: Company, resource: str, adding: int = 1) -> None:
         return
     upgrade = upgrade_for(company, resource, used + adding)
     hint = f" Passez à l'offre {upgrade.name}." if upgrade else " Contactez l'équipe PointQR."
+    if resource in ADD_ONS:  # a few more agents or sites, without changing offer
+        hint += f" Ou ajoutez des {ADD_ONS[resource]} dans « Abonnement »."
     raise DomainError(
         f"Limite de l'offre {current.offer.name if current.offer else ''} atteinte : "
         f"{limit} {RESOURCES[resource]}.{hint}",

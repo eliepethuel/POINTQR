@@ -13,6 +13,7 @@ class Payment(models.Model):
     class Kind(models.TextChoices):
         SUBSCRIPTION = "subscription", "Abonnement"
         EXTRA_SITE = "extra_site", "Site supplémentaire"
+        EXTRA_AGENT = "extra_agent", "Agent supplémentaire"
 
     class Method(models.TextChoices):
         TRANSFER = "transfer", "Virement"
@@ -110,6 +111,7 @@ class AddOn(models.Model):
 
     class Kind(models.TextChoices):
         EXTRA_SITE = "extra_site", "Site supplémentaire"
+        EXTRA_AGENT = "extra_agent", "Agent supplémentaire"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     company = models.ForeignKey("tenancy.Company", on_delete=models.CASCADE, related_name="addons")

@@ -24,6 +24,7 @@ from apps.tenancy import lifecycle
 from apps.tenancy.models import Company, Offer, Subscription
 from common.exceptions import DomainError
 
+from . import school_year
 from .models import AddOn, Invoice, InvoiceSequence, Payment
 
 
@@ -40,6 +41,10 @@ class Quote:
     vat_rate: Decimal
     vat: int
     amount_ttc: int
+
+
+#: Up to the next offer: 250 agents separate Business Plus from Enterprise.
+MAX_EXTRA_AGENTS = 250
 
 
 def _round(value: Decimal) -> int:
@@ -78,10 +83,12 @@ def quote(
                 code="offer_not_payable",
             )
         if offer.range == Offer.Range.EDUCATION:
-            billing, months = Subscription.Billing.SCHOOL_YEAR, 12
-            base = offer.annual_price
+            # September → August; during the year, the teaching months left (school_year.py).
+            year = school_year.period_from(subscription_start(company, offer))
+            billing, months = Subscription.Billing.SCHOOL_YEAR, year.calendar_months
+            base = school_year.price(offer.annual_price or 0, year)
         elif billing == Subscription.Billing.ANNUAL:
-            months, base = 12, offer.annual_price
+            months, base = 12, offer.annual_price or 0
         else:
             billing = Subscription.Billing.MONTHLY
             if not 1 <= months <= 12:
@@ -92,12 +99,25 @@ def quote(
                 "Cette offre n'a pas de prix pour cette périodicité.", code="no_price"
             )
         label = f"Abonnement {offer.name} — {months} mois"
+        if billing == Subscription.Billing.SCHOOL_YEAR:
+            label = f"Abonnement {offer.name} — année scolaire {year.label}"
+            if not year.full:
+                label += f" ({year.teaching_months} mois de cours sur 10)"
     elif kind == Payment.Kind.EXTRA_SITE:
         if not 1 <= quantity <= 20 or not 1 <= months <= 12:
             raise DomainError("De 1 à 20 sites, pour 1 à 12 mois.", code="invalid_quantity")
         offer, billing = None, Subscription.Billing.MONTHLY
         base = settings.EXTRA_SITE_MONTHLY_PRICE * quantity * months
         label = f"{quantity} site(s) supplémentaire(s) — {months} mois"
+    elif kind == Payment.Kind.EXTRA_AGENT:
+        # A few agents above the offer: no doubling of the bill for one more employee.
+        if not 1 <= quantity <= MAX_EXTRA_AGENTS or not 1 <= months <= 12:
+            raise DomainError(
+                f"De 1 à {MAX_EXTRA_AGENTS} agents, pour 1 à 12 mois.", code="invalid_quantity"
+            )
+        offer, billing = None, Subscription.Billing.MONTHLY
+        base = settings.EXTRA_AGENT_MONTHLY_PRICE * quantity * months
+        label = f"{quantity} agent(s) supplémentaire(s) — {months} mois"
     else:
         raise DomainError("Commande inconnue.", code="invalid_kind")
 
@@ -171,19 +191,28 @@ def _next_number(year: int) -> str:
     return f"PQR-{year}-{seq.last:05d}"
 
 
-def _period(payment: Payment, company: Company) -> tuple[date, date]:
+def subscription_start(company: Company, offer: Offer | None) -> date:
     """From today, or right after the current period when renewing the same offer."""
     today = timezone.localdate()
-    start = today
-    if payment.kind == Payment.Kind.SUBSCRIPTION:
-        current = lifecycle.current_subscription(company)
-        if (
-            current is not None
-            and current.offer_id == payment.offer_id
-            and current.end_date
-            and current.end_date >= today
-        ):
-            start = current.end_date + timedelta(days=1)
+    current = lifecycle.current_subscription(company)
+    if (
+        offer is not None
+        and current is not None
+        and current.offer_id == offer.id
+        and current.end_date
+        and current.end_date >= today
+    ):
+        return current.end_date + timedelta(days=1)
+    return today
+
+
+def _period(payment: Payment, company: Company) -> tuple[date, date]:
+    if payment.kind != Payment.Kind.SUBSCRIPTION:
+        start = timezone.localdate()
+    else:
+        start = subscription_start(company, payment.offer)
+        if payment.billing == Subscription.Billing.SCHOOL_YEAR:
+            return start, school_year.period_from(start).end
     end = start + relativedelta(months=payment.months) - timedelta(days=1)
     return start, end
 
@@ -217,7 +246,11 @@ def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "")
     else:
         AddOn.objects.create(
             company=company,
-            kind=AddOn.Kind.EXTRA_SITE,
+            kind=(
+                AddOn.Kind.EXTRA_AGENT
+                if payment.kind == Payment.Kind.EXTRA_AGENT
+                else AddOn.Kind.EXTRA_SITE
+            ),
             quantity=payment.quantity,
             start_date=start,
             end_date=end,
@@ -307,11 +340,17 @@ def fail(payment: Payment, *, provider_reference: str = "") -> Payment:
 
 def extra_sites(company_id: Any, today: date) -> int:
     """Extra sites bought and valid on ``today`` (EF-63)."""
+    return _bought(company_id, today, AddOn.Kind.EXTRA_SITE)
+
+
+def extra_agents(company_id: Any, today: date) -> int:
+    """Extra agents bought and valid on ``today``."""
+    return _bought(company_id, today, AddOn.Kind.EXTRA_AGENT)
+
+
+def _bought(company_id: Any, today: date, kind: str) -> int:
     return sum(
         AddOn.objects.filter(
-            company_id=company_id,
-            kind=AddOn.Kind.EXTRA_SITE,
-            start_date__lte=today,
-            end_date__gte=today,
+            company_id=company_id, kind=kind, start_date__lte=today, end_date__gte=today
         ).values_list("quantity", flat=True)
     )
