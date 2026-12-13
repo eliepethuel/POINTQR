@@ -7119,8 +7119,7 @@ components:
         phone:
           type: string
           writeOnly: true
-          description: Numéro Mobile Money du payeur (FeexPay), par exemple 07 00
-            00 00 00.
+          description: Numéro Mobile Money du payeur, par exemple 07 00 00 00 00.
           maxLength: 20
       required:
       - kind
@@ -8407,12 +8406,16 @@ components:
       - wave
       - orange_money
       - mtn_momo
+      - moov_money
+      - djamo
       type: string
       description: |-
         * `transfer` - Virement
         * `wave` - Wave
         * `orange_money` - Orange Money
         * `mtn_momo` - MTN MoMo
+        * `moov_money` - Moov Money
+        * `djamo` - Djamo
     PaymentStatusEnum:
       enum:
       - pending
@@ -8559,7 +8562,7 @@ components:
           nullable: true
         confirm_on_phone:
           type: boolean
-          description: Le payeur valide le paiement sur son téléphone (MTN).
+          description: Le payeur valide le paiement sur son téléphone (MTN, Moov).
       required:
       - checkout_url
       - confirm_on_phone

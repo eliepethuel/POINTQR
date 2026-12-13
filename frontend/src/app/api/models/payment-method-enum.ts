@@ -6,5 +6,8 @@
  * * `wave` - Wave
  * * `orange_money` - Orange Money
  * * `mtn_momo` - MTN MoMo
+ * * `moov_money` - Moov Money
+ * * `djamo` - Djamo
  */
-export type PaymentMethodEnum = 'transfer' | 'wave' | 'orange_money' | 'mtn_momo';
+export type PaymentMethodEnum =
+  'transfer' | 'wave' | 'orange_money' | 'mtn_momo' | 'moov_money' | 'djamo';

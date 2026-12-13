@@ -46,25 +46,25 @@ services:
     logging: *logging
 
   backend:
-    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    # Every setting of .env (billing, Jèko, sign-up…); the lines below take precedence.
     env_file: [.env]
     environment: *prod-env
     logging: *logging
 
   migrate:
-    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    # Every setting of .env (billing, Jèko, sign-up…); the lines below take precedence.
     env_file: [.env]
     environment: *prod-env
     logging: *logging
 
   worker:
-    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    # Every setting of .env (billing, Jèko, sign-up…); the lines below take precedence.
     env_file: [.env]
     environment: *prod-env
     logging: *logging
 
   beat:
-    # Every setting of .env (billing, FeexPay, sign-up…); the lines below take precedence.
+    # Every setting of .env (billing, Jèko, sign-up…); the lines below take precedence.
     env_file: [.env]
     environment: *prod-env
     logging: *logging

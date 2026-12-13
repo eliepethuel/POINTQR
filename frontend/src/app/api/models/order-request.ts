@@ -16,7 +16,7 @@ export interface OrderRequest {
   offer?: string | null;
 
   /**
-   * Numéro Mobile Money du payeur (FeexPay), par exemple 07 00 00 00 00.
+   * Numéro Mobile Money du payeur, par exemple 07 00 00 00 00.
    */
   phone?: string;
   quantity?: number;
