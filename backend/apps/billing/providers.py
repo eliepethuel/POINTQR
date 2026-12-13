@@ -11,6 +11,10 @@
   amount; Wave and Orange answer with a page to open, MTN asks for a confirmation on the phone.
   The final state comes from the signed webhook, from the client's return on the page, or from
   the periodic check (``tasks.check_pending_payments``) when a webhook is late or lost.
+- ``"jeko"``: Jèko (ADR-0025, see ``jeko``), the provider in production. Same flow: Wave, Orange
+  and Djamo open the operator's page, MTN and Moov ask for a confirmation on the phone. Jèko only
+  notifies successes, and its notification carries no timestamp: the state is read back from the
+  API before anything is activated.
 """
 
 import hashlib
@@ -25,10 +29,12 @@ from django.conf import settings
 from apps.tenancy.context import tenant_context
 from common.exceptions import DomainError
 
-from . import feexpay, services
+from . import feexpay, jeko, services
 from .models import Payment
 
 SIGNATURE_HEADER = "HTTP_X_POINTQR_SIGNATURE"
+#: Providers PointQR talks to directly (order, status read back, periodic check).
+ONLINE_PROVIDERS = frozenset({"feexpay", "jeko"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +82,8 @@ def start(payment: Payment, *, phone: str = "") -> Checkout:
     """Start the payment of a new order with the configured provider."""
     if payment.method == Payment.Method.TRANSFER:
         return Checkout()
+    if settings.PAYMENT_PROVIDER == "jeko":
+        return _start_jeko(payment, phone)
     if settings.PAYMENT_PROVIDER != "feexpay":
         return Checkout(url=checkout_url(payment))
     tx = feexpay.request_to_pay(
@@ -101,6 +109,32 @@ def start(payment: Payment, *, phone: str = "") -> Checkout:
     return Checkout(url=tx.payment_url, confirm_on_phone=tx.payment_url is None)
 
 
+def _start_jeko(payment: Payment, phone: str) -> Checkout:
+    request = jeko.request_payment(
+        method=payment.method,
+        amount=payment.amount_ttc,
+        phone=phone,
+        reference=payment.reference,
+        return_url=_return_url(payment),
+    )
+    if request.id:
+        payment.provider_reference = request.id
+        payment.save(update_fields=["provider_reference"])
+    settle(payment, jeko.STATUSES.get(request.status, "pending"), request.id)
+    if request.status == "error":
+        # 4xx: the failed payment stays recorded, the client sees why and may try again.
+        raise DomainError(
+            f"Paiement refusé ({request.reason or 'motif non précisé'}) : "
+            "vérifiez le numéro et le solde, puis recommencez.",
+            code="payment_refused",
+        )
+    if request.status == "success":
+        return Checkout()
+    if settings.JEKO_DIRECT and payment.method in jeko.PHONE_CONFIRMED:
+        return Checkout(confirm_on_phone=True)
+    return Checkout(url=request.redirect_url, confirm_on_phone=request.redirect_url is None)
+
+
 def settle(payment: Payment, status: str, provider_reference: str = "") -> Payment:
     """Apply a final state reported by the provider; repeated or late reports change nothing."""
     with tenant_context(payment.company_id):
@@ -115,12 +149,16 @@ def settle(payment: Payment, status: str, provider_reference: str = "") -> Payme
 def refresh(payment: Payment) -> Payment:
     """Ask the provider where a pending payment stands (client's return, periodic check)."""
     if (
-        settings.PAYMENT_PROVIDER != "feexpay"
+        settings.PAYMENT_PROVIDER not in ONLINE_PROVIDERS
         or payment.status != Payment.Status.PENDING
         or payment.method == Payment.Method.TRANSFER
         or not payment.provider_reference
     ):
         return payment
+    if settings.PAYMENT_PROVIDER == "jeko":
+        request = jeko.status(payment.provider_reference)
+        status = jeko.STATUSES.get(request.status, "pending")
+        return settle(payment, status, payment.provider_reference)
     tx = feexpay.status(payment.provider_reference)
     return settle(payment, feexpay.STATUSES.get(tx.status, "pending"), tx.reference)
 
@@ -149,7 +187,29 @@ def _feexpay_callback(body: bytes, meta: dict[str, Any]) -> Callback:
     return Callback(str(data.get("callback_info") or ""), status, provider_reference)
 
 
+def _jeko_callback(body: bytes, meta: dict[str, Any]) -> Callback:
+    jeko.verify_webhook(body, meta)
+    event = str(meta.get(jeko.EVENT_HEADER, ""))
+    try:
+        data = json.loads(body)
+        details = data.get("transactionDetails") or {}
+        request_id = str(details.get("id") or "")
+        reference = str(details.get("reference") or "")
+        kind = str(data.get("transactionType") or "payment")
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise _unreadable(exc) from exc
+    if (event and event != jeko.PAYMENT_EVENT) or kind != "payment" or not request_id:
+        # Transfers, escrow and account events: nothing to do for PointQR.
+        return Callback(reference, "ignored", request_id)
+    # The notification has no timestamp, so a replayed one must not be trusted as is: the
+    # payment request's state is read back from Jèko.
+    current = jeko.status(request_id)
+    return Callback(reference, jeko.STATUSES.get(current.status, "ignored"), request_id)
+
+
 def parse_callback(body: bytes, meta: dict[str, Any]) -> Callback:
+    if settings.PAYMENT_PROVIDER == "jeko" and settings.JEKO_WEBHOOK_SECRET:
+        return _jeko_callback(body, meta)
     if settings.PAYMENT_PROVIDER == "feexpay" and settings.FEEXPAY_WEBHOOK_SECRET:
         return _feexpay_callback(body, meta)
     if settings.PAYMENT_PROVIDER != "webhook" or not settings.PAYMENT_WEBHOOK_SECRET:

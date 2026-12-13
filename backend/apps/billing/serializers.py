@@ -27,7 +27,7 @@ class OrderSerializer(serializers.Serializer[Any]):
         allow_blank=True,
         max_length=20,
         write_only=True,
-        help_text="Numéro Mobile Money du payeur (FeexPay), par exemple 07 00 00 00 00.",
+        help_text="Numéro Mobile Money du payeur, par exemple 07 00 00 00 00.",
     )
 
 
@@ -97,7 +97,7 @@ class PlacedOrderSerializer(serializers.Serializer[Any]):
     transfer_details = serializers.CharField(allow_null=True)
     checkout_url = serializers.CharField(allow_null=True)
     confirm_on_phone = serializers.BooleanField(
-        help_text="Le payeur valide le paiement sur son téléphone (MTN)."
+        help_text="Le payeur valide le paiement sur son téléphone (MTN, Moov)."
     )
 
 
