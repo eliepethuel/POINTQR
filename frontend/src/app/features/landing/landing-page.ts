@@ -17,8 +17,6 @@ import { QrCanvas } from '../../kiosk/qr-canvas';
 import { FEATURE_LABELS, fcfa } from '../../shared/offers';
 import { Magnetic, RevealOnScroll, Spotlight, Tilt3d } from '../../shared/motion';
 
-/** Contact address of the PointQR team (demo requests, quotes). */
-export const CONTACT_EMAIL = 'contact@pointqr.ci';
 /** Social networks: add { label, url } entries once the accounts exist. */
 const SOCIAL: readonly { label: string; url: string }[] = [];
 
@@ -41,15 +39,8 @@ interface Card {
 export class LandingPage {
   private readonly api = inject(Api);
   protected readonly server = inject(ServerStatus);
-  protected readonly contact = CONTACT_EMAIL;
   protected readonly social = SOCIAL;
   protected readonly year = new Date().getFullYear();
-  protected readonly demoLink = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-    'Demande de démonstration PointQR',
-  )}`;
-  protected readonly quoteLink = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-    'Demande de devis PointQR',
-  )}`;
 
   protected readonly titleWords = ['Le', 'pointage', 'qui', 'ne', 'ment', 'pas.'];
   /** The hero QR changes every few seconds, like on a real kiosk. */

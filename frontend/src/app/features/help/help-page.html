@@ -1,0 +1,83 @@
+<pq-page-header title="Aide" eyebrow="Administration" />
+
+<div class="layout">
+  <section class="pq-card block" aria-labelledby="write-title">
+    @if (sent()) {
+      <div class="done" role="status">
+        <h2 id="write-title">Message envoyé</h2>
+        <p>
+          L’équipe PointQR a bien reçu votre message. Nous vous répondons par e-mail ou par
+          téléphone, en général dans la journée ouvrée.
+        </p>
+        <button type="button" class="pq-btn" (click)="another()">Écrire un autre message</button>
+      </div>
+    } @else {
+      <h2 id="write-title">Écrire à l’équipe PointQR</h2>
+      <p class="pq-hint">
+        Décrivez votre besoin : le nom de votre entreprise et votre compte sont joints
+        automatiquement.
+      </p>
+      <form class="form" (ngSubmit)="send()" #f="ngForm">
+        <label class="pq-field"
+          ><span class="pq-label">Sujet</span>
+          <select class="pq-select" name="category" [(ngModel)]="form.category">
+            @for (c of categories; track c.value) {
+              <option [value]="c.value">{{ c.label }}</option>
+            }
+          </select></label
+        >
+        <label class="pq-field"
+          ><span class="pq-label">Objet</span>
+          <input
+            class="pq-input"
+            name="subject"
+            maxlength="150"
+            placeholder="Ex. La borne de l’entrée n’affiche plus le QR"
+            [(ngModel)]="form.subject"
+            required
+        /></label>
+        <label class="pq-field"
+          ><span class="pq-label">Votre message</span>
+          <textarea
+            class="pq-textarea"
+            name="message"
+            rows="7"
+            [attr.maxlength]="maxLength"
+            placeholder="Que se passe-t-il, depuis quand, sur quel site ou quel agent ?"
+            [(ngModel)]="form.message"
+            required
+          ></textarea>
+          <span class="pq-hint count">{{ form.message.length }} / {{ maxLength }}</span></label
+        >
+        <label class="pq-field"
+          ><span class="pq-label">Téléphone pour vous rappeler (facultatif)</span>
+          <input
+            class="pq-input"
+            name="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="07 00 00 00 00"
+            [(ngModel)]="form.phone"
+        /></label>
+        <button
+          type="submit"
+          class="pq-btn pq-btn-primary"
+          [disabled]="sending() || !form.subject.trim() || !form.message.trim()"
+        >
+          {{ sending() ? 'Envoi…' : 'Envoyer' }}
+        </button>
+      </form>
+    }
+  </section>
+
+  <section class="pq-card block" aria-labelledby="faq-title">
+    <h2 id="faq-title">Réponses rapides</h2>
+    @for (item of faq; track item.question) {
+      <details>
+        <summary>{{ item.question }}</summary>
+        <p>{{ item.answer }}</p>
+      </details>
+    }
+  </section>
+</div>

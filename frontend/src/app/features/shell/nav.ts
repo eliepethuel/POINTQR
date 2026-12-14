@@ -6,6 +6,7 @@ import {
   LucideCreditCard,
   LucideFileText,
   LucideGauge,
+  LucideLifeBuoy,
   LucideMapPin,
   LucideMonitorSmartphone,
   LucideNetwork,
@@ -123,6 +124,13 @@ export const NAV: readonly NavItem[] = [
     path: '/app/parametres',
     icon: LucideSettings,
     roles: [],
+    section: 'administration',
+  },
+  {
+    label: 'Aide',
+    path: '/app/aide',
+    icon: LucideLifeBuoy,
+    roles: STAFF,
     section: 'administration',
   },
   {

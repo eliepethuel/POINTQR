@@ -11,6 +11,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/landing/landing-page').then((m) => m.LandingPage),
   },
   {
+    path: 'contact',
+    title: 'Contact · PointQR',
+    loadComponent: () => import('./features/contact/contact-page').then((m) => m.ContactPage),
+  },
+  {
     path: 'connexion',
     title: 'Connexion · PointQR',
     canActivate: [guestGuard],
@@ -226,6 +231,12 @@ export const routes: Routes = [
         data: { roles: ['owner', 'admin'] },
         loadComponent: () =>
           import('./features/subscription/subscription-page').then((m) => m.SubscriptionPage),
+      },
+      {
+        path: 'aide',
+        title: 'Aide · PointQR',
+        data: { roles: ['owner', 'admin'] },
+        loadComponent: () => import('./features/help/help-page').then((m) => m.HelpPage),
       },
       {
         path: 'parametres',

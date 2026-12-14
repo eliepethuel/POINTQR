@@ -26,3 +26,10 @@ from pathlib import Path  # noqa: E402
 
 MEDIA_ROOT = Path(tempfile.mkdtemp(prefix="pointqr-test-media-"))
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+# A developer's own .env (real payment keys, real mailbox) never leaks into the tests: each test
+# that needs a provider or a team mailbox sets it explicitly.
+PAYMENT_PROVIDER = ""
+JEKO_API_KEY = JEKO_API_KEY_ID = JEKO_STORE_ID = JEKO_WEBHOOK_SECRET = ""
+FEEXPAY_API_KEY = FEEXPAY_SHOP_ID = FEEXPAY_WEBHOOK_SECRET = ""
+SUPPORT_EMAIL = ""
