@@ -1,6 +1,6 @@
 """Safety net for Mobile Money payments (ADR-0022).
 
-A FeexPay webhook may be late or lost (server down during the retries): every few minutes, the
+A Jèko or FeexPay webhook may be late or lost, and Jèko never notifies failures: every few minutes, the
 recent pending payments are checked against the provider, so a paid order is never left waiting.
 """
 
@@ -24,7 +24,7 @@ CHECK_WINDOW = timedelta(hours=48)
 
 @shared_task(name="billing.check_pending_payments")
 def check_pending_payments() -> int:
-    if settings.PAYMENT_PROVIDER != "feexpay":
+    if settings.PAYMENT_PROVIDER not in providers.ONLINE_PROVIDERS:
         return 0
     pending = (
         Payment.objects.filter(

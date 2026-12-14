@@ -20,6 +20,8 @@ class Payment(models.Model):
         WAVE = "wave", "Wave"
         ORANGE_MONEY = "orange_money", "Orange Money"
         MTN_MOMO = "mtn_momo", "MTN MoMo"
+        MOOV_MONEY = "moov_money", "Moov Money"
+        DJAMO = "djamo", "Djamo"
 
     class Status(models.TextChoices):
         PENDING = "pending", "En attente"

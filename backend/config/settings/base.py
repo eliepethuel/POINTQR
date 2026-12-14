@@ -321,7 +321,7 @@ EXTRA_SITE_MONTHLY_PRICE = env.int("EXTRA_SITE_MONTHLY_PRICE", default=10000)
 EXTRA_AGENT_MONTHLY_PRICE = env.int("EXTRA_AGENT_MONTHLY_PRICE", default=1000)
 PIONEER_DISCOUNT_PERCENT = env.int("PIONEER_DISCOUNT_PERCENT", default=30)
 #: "" (transfer only), "sandbox" (local simulation), "webhook" (generic signed callbacks) or
-#: "feexpay" (PQR-017, ADR-0022).
+#: "jeko" (ADR-0025, the provider in production) or "feexpay" (ADR-0022).
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="")
 PAYMENT_CHECKOUT_URL = env("PAYMENT_CHECKOUT_URL", default="")
 PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET", default="")
@@ -331,6 +331,16 @@ FEEXPAY_API_KEY = env("FEEXPAY_API_KEY", default="")
 FEEXPAY_SHOP_ID = env("FEEXPAY_SHOP_ID", default="")
 #: Secret of the webhook URL (fxp_whsec_…), shown once in the FeexPay dashboard.
 FEEXPAY_WEBHOOK_SECRET = env("FEEXPAY_WEBHOOK_SECRET", default="")
+#: Jèko Partner API (business.jeko.africa → Paramètres → API & Webhooks). No sandbox: tests use
+#: a dedicated store. ``manage.py jeko_stores`` checks the keys and lists the store ids.
+JEKO_API_URL = env("JEKO_API_URL", default="https://api.jeko.africa")
+JEKO_API_KEY = env("JEKO_API_KEY", default="")
+JEKO_API_KEY_ID = env("JEKO_API_KEY_ID", default="")
+JEKO_STORE_ID = env("JEKO_STORE_ID", default="")
+#: Secret of the store's webhook, shown once when the webhook is created.
+JEKO_WEBHOOK_SECRET = env("JEKO_WEBHOOK_SECRET", default="")
+#: Direct mode: the payer's number goes to the operator at once (no Jèko page in between).
+JEKO_DIRECT = env.bool("JEKO_DIRECT", default=True)
 #: Shown on the transfer instructions and on the invoices.
 BANK_TRANSFER_DETAILS = env(
     "BANK_TRANSFER_DETAILS",

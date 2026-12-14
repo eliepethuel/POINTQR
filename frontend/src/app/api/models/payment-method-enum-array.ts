@@ -11,4 +11,6 @@ export const PAYMENT_METHOD_ENUM: PaymentMethodEnum[] = [
   'wave',
   'orange_money',
   'mtn_momo',
+  'moov_money',
+  'djamo',
 ];
