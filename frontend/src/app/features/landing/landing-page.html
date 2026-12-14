@@ -45,7 +45,9 @@
         <a class="pq-btn pq-btn-highlight big" routerLink="/inscription" pqMagnetic
           >Créer mon espace gratuitement</a
         >
-        <a class="pq-btn big" [href]="demoLink">Demander une démonstration</a>
+        <a class="pq-btn big" routerLink="/contact" [queryParams]="{ sujet: 'demo' }"
+          >Demander une démonstration</a
+        >
       </div>
       <p class="reassure">Gratuit jusqu'à 5 employés · 14 jours d'essai complet · Sans carte</p>
     </div>
@@ -218,7 +220,8 @@
     } @else if (offers.error()) {
       <p class="sub">
         Les offres ne peuvent pas être affichées pour le moment.
-        <a [href]="quoteLink">Écrivez-nous</a> pour recevoir la grille tarifaire.
+        <a routerLink="/contact" [queryParams]="{ sujet: 'quote' }">Écrivez-nous</a> pour recevoir
+        la grille tarifaire.
       </p>
     } @else {
       <div class="plans">
@@ -246,7 +249,9 @@
               }
             </ul>
             @if (offer.on_quote) {
-              <a class="pq-btn plan-cta" [href]="quoteLink">Demander un devis</a>
+              <a class="pq-btn plan-cta" routerLink="/contact" [queryParams]="{ sujet: 'quote' }"
+                >Demander un devis</a
+              >
             } @else {
               <a
                 class="pq-btn plan-cta"
@@ -302,7 +307,9 @@
       <a class="pq-btn pq-btn-highlight big" routerLink="/inscription" pqMagnetic
         >Créer mon espace</a
       >
-      <a class="pq-btn big" [href]="demoLink">Demander une démonstration</a>
+      <a class="pq-btn big" routerLink="/contact" [queryParams]="{ sujet: 'demo' }"
+        >Demander une démonstration</a
+      >
     </div>
   </section>
 </main>
@@ -328,7 +335,7 @@
   </nav>
   <div>
     <p class="foot-title">Contact</p>
-    <a [href]="'mailto:' + contact">{{ contact }}</a>
+    <a routerLink="/contact">Nous écrire</a>
     @for (s of social; track s.url) {
       <a [href]="s.url" target="_blank" rel="noopener">{{ s.label }}</a>
     }

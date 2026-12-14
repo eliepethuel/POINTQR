@@ -1,0 +1,53 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+  max-width: 1100px;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+.block {
+  display: grid;
+  gap: 12px;
+}
+h2 {
+  margin: 0;
+  font-family: var(--pq-font-display);
+  font-size: 1.15rem;
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.form .pq-btn {
+  justify-self: start;
+}
+.count {
+  justify-self: end;
+}
+.done {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.done p {
+  margin: 0;
+  color: var(--pq-text-muted);
+}
+details {
+  border-top: 1px solid var(--pq-border);
+  padding: 10px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details p {
+  margin: 8px 0 0;
+  color: var(--pq-text-muted);
+  line-height: 1.5;
+}
