@@ -1,0 +1,18 @@
+# Optional overlay: the PointQR Caddy also serves the MY-TEAM salon from the same server.
+#   docker network create edge          (once)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.team.yml up -d
+# Only Caddy joins the shared « edge » network: MY-TEAM can never reach PointQR's database,
+# Redis or API containers, which stay on PointQR's own network.
+services:
+  caddy:
+    environment:
+      TEAM_DOMAIN: ${TEAM_DOMAIN:?set TEAM_DOMAIN in .env}
+      TEAM_PORT: ${TEAM_PORT:-8787}
+    volumes:
+      - ./infra/caddy/Caddyfile.team:/etc/caddy/Caddyfile:ro
+    networks: [default, edge]
+
+networks:
+  edge:
+    external: true
+    name: edge
