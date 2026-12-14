@@ -1031,6 +1031,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckIn'
           description: ''
+  /api/v1/contact/:
+    post:
+      operationId: contact_message
+      description: A visitor of the public site asks for a demo, a quote or information.
+      tags:
+      - system
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactMessageRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
   /api/v1/corrections/:
     post:
       operationId: checkins_correct
@@ -4315,6 +4332,23 @@ paths:
                 items:
                   $ref: '#/components/schemas/SubscriptionEvent'
           description: ''
+  /api/v1/support/messages/:
+    post:
+      operationId: support_message
+      description: An administrator writes to the PointQR team from the app.
+      tags:
+      - system
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportMessageRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          description: No response body
   /api/v1/users/:
     get:
       operationId: users_list
@@ -5692,6 +5726,38 @@ components:
         provider_reference:
           type: string
           maxLength: 120
+    ContactMessageRequest:
+      type: object
+      properties:
+        topic:
+          $ref: '#/components/schemas/TopicEnum'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        company:
+          type: string
+          maxLength: 150
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        website:
+          type: string
+          writeOnly: true
+      required:
+      - message
+      - name
+      - topic
     CorrectionRequest:
       type: object
       properties:
@@ -9637,6 +9703,43 @@ components:
           default: 30
       required:
       - reason
+    SupportMessageCategoryEnum:
+      enum:
+      - question
+      - problem
+      - billing
+      - suggestion
+      - other
+      type: string
+      description: |-
+        * `question` - Question
+        * `problem` - Problème technique
+        * `billing` - Abonnement et facturation
+        * `suggestion` - Suggestion
+        * `other` - Autre
+    SupportMessageRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/SupportMessageCategoryEnum'
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 150
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        phone:
+          type: string
+          maxLength: 30
+        page:
+          type: string
+          maxLength: 200
+      required:
+      - category
+      - message
+      - subject
     TeamMember:
       type: object
       description: 'An account of the PointQR team (EF-49): super-administrator, support
@@ -9714,6 +9817,18 @@ components:
       required:
       - platform_role
       - username
+    TopicEnum:
+      enum:
+      - demo
+      - quote
+      - question
+      - other
+      type: string
+      description: |-
+        * `demo` - Demande de démonstration
+        * `quote` - Demande de devis
+        * `question` - Question
+        * `other` - Autre
     TrustEnum:
       enum:
       - high

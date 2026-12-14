@@ -85,6 +85,12 @@ export type { CheckinsList$Params as CheckinsList$Params } from './fn/checkins/c
 export { checkinsList as checkinsList } from './fn/checkins/checkins-list';
 export type { CheckinsRetrieve$Params as CheckinsRetrieve$Params } from './fn/checkins/checkins-retrieve';
 export { checkinsRetrieve as checkinsRetrieve } from './fn/checkins/checkins-retrieve';
+export type { ContactMessage$Params as ContactMessage$Params } from './fn/system/contact-message';
+export { contactMessage as contactMessage } from './fn/system/contact-message';
+export type { SystemHealth$Params as SystemHealth$Params } from './fn/system/system-health';
+export { systemHealth as systemHealth } from './fn/system/system-health';
+export type { SupportMessage$Params as SupportMessage$Params } from './fn/system/support-message';
+export { supportMessage as supportMessage } from './fn/system/support-message';
 export type { CheckinsCorrect$Params as CheckinsCorrect$Params } from './fn/corrections/checkins-correct';
 export { checkinsCorrect as checkinsCorrect } from './fn/corrections/checkins-correct';
 export type { DashboardToday$Params as DashboardToday$Params } from './fn/dashboard/dashboard-today';
@@ -103,8 +109,6 @@ export type { DevicesRevoke$Params as DevicesRevoke$Params } from './fn/devices/
 export { devicesRevoke as devicesRevoke } from './fn/devices/devices-revoke';
 export type { FilesDownload$Params as FilesDownload$Params } from './fn/files/files-download';
 export { filesDownload as filesDownload } from './fn/files/files-download';
-export type { SystemHealth$Params as SystemHealth$Params } from './fn/system/system-health';
-export { systemHealth as systemHealth } from './fn/system/system-health';
 export type { HolidaysList$Params as HolidaysList$Params } from './fn/holidays/holidays-list';
 export { holidaysList as holidaysList } from './fn/holidays/holidays-list';
 export type { HolidaysCreate$Params as HolidaysCreate$Params } from './fn/holidays/holidays-create';

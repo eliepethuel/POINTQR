@@ -1,0 +1,29 @@
+# Same server, two sites (docker-compose.team.yml): PointQR on $DOMAIN, and the MY-TEAM salon
+# on $TEAM_DOMAIN. One Caddy owns ports 80 and 443 and gets both Let's Encrypt certificates.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# The web container serves the app and proxies /api and /ws to Django.
+	reverse_proxy web:8080
+}
+
+{$TEAM_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# MY-TEAM's bot, reached on the shared « edge » network only (its own password protects it).
+	reverse_proxy myteam-bot:{$TEAM_PORT:8787}
+}

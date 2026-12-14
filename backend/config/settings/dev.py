@@ -9,8 +9,12 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", ".localho
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
 
-# E-mails are printed in the server console.
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# E-mails are printed in the server console, unless EMAIL_URL is set (e.g. Brevo SMTP, to try
+# real delivery from a workstation): then they really go out, as in production.
+if env("EMAIL_URL", default=""):
+    vars().update(env.email_url("EMAIL_URL"))
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Garnet (local Redis protocol server, ADR-0010) never answers the EVALSHA of Celery's remote
 # control channel: the worker would hang at start-up. Real Redis (CI, Docker) keeps it.
