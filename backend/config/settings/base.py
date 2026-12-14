@@ -182,6 +182,8 @@ REST_FRAMEWORK = {
         "auth": "20/min",
         "signup": env("SIGNUP_RATE", default="5/hour"),
         "recovery": env("RECOVERY_RATE", default="10/hour"),
+        "support": env("SUPPORT_RATE", default="10/hour"),
+        "contact": env("CONTACT_RATE", default="5/hour"),
         "refresh": "60/min",
         "checkin_device": "12/min",
         "checkin_ip": env("CHECKIN_IP_RATE", default="600/min"),
@@ -300,6 +302,8 @@ def _beat_schedule() -> dict[str, Any]:
 
 CELERY_BEAT_SCHEDULE = _beat_schedule()
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PointQR <no-reply@pointqr.ci>")
+#: Where the « Aide » and contact forms are delivered (the PointQR team's mailbox).
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="")
 # Public address of the web application, used in the links sent by e-mail (EF-09 invitations).
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:4200").rstrip("/")
 #: Validity of an agent activation link, in days.
