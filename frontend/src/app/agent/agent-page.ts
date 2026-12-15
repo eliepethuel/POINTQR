@@ -25,8 +25,9 @@ import { QrCanvas } from '../kiosk/qr-canvas';
 import { LottiePlayer } from '../shared/motion/lottie-player';
 import { ParticleBurst } from '../shared/motion/particle-burst';
 import { QrScanner } from '../shared/scan/qr-scanner';
+import { AgentHistory } from './agent-history';
 
-type Tab = 'scan' | 'qr' | 'today';
+type Tab = 'scan' | 'qr' | 'history';
 
 /**
  * Agent PWA (`/agent`): check in in two gestures (ENF-22) — open, scan. The position is read only
@@ -34,7 +35,15 @@ type Tab = 'scan' | 'qr' | 'today';
  */
 @Component({
   selector: 'pq-agent-page',
-  imports: [DatePipe, InstallBanner, QrScanner, QrCanvas, LottiePlayer, ParticleBurst],
+  imports: [
+    DatePipe,
+    InstallBanner,
+    QrScanner,
+    QrCanvas,
+    LottiePlayer,
+    ParticleBurst,
+    AgentHistory,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-page.html',
   styleUrl: './agent-page.css',
