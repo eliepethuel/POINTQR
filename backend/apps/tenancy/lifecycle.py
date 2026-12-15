@@ -69,6 +69,26 @@ def free_offer() -> Offer | None:
     return Offer.objects.filter(code=FREE_CODE).first()
 
 
+def recommended_offer(offer_range: str, agents: int | None) -> Offer | None:
+    """The smallest published offer of the range that holds ``agents``, else its « sur devis ».
+
+    The brackets of the sign-up form come from the same catalogue: a price or a limit edited in
+    the console changes the recommendation without a developer (EF-44).
+    """
+    if agents is None:
+        return None
+    free = free_offer()  # one free offer for every range (spec §11.1)
+    if free is not None and free.is_active and agents <= (free.max_agents or 0):
+        return free
+    offers = Offer.objects.filter(published=True, is_active=True, range=offer_range)
+    sized = (
+        offers.filter(on_quote=False, is_free=False, max_agents__gte=agents)
+        .order_by("max_agents")
+        .first()
+    )
+    return sized or offers.filter(on_quote=True).order_by("display_order").first()
+
+
 def current_subscription(company: Company) -> Subscription | None:
     return (
         company.subscriptions.select_related("offer")
