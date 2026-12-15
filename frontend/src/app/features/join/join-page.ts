@@ -14,6 +14,7 @@ import { authJoin } from '../../api/fn/auth/auth-join';
 import { authJoinCheck } from '../../api/fn/auth/auth-join-check';
 import type { JoinResult } from '../../api/models/join-result';
 import { problemMessage } from '../../core/http/problem';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 /**
  * An employee joins their company with the collective QR or code shown by an administrator
@@ -21,7 +22,7 @@ import { problemMessage } from '../../core/http/problem';
  */
 @Component({
   selector: 'pq-join-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth/login-page.css', '../signup/signup-page.css'],
   template: `

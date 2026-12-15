@@ -14,6 +14,7 @@ import { authActivationCheck } from '../../api/fn/auth/auth-activation-check';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 /**
  * EF-09: the agent opens the link of their invitation (e-mail or QR shown by HR), chooses a
@@ -22,7 +23,7 @@ import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
  */
 @Component({
   selector: 'pq-activation-page',
-  imports: [FormsModule, PasswordRule, RouterLink],
+  imports: [FormsModule, PasswordRule, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.css',
   template: `
