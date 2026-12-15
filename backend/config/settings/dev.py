@@ -10,9 +10,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
 
 # E-mails are printed in the server console, unless EMAIL_URL is set (e.g. Brevo SMTP, to try
-# real delivery from a workstation): then they really go out, as in production.
+# real delivery from a workstation): then they really go out, as in production, and their links
+# are also logged by the worker, so a flow is never blocked by an e-mail that does not arrive.
 if env("EMAIL_URL", default=""):
-    vars().update(env.email_url("EMAIL_URL"))
+    _email = env.email_url("EMAIL_URL")
+    vars().update(_email)
+    EMAIL_INNER_BACKEND = _email["EMAIL_BACKEND"]
+    EMAIL_BACKEND = "common.mail.LinkLoggingBackend"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
