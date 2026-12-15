@@ -3,6 +3,38 @@
   [eyebrow]="session.company()?.legal_name ?? ''"
   [subtitle]="(data.value()?.date | date: 'EEEE d MMMM y') ?? ''"
 >
+  <div class="filters">
+    <label>
+      <span class="sr-only">Site</span>
+      <select
+        class="pq-select"
+        aria-label="Filtrer par site"
+        [value]="site()"
+        (change)="site.set($any($event.target).value)"
+      >
+        <option value="">Tous les sites</option>
+        @for (s of sites.value()?.results ?? []; track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select>
+    </label>
+    @if ((units.value()?.results ?? []).length) {
+      <label>
+        <span class="sr-only">Service</span>
+        <select
+          class="pq-select"
+          aria-label="Filtrer par service"
+          [value]="unit()"
+          (change)="unit.set($any($event.target).value)"
+        >
+          <option value="">Tous les services</option>
+          @for (u of units.value()?.results ?? []; track u.id) {
+            <option [value]="u.id">{{ u.name }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
   <span class="live" [class.on]="socket.connected()" role="status">
     <span class="live-dot" aria-hidden="true"></span
     >{{ socket.connected() ? 'En direct' : 'Connexion…' }}
@@ -10,30 +42,93 @@
 </pq-page-header>
 
 @if (kpis(); as k) {
+  @if (gettingStarted(); as steps) {
+    <section class="pq-card start" aria-labelledby="start-title">
+      <h2 id="start-title">Bien démarrer</h2>
+      <p class="muted">Trois étapes et vos agents pointent dès demain.</p>
+      <ol class="start-steps">
+        @for (step of steps; track step.link) {
+          <li [class.done]="step.done">
+            <span class="check" aria-hidden="true">{{ step.done ? '✓' : $index + 1 }}</span>
+            @if (step.done) {
+              <span>{{ step.label }}</span>
+            } @else {
+              <a [routerLink]="step.link">{{ step.label }}</a>
+            }
+          </li>
+        }
+      </ol>
+      <a class="pq-btn pq-btn-ghost" routerLink="/app/demarrage">Assistant de mise en place</a>
+    </section>
+  }
+
+  <section class="todo" aria-label="À traiter">
+    @for (item of todo(); track item.label) {
+      @if (item.link) {
+        <a class="todo-item" [routerLink]="item.link">
+          <strong class="pq-mono">{{ item.count }}</strong> {{ item.label }}
+        </a>
+      } @else {
+        <button type="button" class="todo-item" (click)="list.set('absent')">
+          <strong class="pq-mono">{{ item.count }}</strong> {{ item.label }}
+        </button>
+      }
+    } @empty {
+      <p class="todo-done"><span aria-hidden="true">✓</span> Rien à traiter pour le moment.</p>
+    }
+  </section>
+
   <div class="bento">
     <article class="pq-card kpi present" pqSpotlight pqRevealOnScroll [revealIndex]="0">
       <p class="label">Présents</p>
       <p class="value pq-mono" [pqCountUp]="k.present"></p>
       <p class="hint">sur {{ k.expected }} attendus · {{ k.on_site }} sur site</p>
+      @if (trend(); as t) {
+        <p class="trend" [class.up]="t.present.value > 0" [class.down]="t.present.value < 0">
+          {{ t.present.value > 0 ? '▲ +' : t.present.value < 0 ? '▼ ' : '= ' }}{{ t.present.value }}
+          <span class="muted">vs {{ t.day | date: 'EEEE d' }} à la même heure</span>
+        </p>
+      }
     </article>
-    <article class="pq-card kpi late" pqSpotlight pqRevealOnScroll [revealIndex]="1">
+    <button
+      type="button"
+      class="pq-card kpi late clickable"
+      pqSpotlight
+      pqRevealOnScroll
+      [revealIndex]="1"
+      [disabled]="!k.late"
+      (click)="list.set('late')"
+    >
       <p class="label">En retard</p>
       <p class="value pq-mono" [pqCountUp]="k.late"></p>
       <p class="hint">
         ponctualité <strong class="pq-mono">{{ punctuality() }}</strong>
       </p>
-    </article>
-    <article class="pq-card kpi absent" pqSpotlight pqRevealOnScroll [revealIndex]="2">
+      @if (trend(); as t) {
+        <!-- More late arrivals than last week is bad news: the colours are inverted. -->
+        <p class="trend" [class.down]="t.late.value > 0" [class.up]="t.late.value < 0">
+          {{ t.late.value > 0 ? '▲ +' : t.late.value < 0 ? '▼ ' : '= ' }}{{ t.late.value }}
+          <span class="muted">vs semaine dernière</span>
+        </p>
+      }
+    </button>
+    <button
+      type="button"
+      class="pq-card kpi absent clickable"
+      pqSpotlight
+      pqRevealOnScroll
+      [revealIndex]="2"
+      [disabled]="!k.absent"
+      (click)="list.set('absent')"
+    >
       <p class="label">Absents</p>
       <p class="value pq-mono" [pqCountUp]="k.absent"></p>
-      <p class="hint">attendus et pas encore arrivés</p>
-    </article>
+      <p class="hint">attendus et pas encore arrivés{{ k.absent ? ' · voir la liste' : '' }}</p>
+    </button>
     <article class="pq-card kpi early" pqSpotlight pqRevealOnScroll [revealIndex]="3">
       <p class="label">Partis tôt</p>
       <p class="value pq-mono" [pqCountUp]="k.left_early"></p>
-      <p class="hint">
-        <a routerLink="/app/pointages">{{ k.anomalies }} anomalie(s) de fraude</a>
-      </p>
+      <p class="hint">sortis avant l'heure prévue</p>
     </article>
 
     <section class="pq-card feed" pqRevealOnScroll [revealIndex]="4" aria-labelledby="feed-title">
@@ -75,7 +170,39 @@
       <div class="map-box"><pq-site-map [sites]="mapSites()" /></div>
     </section>
 
-    <section class="pq-card kiosks" pqRevealOnScroll [revealIndex]="8">
+    @if (plan(); as p) {
+      <section class="pq-card plan" pqRevealOnScroll [revealIndex]="8" aria-labelledby="plan-title">
+        <h2 id="plan-title">
+          Offre {{ p.offer }}
+          @if (p.status === 'trial') {
+            <span class="pq-badge pq-badge-accent">Essai</span>
+          }
+        </h2>
+        @if (p.days !== null) {
+          <p class="plan-days">
+            <strong class="pq-mono">{{ p.days }}</strong> jour(s) d'essai restant(s)
+          </p>
+        }
+        @if (p.agents; as a) {
+          <p class="plan-usage">
+            {{ a.used }} / {{ a.limit ?? '∞' }} agents
+            @if (p.ratio !== null) {
+              <span class="muted">({{ p.ratio * 100 | number: '1.0-0' }} %)</span>
+            }
+          </p>
+          @if (p.ratio !== null) {
+            <span class="bar" [class.full]="p.ratio >= 0.9" aria-hidden="true"
+              ><span [style.width.%]="p.ratio * 100"></span
+            ></span>
+          }
+        }
+        <a routerLink="/app/abonnement">{{
+          p.status === 'trial' ? 'Choisir mon offre' : 'Gérer mon abonnement'
+        }}</a>
+      </section>
+    }
+
+    <section class="pq-card kiosks" pqRevealOnScroll [revealIndex]="9">
       <h2>Bornes</h2>
       @for (kiosk of data.value()?.kiosks ?? []; track kiosk.id) {
         <p class="kiosk">
@@ -90,6 +217,32 @@
       }
     </section>
   </div>
+  <pq-drawer
+    [open]="list() !== null"
+    [title]="list() === 'late' ? 'En retard aujourd\'hui' : 'Absents aujourd\'hui'"
+    (closed)="list.set(null)"
+  >
+    <ul class="people">
+      @for (p of listPeople(); track p.id) {
+        <li>
+          <a class="who" [routerLink]="['/app/agents', p.id]">{{ p.name }}</a>
+          <span class="muted">{{ whereOf(p) }}</span>
+          <span class="when pq-mono">
+            @if (list() === 'late') {
+              arrivé à {{ p.at | date: 'HH:mm' }} · +{{ p.minutes }} min
+            } @else {
+              attendu à {{ p.at | date: 'HH:mm' }}
+            }
+          </span>
+        </li>
+      } @empty {
+        <li class="muted">Personne.</li>
+      }
+    </ul>
+    @if (listPeople().length >= 100) {
+      <p class="muted">Les 100 premiers. La liste complète est dans les rapports.</p>
+    }
+  </pq-drawer>
 } @else {
   <div class="bento">
     @for (i of [0, 1, 2, 3]; track i) {
