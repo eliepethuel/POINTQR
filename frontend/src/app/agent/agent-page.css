@@ -11,9 +11,26 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 .brand {
+  flex: none;
+  white-space: nowrap;
   font: 700 1.2rem var(--pq-font-display);
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.top-actions .pq-btn {
+  white-space: nowrap;
+}
+.logout {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
 }
 .brand span {
   color: var(--pq-accent);
