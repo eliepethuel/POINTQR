@@ -23,6 +23,7 @@ const ALL = {
   audit: { label: "Journal d'audit", path: '/app/audit' },
   subscription: { label: 'Abonnement', path: '/app/abonnement' },
   settings: { label: 'Paramètres', path: '/app/parametres' },
+  help: { label: 'Aide', path: '/app/aide' },
 };
 // ADR-0016: the main and the secondary administrators see the whole company.
 PAGES['owner'] = Object.values(ALL);
