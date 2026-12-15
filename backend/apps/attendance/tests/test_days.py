@@ -104,6 +104,66 @@ def test_dashboard_today_kpis(scene, make_client):
     assert body["sites"][0]["present"] == 1
 
 
+def test_dashboard_names_the_late_and_the_absent(scene, make_client):
+    with time_machine.travel(at(7, 52), tick=False):
+        scene.scan(at(7, 52))
+    with time_machine.travel(at(9, 0), tick=False):
+        body = make_client(scene.company, Role.ADMIN).get("/api/v1/dashboard/today/").json()
+    late = body["people"]["late"]
+    assert [p["name"] for p in late] == [scene.agent.full_name]
+    assert late[0]["minutes"] == 22 and late[0]["site"] == "Plateau"
+    assert [p["name"] for p in body["people"]["absent"]] == [scene.other_agent.full_name]
+    assert body["todo"] == {"pending_requests": 0, "missing_exits": 0}
+
+
+def test_dashboard_compares_with_last_week_at_the_same_hour(scene, make_client):
+    with time_machine.travel(at(7, 40, day=9), tick=False):
+        scene.scan(at(7, 40, day=9))  # Monday 9 November, the week before
+    with time_machine.travel(at(7, 30, day=16), tick=False):
+        early = make_client(scene.company, Role.ADMIN).get("/api/v1/dashboard/today/").json()
+    with time_machine.travel(at(9, 0, day=16), tick=False):
+        later = make_client(scene.company, Role.ADMIN).get("/api/v1/dashboard/today/").json()
+    assert early["trend"]["present"] == 0  # at 07:30 last week, nobody had arrived yet
+    assert later["trend"] == {"date": "2026-11-09", "present": 1, "late": 0}
+
+
+def test_dashboard_lists_yesterday_missing_exits(scene, make_client):
+    with time_machine.travel(at(7, 31), tick=False):
+        scene.scan(at(7, 31))
+    with time_machine.travel(at(9, 0, day=17), tick=False):
+        body = make_client(scene.company, Role.ADMIN).get("/api/v1/dashboard/today/").json()
+    assert body["todo"]["missing_exits"] == 1
+
+
+def test_dashboard_filters_by_site(scene, make_client):
+    other_site = factories.SiteFactory(company=scene.company, name="Cocody")
+    with time_machine.travel(at(7, 52), tick=False):
+        scene.scan(at(7, 52))
+    with time_machine.travel(at(9, 0), tick=False):
+        client = make_client(scene.company, Role.ADMIN)
+        mine = client.get(f"/api/v1/dashboard/today/?site={scene.site.id}").json()
+        empty = client.get(f"/api/v1/dashboard/today/?site={other_site.id}").json()
+        wrong = client.get("/api/v1/dashboard/today/?site=pas-un-id")
+    assert mine["kpis"]["present"] == 1 and mine["kpis"]["agents"] == 2
+    assert empty["kpis"] == {**empty["kpis"], "present": 0, "agents": 0, "absent": 0}
+    assert [s["name"] for s in empty["sites"]] == ["Cocody"] and empty["kiosks"] == []
+    assert wrong.status_code == 400
+
+
+def test_dashboard_query_count_does_not_grow_with_absent_agents(
+    scene, make_client, django_assert_max_num_queries
+):
+    with time_machine.travel(at(9, 0), tick=False):
+        client = make_client(scene.company, Role.ADMIN)
+        client.get("/api/v1/dashboard/today/")  # warm-up (sessions, caches)
+        factories.AgentFactory.create_batch(
+            30, company=scene.company, site=scene.site, schedule=scene.agent.schedule
+        )
+        with django_assert_max_num_queries(40):
+            body = client.get("/api/v1/dashboard/today/").json()
+    assert body["kpis"]["absent"] == 32
+
+
 def test_arrivals_chart_covers_night_arrivals(scene, make_client):
     """Office hours by default, widened to the hours that had arrivals (night shifts)."""
     with time_machine.travel(at(21, 30), tick=False):
@@ -188,7 +248,7 @@ async def test_websocket_ignores_a_token_in_the_url():
 
 
 def test_schedule_assignment_and_exception_precedence(company_x):
-    from apps.schedules.selectors import schedule_for
+    from apps.schedules.selectors import schedule_for, schedules_for
 
     default = factories.ScheduleFactory(company=company_x, name="Normal")
     ramadan = factories.ScheduleFactory(company=company_x, name="Ramadan", start_time=time(8))
@@ -203,11 +263,14 @@ def test_schedule_assignment_and_exception_precedence(company_x):
     with tenant_context(company_x.id):
         assert schedule_for(agent, today) == ramadan
         assert schedule_for(agent, today - timedelta(days=1)) == default
+        # The batch version used by the dashboard agrees.
+        assert schedules_for([agent], today) == {agent.id: ramadan}
     factories.ScheduleAssignmentFactory(
         company=company_x, agent=agent, schedule=night, start_date=today, end_date=today
     )
     with tenant_context(company_x.id):
         assert schedule_for(agent, today) == night
+        assert schedules_for([agent], today) == {agent.id: night}
 
 
 def test_national_holidays_are_read_only_but_company_days_editable(admin_x, company_x):
