@@ -9,8 +9,11 @@ HOUR="${BACKUP_HOUR:-02}"
 dump() {
   file="/backups/pointqr-$(date +%Y-%m-%d_%H%M).dump"
   # Custom format: compressed, restorable table by table with pg_restore.
-  pg_dump --format=custom --no-owner --file="$file.part" \
-    "postgres://$PGUSER:$PGPASSWORD@postgres:5432/$PGDATABASE"
+  if ! pg_dump --format=custom --no-owner --file="$file.part" \
+    "postgres://$PGUSER:$PGPASSWORD@postgres:5432/$PGDATABASE"; then
+    rm -f "$file.part"  # never leave a half-written dump behind
+    return 1
+  fi
   mv "$file.part" "$file"
   find /backups -name 'pointqr-*.dump' -mtime +"$KEEP" -delete
   echo "backup: $file ($(du -h "$file" | cut -f1))"
