@@ -29,7 +29,7 @@ from common.exceptions import DomainError
 
 from . import lifecycle
 from .context import tenant_context
-from .models import Company, Offer, Signup
+from .models import Company, Offer, Signup, Subscription
 
 #: Country → time zone of the main city (the administrator can change it in Paramètres).
 TIMEZONES = {
@@ -98,6 +98,15 @@ def _new_link(signup: Signup) -> str:
     return f"{settings.FRONTEND_URL}/inscription/confirmer?jeton={token}"
 
 
+def _trial_offer(company: Company) -> Offer | None:
+    """The 14-day trial: the offer recommended for the announced head count, so the company
+    tries what it will buy. Free or on-quote recommendation: the usual premium trial offer."""
+    recommended = lifecycle.recommended_offer(company.offer_range, company.expected_agents)
+    if recommended is not None and not recommended.is_free and not recommended.on_quote:
+        return recommended
+    return Offer.objects.filter(code=settings.SIGNUP_TRIAL_OFFER, is_active=True).first()
+
+
 def register(data: dict[str, Any], *, request: Any = None) -> None:
     if not settings.SIGNUP_ENABLED:
         raise DomainError(
@@ -143,6 +152,8 @@ def register(data: dict[str, Any], *, request: Any = None) -> None:
             contact_email=(data.get("company_email") or email).lower(),
             contact_phone=data.get("phone", ""),
             size=data.get("size", ""),
+            expected_agents=data.get("expected_agents"),
+            offer_range=data.get("offer_range") or Offer.Range.GENERAL,
             status=Company.Status.PENDING,
         )
         signup = Signup(
@@ -198,14 +209,23 @@ def confirm(token: str, *, request: Any = None) -> Confirmed:
             code="company_suspended",
             status_code=403,
         )
-    trial = Offer.objects.filter(code=settings.SIGNUP_TRIAL_OFFER, is_active=True).first()
+    trial = _trial_offer(company)
     with transaction.atomic():
         signup.confirmed_at = timezone.now()
         signup.save(update_fields=["confirmed_at"])
         company.status = Company.Status.ACTIVE
         company.save(update_fields=["status", "updated_at"])
         if trial is not None:  # RG-29: 14 days of a premium offer, then « gratuit »
-            lifecycle.assign_offer(company, trial, trial_days=settings.SIGNUP_TRIAL_DAYS)
+            lifecycle.assign_offer(
+                company,
+                trial,
+                trial_days=settings.SIGNUP_TRIAL_DAYS,
+                billing=(
+                    Subscription.Billing.SCHOOL_YEAR
+                    if trial.range == Offer.Range.EDUCATION
+                    else Subscription.Billing.MONTHLY
+                ),
+            )
         else:
             free = lifecycle.free_offer()
             if free is None:

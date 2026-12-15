@@ -264,7 +264,10 @@ class SignupSerializer(serializers.Serializer[Any]):
     country = serializers.ChoiceField(choices=sorted(signup.TIMEZONES), default="CI")
     phone = serializers.CharField(max_length=32)
     company_email = serializers.EmailField(required=False, allow_blank=True)
-    size = serializers.ChoiceField(choices=Company.Size.choices)
+    #: Kept for the clients of the first version; ``expected_agents`` replaces it.
+    size = serializers.ChoiceField(choices=Company.Size.choices, required=False)
+    offer_range = serializers.ChoiceField(choices=Offer.Range.choices, default=Offer.Range.GENERAL)
+    expected_agents = serializers.IntegerField(min_value=1, max_value=100_000)
     full_name = serializers.CharField(max_length=120)
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=10, max_length=128)
