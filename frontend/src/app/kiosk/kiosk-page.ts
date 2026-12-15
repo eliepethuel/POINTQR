@@ -20,6 +20,7 @@ import { QrScanner } from '../shared/scan/qr-scanner';
 import { CountdownRing } from './countdown-ring';
 import { KioskSession } from './kiosk-session';
 import { QrCanvas } from './qr-canvas';
+import { AppUpdates } from '../core/update/app-updates';
 
 interface Flash {
   readonly id: number;
@@ -38,7 +39,10 @@ interface Flash {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kiosk-page.html',
   styleUrl: './kiosk-page.css',
-  host: { '(document:keydown)': 'blockNavigation($event)' },
+  host: {
+    '(document:keydown)': 'blockNavigation($event)',
+    '(document:pointerdown)': 'regainFullscreen()',
+  },
 })
 export class KioskPage {
   protected readonly session = inject(KioskSession);
@@ -56,6 +60,8 @@ export class KioskPage {
   protected readonly pairing = signal(false);
   protected companyCode = '';
   private flashId = 0;
+  /** Scans being sent: a new version of the application waits for them (core/update). */
+  private inFlight = 0;
   private wakeLock: { release(): Promise<void> } | null = null;
 
   protected readonly remaining = computed(() => {
@@ -99,9 +105,13 @@ export class KioskPage {
       this.theme.applyBranding(company?.primary_color, company?.highlight_color);
       if (this.session.paired()) lastWindow = -1; // force a fresh token after pairing
     });
+    const release = inject(AppUpdates).holdWhile(
+      () => this.inFlight > 0 || this.flash() !== null || this.pairing(),
+    );
     destroyRef.onDestroy(() => {
       clearInterval(timer);
       void this.wakeLock?.release();
+      release();
     });
   }
 
@@ -119,6 +129,7 @@ export class KioskPage {
   }
 
   protected async onScan(token: string): Promise<void> {
+    this.inFlight++;
     try {
       const outcome = await this.session.scan(token);
       if (outcome === 'queued') {
@@ -134,7 +145,14 @@ export class KioskPage {
       }
     } catch (err) {
       this.show('ko', 'Pointage refusé', problemMessage(err));
+    } finally {
+      this.inFlight--;
     }
+  }
+
+  /** After an automatic reload (new version) the browser leaves full screen: one tap restores it. */
+  protected regainFullscreen(): void {
+    if (this.session.paired()) void this.fullscreen();
   }
 
   /** Back to the back-office; the device stays paired and can reopen the kiosk later. */
