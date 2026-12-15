@@ -20,6 +20,7 @@ import { importHmacKey, personalToken, windowOf, WINDOW_SECONDS } from '../core/
 import { deviceId, deviceLabel } from '../core/device/device-id';
 import { problemCode, problemMessage } from '../core/http/problem';
 import { InstallBanner } from '../core/pwa/install-banner';
+import { AppUpdates } from '../core/update/app-updates';
 import { QrCanvas } from '../kiosk/qr-canvas';
 import { LottiePlayer } from '../shared/motion/lottie-player';
 import { ParticleBurst } from '../shared/motion/particle-burst';
@@ -62,7 +63,12 @@ export class AgentPage {
   private qrTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearInterval(this.qrTimer));
+    // A new version waits while a check-in is being located or sent (core/update).
+    const release = inject(AppUpdates).holdWhile(() => this.busy() || this.locating());
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(this.qrTimer);
+      release();
+    });
   }
 
   protected async activate(): Promise<void> {
