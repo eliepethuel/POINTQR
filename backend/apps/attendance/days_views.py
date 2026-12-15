@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
 from apps.organization.models import Agent
+from apps.organization.selectors import unit_descendant_ids
 from apps.tenancy import lifecycle
 from common.exceptions import DomainError
 from common.request import company_of
@@ -277,6 +278,31 @@ class _KioskStat(serializers.Serializer[Any]):
     pending = serializers.IntegerField()
 
 
+class _Trend(serializers.Serializer[Any]):
+    date = serializers.DateField()
+    present = serializers.IntegerField()
+    late = serializers.IntegerField()
+
+
+class _Person(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    site = serializers.CharField(allow_null=True)
+    unit = serializers.CharField(allow_null=True)
+    at = serializers.DateTimeField()
+    minutes = serializers.IntegerField()
+
+
+class _People(serializers.Serializer[Any]):
+    absent = _Person(many=True)
+    late = _Person(many=True)
+
+
+class _Todo(serializers.Serializer[Any]):
+    pending_requests = serializers.IntegerField()
+    missing_exits = serializers.IntegerField()
+
+
 class DashboardSerializer(serializers.Serializer[Any]):
     date = serializers.DateField()
     server_time = serializers.DateTimeField()
@@ -286,6 +312,14 @@ class DashboardSerializer(serializers.Serializer[Any]):
     recent = _Recent(many=True)
     arrivals_by_hour = _Hour(many=True)
     kiosks = _KioskStat(many=True)
+    trend = _Trend()
+    people = _People()
+    todo = _Todo()
+
+
+class _DashboardFilters(serializers.Serializer[Any]):
+    site = serializers.UUIDField(required=False)
+    unit = serializers.UUIDField(required=False)
 
 
 class DashboardView(APIView):
@@ -293,6 +327,19 @@ class DashboardView(APIView):
 
     permission_classes = [IsAdmin]
 
-    @extend_schema(operation_id="dashboard_today", responses=DashboardSerializer)
+    @extend_schema(
+        operation_id="dashboard_today",
+        parameters=[
+            OpenApiParameter("site", str, description="Un site (identifiant)"),
+            OpenApiParameter("unit", str, description="Un service et ceux qui en dépendent"),
+        ],
+        responses=DashboardSerializer,
+    )
     def get(self, request: Request) -> Response:
-        return Response(dashboard.today(company_of(request), None))
+        filters = _DashboardFilters(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        unit = filters.validated_data.get("unit")
+        unit_ids = unit_descendant_ids(unit) if unit else None
+        return Response(
+            dashboard.today(company_of(request), unit_ids, filters.validated_data.get("site"))
+        )

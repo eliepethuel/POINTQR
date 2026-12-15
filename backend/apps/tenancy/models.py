@@ -44,7 +44,12 @@ class Company(models.Model):
     contact_phone = models.CharField("téléphone du contact", max_length=32, blank=True)
     logo = models.FileField("logo", upload_to="logos/", blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    #: Legacy head-count bracket of the first sign-ups; replaced by ``expected_agents``.
     size = models.CharField("taille", max_length=8, choices=Size.choices, blank=True)
+    #: Given at sign-up: how many agents will check in. Picks the recommended offer.
+    expected_agents = models.PositiveIntegerField("agents prévus", null=True, blank=True)
+    #: « Entreprise » (general offers) or « École » (education offers, per school year).
+    offer_range = models.CharField("gamme d'offres", max_length=16, default="general")
     #: Set when the main administrator finishes (or skips) the setup assistant (EF-04).
     setup_completed_at = models.DateTimeField("mise en place terminée le", null=True, blank=True)
 

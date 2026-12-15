@@ -21,7 +21,7 @@ FORM = {
     "sector": "Santé",
     "country": "CI",
     "phone": "+225 07 00 00 00 00",
-    "size": "11-50",
+    "expected_agents": 40,
     "full_name": "Awa Koné",
     "email": "Awa.Kone@palmiers.ci",
     "password": "Palmiers-2026-solide",
@@ -59,7 +59,8 @@ def test_sign_up_creates_a_pending_company_and_emails_a_link(
     company = Company.objects.get(legal_name="Clinique Les Palmiers")
     assert company.status == Company.Status.PENDING
     assert company.code == "CLINIQUE" and company.slug == "clinique-les-palmiers"
-    assert company.timezone == "Africa/Abidjan" and company.size == "11-50"
+    assert company.timezone == "Africa/Abidjan" and company.expected_agents == 40
+    assert company.offer_range == "general"
     signup = Signup.objects.get(company=company)
     assert signup.email == "awa.kone@palmiers.ci"
     assert signup.terms_version and signup.dpa_version and signup.accepted_at  # ENF-24
@@ -101,7 +102,8 @@ def test_confirmation_activates_the_company_with_a_14_day_trial(
     company = Company.objects.get(code="CLINIQUE")
     assert company.status == Company.Status.ACTIVE and company.setup_completed_at is None
     state = lifecycle.state(company)
-    assert state.status == lifecycle.Status.TRIAL and state.offer.code == "business"
+    # 40 agents announced: the trial is on « Équipe » (50 agents), the offer it will buy.
+    assert state.status == lifecycle.Status.TRIAL and state.offer.code == "equipe"
     assert state.trial_ends_on == timezone.localdate() + timedelta(days=14)
     later = lifecycle.state(company, timezone.localdate() + timedelta(days=15))
     assert later.offer.code == "gratuit"  # RG-29
@@ -201,3 +203,49 @@ def test_the_setup_assistant_flag(make_client, company_x):
 def test_legal_versions_are_public(client):
     data = client.get("/api/v1/signup/legal/").json()
     assert data["terms_version"] and data["trial_days"] == 14 and data["signup_enabled"]
+
+
+@pytest.mark.parametrize(
+    ("offer_range", "agents", "expected"),
+    [
+        ("general", 1, "gratuit"),
+        ("general", 5, "gratuit"),
+        ("general", 6, "starter"),
+        ("general", 25, "starter"),
+        ("general", 26, "equipe"),
+        ("general", 100, "business"),
+        ("general", 101, "business-plus"),
+        ("general", 500, "enterprise"),
+        ("general", 501, "sur-mesure"),
+        ("education", 3, "gratuit"),
+        ("education", 40, "equipe-education"),
+        ("education", 900, "ecoles-publiques"),
+    ],
+)
+def test_the_recommended_offer_follows_the_catalogue(offer_range, agents, expected):
+    assert lifecycle.recommended_offer(offer_range, agents).code == expected
+
+
+def _confirm(client, capture, **changes):
+    _sign_up(client, capture, **changes)
+    with capture(execute=True):
+        client.post("/api/v1/signup/confirm/", {"token": _link_token()}, format="json")
+    return lifecycle.state(Company.objects.get(legal_name=FORM["legal_name"]))
+
+
+def test_a_small_team_still_tries_the_premium_offer(client, django_capture_on_commit_callbacks):
+    state = _confirm(client, django_capture_on_commit_callbacks, expected_agents=3)
+    assert state.status == lifecycle.Status.TRIAL and state.offer.code == "business"
+
+
+def test_a_school_tries_its_education_offer(client, django_capture_on_commit_callbacks):
+    state = _confirm(
+        client, django_capture_on_commit_callbacks, offer_range="education", expected_agents=80
+    )
+    assert state.offer.code == "business-education"
+    assert state.subscription.billing == "school_year"
+
+
+def test_the_head_count_is_required(client):
+    form = {k: v for k, v in FORM.items() if k != "expected_agents"}
+    assert client.post("/api/v1/signup/", form, format="json").status_code == 400

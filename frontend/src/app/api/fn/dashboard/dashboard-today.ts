@@ -9,7 +9,17 @@ import { RequestBuilder } from '../../request-builder';
 
 import { Dashboard } from '../../models/dashboard';
 
-export interface DashboardToday$Params {}
+export interface DashboardToday$Params {
+  /**
+   * Un site (identifiant)
+   */
+  site?: string;
+
+  /**
+   * Un service et ceux qui en dépendent
+   */
+  unit?: string;
+}
 
 export function dashboardToday(
   http: HttpClient,
@@ -19,6 +29,8 @@ export function dashboardToday(
 ): Observable<StrictHttpResponse<Dashboard>> {
   const rb = new RequestBuilder(rootUrl, dashboardToday.PATH, 'get');
   if (params) {
+    rb.query('site', params.site, {});
+    rb.query('unit', params.unit, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(

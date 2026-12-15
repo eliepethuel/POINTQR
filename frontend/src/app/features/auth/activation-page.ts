@@ -13,6 +13,7 @@ import { Api } from '../../api/api';
 import { authActivationCheck } from '../../api/fn/auth/auth-activation-check';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
 
 /**
  * EF-09: the agent opens the link of their invitation (e-mail or QR shown by HR), chooses a
@@ -21,7 +22,7 @@ import { problemMessage } from '../../core/http/problem';
  */
 @Component({
   selector: 'pq-activation-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, PasswordRule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.css',
   template: `
@@ -49,6 +50,7 @@ import { problemMessage } from '../../core/http/problem';
                 type="password"
                 name="password"
                 [(ngModel)]="password"
+                [attr.aria-invalid]="password && !passwordAccepted(password) ? true : null"
                 autocomplete="new-password"
                 minlength="10"
                 required
@@ -61,11 +63,12 @@ import { problemMessage } from '../../core/http/problem';
                 type="password"
                 name="confirm"
                 [(ngModel)]="confirm"
+                [attr.aria-invalid]="confirm && confirm !== password ? true : null"
                 autocomplete="new-password"
                 required
               />
             </label>
-            <p class="lead">10 caractères au moins, pas uniquement des chiffres.</p>
+            <pq-password-rule [password]="password" [confirm]="confirm" />
             @if (error(); as message) {
               <p class="pq-error-text" role="alert">{{ message }}</p>
             }
@@ -91,6 +94,7 @@ export class ActivationPage {
   private readonly company = this.query.get('entreprise') ?? '';
   private readonly token = this.query.get('jeton') ?? '';
   protected readonly hasLink = Boolean(this.company && this.token);
+  protected readonly passwordAccepted = passwordAccepted;
   protected password = '';
   protected confirm = '';
   protected readonly busy = signal(false);
@@ -109,6 +113,10 @@ export class ActivationPage {
   );
 
   protected async submit(): Promise<void> {
+    if (!passwordAccepted(this.password)) {
+      this.error.set('Mot de passe refusé : 10 caractères au moins, pas uniquement des chiffres.');
+      return;
+    }
     if (this.password !== this.confirm) {
       this.error.set('Les deux mots de passe ne correspondent pas.');
       return;
