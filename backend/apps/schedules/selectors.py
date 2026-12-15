@@ -1,6 +1,8 @@
 """Which schedule applies to an agent on a given day (rotation → exception → default)."""
 
+from collections.abc import Iterable
 from datetime import date
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.db.models import Q
@@ -32,8 +34,42 @@ def schedule_for(agent: Agent, day: date) -> Schedule | None:
     return agent.schedule
 
 
+def schedules_for(agents: Iterable[Agent], day: date) -> dict[Any, Schedule | None]:
+    """``schedule_for`` for many agents in two queries (dashboard of a whole company)."""
+    agent_list = list(agents)
+    assigned: dict[Any, Schedule] = {}
+    rows = (
+        ScheduleAssignment.objects.filter(
+            agent__in=agent_list, start_date__lte=day, end_date__gte=day
+        )
+        .select_related("schedule")
+        .order_by("agent_id", "-start_date")
+    )
+    for row in rows:
+        assigned.setdefault(row.agent_id, row.schedule)
+    exceptions = list(
+        ScheduleException.objects.filter(start_date__lte=day, end_date__gte=day)
+        .select_related("schedule")
+        .order_by("org_unit_id")  # same priority as schedule_for: unit-specific first
+    )
+    result: dict[Any, Schedule | None] = {}
+    for agent in agent_list:
+        if agent.id in assigned:
+            result[agent.id] = assigned[agent.id]
+            continue
+        exception = next(
+            (e for e in exceptions if e.org_unit_id in (None, agent.org_unit_id)), None
+        )
+        result[agent.id] = exception.schedule if exception is not None else agent.schedule
+    return result
+
+
 def day_schedule(agent: Agent, day: date, tz: ZoneInfo) -> DaySchedule | None:
-    schedule = schedule_for(agent, day)
+    return day_schedule_of(schedule_for(agent, day), day, tz)
+
+
+def day_schedule_of(schedule: Schedule | None, day: date, tz: ZoneInfo) -> DaySchedule | None:
+    """The planned day of an already resolved schedule (see ``schedules_for``)."""
     if schedule is None:
         return None
     return day_schedule_from(
