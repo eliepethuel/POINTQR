@@ -4,16 +4,22 @@
 import { Hour } from '../models/hour';
 import { KioskStat } from '../models/kiosk-stat';
 import { Kpis } from '../models/kpis';
+import { People } from '../models/people';
 import { Recent } from '../models/recent';
 import { SiteStat } from '../models/site-stat';
+import { Todo } from '../models/todo';
+import { Trend } from '../models/trend';
 import { UnitStat } from '../models/unit-stat';
 export interface Dashboard {
   arrivals_by_hour: Array<Hour>;
   date: string;
   kiosks: Array<KioskStat>;
   kpis: Kpis;
+  people: People;
   recent: Array<Recent>;
   server_time: string;
   sites: Array<SiteStat>;
+  todo: Todo;
+  trend: Trend;
   units: Array<UnitStat>;
 }

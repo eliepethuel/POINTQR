@@ -1074,6 +1074,17 @@ paths:
     get:
       operationId: dashboard_today
       description: Today at a glance, for the whole company (EF-25).
+      parameters:
+      - in: query
+        name: site
+        schema:
+          type: string
+        description: Un site (identifiant)
+      - in: query
+        name: unit
+        schema:
+          type: string
+        description: Un service et ceux qui en dépendent
       tags:
       - dashboard
       security:
@@ -5844,14 +5855,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/_KioskStat'
+        trend:
+          $ref: '#/components/schemas/_Trend'
+        people:
+          $ref: '#/components/schemas/_People'
+        todo:
+          $ref: '#/components/schemas/_Todo'
       required:
       - arrivals_by_hour
       - date
       - kiosks
       - kpis
+      - people
       - recent
       - server_time
       - sites
+      - todo
+      - trend
       - units
     DecideRequest:
       type: object
@@ -6995,6 +7015,14 @@ components:
       - code
       - id
       - name
+    OfferRangeEnum:
+      enum:
+      - general
+      - education
+      type: string
+      description: |-
+        * `general` - Générale
+        * `education` - Éducation
     OfferRequest:
       type: object
       description: 'The catalogue (EF-44): read by everyone, written by the PointQR
@@ -9334,6 +9362,14 @@ components:
             maxLength: 0
         size:
           $ref: '#/components/schemas/SizeEnum'
+        offer_range:
+          allOf:
+          - $ref: '#/components/schemas/OfferRangeEnum'
+          default: general
+        expected_agents:
+          type: integer
+          maximum: 100000
+          minimum: 1
         full_name:
           type: string
           minLength: 1
@@ -9357,11 +9393,11 @@ components:
       - accept_dpa
       - accept_terms
       - email
+      - expected_agents
       - full_name
       - legal_name
       - password
       - phone
-      - size
     Site:
       type: object
       properties:
@@ -10258,6 +10294,46 @@ components:
       - reason
       - staff
       - started_at
+    _People:
+      type: object
+      properties:
+        absent:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Person'
+        late:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Person'
+      required:
+      - absent
+      - late
+    _Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        site:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        at:
+          type: string
+          format: date-time
+        minutes:
+          type: integer
+      required:
+      - at
+      - id
+      - minutes
+      - name
+      - site
+      - unit
     _Recent:
       type: object
       properties:
@@ -10320,6 +10396,30 @@ components:
       - name
       - present
       - radius_m
+    _Todo:
+      type: object
+      properties:
+        pending_requests:
+          type: integer
+        missing_exits:
+          type: integer
+      required:
+      - missing_exits
+      - pending_requests
+    _Trend:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        present:
+          type: integer
+        late:
+          type: integer
+      required:
+      - date
+      - late
+      - present
     _UnitStat:
       type: object
       properties:
