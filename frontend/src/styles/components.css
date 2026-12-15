@@ -82,6 +82,15 @@
     border-color var(--pq-dur-base) var(--pq-ease-out-expo),
     box-shadow var(--pq-dur-base) var(--pq-ease-out-expo);
 }
+/* Safari on iPhone zooms into any field under 16 px when it is tapped, and the page then stays
+   wider than the screen: on touch screens, fields use 16 px. */
+@media (pointer: coarse) {
+  .pq-input,
+  .pq-select,
+  .pq-textarea {
+    font-size: 16px;
+  }
+}
 .pq-input:focus,
 .pq-select:focus,
 .pq-textarea:focus {
@@ -195,6 +204,18 @@
 }
 .pq-row-button {
   cursor: pointer;
+}
+/* Phone: a wide table scrolls sideways inside its card, the page itself stays put. */
+@media (max-width: 720px) {
+  .pq-table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .pq-table td {
+    white-space: nowrap;
+  }
 }
 
 .pq-mono {
