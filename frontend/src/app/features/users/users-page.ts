@@ -25,6 +25,7 @@ import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { QrCanvas } from '../../kiosk/qr-canvas';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 export const ROLE_LABELS: Record<RoleEnum, string> = {
   owner: 'Administrateur principal',
@@ -38,7 +39,7 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
  */
 @Component({
   selector: 'pq-users-page',
-  imports: [FormsModule, PageHeader, Drawer, RevealOnScroll, QrCanvas],
+  imports: [FormsModule, PageHeader, Drawer, RevealOnScroll, QrCanvas, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header

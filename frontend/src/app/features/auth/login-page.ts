@@ -7,10 +7,11 @@ import { type LoginStep, Session, homeFor } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { Magnetic } from '../../shared/motion';
 import { OtpInput } from './otp-input';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 @Component({
   selector: 'pq-login-page',
-  imports: [FormsModule, OtpInput, Magnetic, RouterLink],
+  imports: [FormsModule, OtpInput, Magnetic, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',

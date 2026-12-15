@@ -82,6 +82,15 @@
     border-color var(--pq-dur-base) var(--pq-ease-out-expo),
     box-shadow var(--pq-dur-base) var(--pq-ease-out-expo);
 }
+/* Safari on iPhone zooms into any field under 16 px when it is tapped, and the page then stays
+   wider than the screen: on touch screens, fields use 16 px. */
+@media (pointer: coarse) {
+  .pq-input,
+  .pq-select,
+  .pq-textarea {
+    font-size: 16px;
+  }
+}
 .pq-input:focus,
 .pq-select:focus,
 .pq-textarea:focus {
@@ -91,6 +100,39 @@
 }
 .pq-input[aria-invalid='true'] {
   border-color: var(--pq-danger);
+}
+/* Eye button over the right end of a password field (shared/ui/reveal-password.ts) */
+.pq-has-reveal {
+  position: relative;
+}
+.pq-input-reveal {
+  padding-right: 46px;
+}
+.pq-reveal {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pq-radius-sm);
+  background: none;
+  color: var(--pq-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.pq-reveal:hover,
+.pq-reveal[aria-pressed='true'] {
+  color: var(--pq-text);
+}
+.pq-reveal:focus-visible {
+  outline: 2px solid var(--pq-accent);
+  outline-offset: -4px;
+}
+/* Edge and old browsers add their own eye: one is enough. */
+.pq-input-reveal::-ms-reveal {
+  display: none;
 }
 .pq-hint {
   font-size: 0.75rem;
@@ -162,6 +204,18 @@
 }
 .pq-row-button {
   cursor: pointer;
+}
+/* Phone: a wide table scrolls sideways inside its card, the page itself stays put. */
+@media (max-width: 720px) {
+  .pq-table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .pq-table td {
+    white-space: nowrap;
+  }
 }
 
 .pq-mono {

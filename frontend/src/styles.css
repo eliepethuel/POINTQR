@@ -32,8 +32,17 @@ body {
   height: 100%;
 }
 
+html {
+  /* iPhone: no text enlarged on its own when the phone is turned sideways. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
+  /* Decorations wider than the screen never make the page slide sideways on a phone
+     (clip, unlike hidden, keeps position: sticky working). */
+  overflow-x: clip;
   background: var(--pq-bg);
   color: var(--pq-text);
   font-family: var(--pq-font-body);

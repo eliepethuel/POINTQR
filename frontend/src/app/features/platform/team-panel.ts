@@ -10,6 +10,7 @@ import type { PlatformRoleEnum } from '../../api/models/platform-role-enum';
 import type { TeamMember } from '../../api/models/team-member';
 import { problemMessage } from '../../core/http/problem';
 import { ToastService } from '../../shared/ui/toast';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
   superadmin: 'Super-administrateur',
@@ -20,7 +21,7 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
 /** Accounts of the PointQR team and their role (EF-49), for a super-administrator. */
 @Component({
   selector: 'pq-team-panel',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pq-card">
