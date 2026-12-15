@@ -42,6 +42,72 @@
               required
             />
           </label>
+          <fieldset class="kind">
+            <legend class="pq-label">Vous êtes</legend>
+            <label [class.on]="range() === 'general'">
+              <input
+                type="radio"
+                name="offer_range"
+                value="general"
+                [checked]="range() === 'general'"
+                (change)="setRange('general')"
+              />
+              Une entreprise ou une administration
+            </label>
+            <label [class.on]="range() === 'education'">
+              <input
+                type="radio"
+                name="offer_range"
+                value="education"
+                [checked]="range() === 'education'"
+                (change)="setRange('education')"
+              />
+              Une école
+            </label>
+          </fieldset>
+          <label class="pq-field">
+            <span class="pq-label">Combien d'agents vont pointer ?</span>
+            <select
+              class="pq-select"
+              name="expected_agents"
+              [ngModel]="agents()"
+              (ngModelChange)="agents.set($event === null ? null : +$event)"
+              [disabled]="!brackets().length"
+              required
+            >
+              <option [ngValue]="null" disabled>
+                {{ offers.isLoading() ? 'Chargement des offres…' : 'Choisissez une tranche' }}
+              </option>
+              @for (b of brackets(); track b.agents) {
+                <option [ngValue]="b.agents">{{ b.label }}</option>
+              }
+            </select>
+          </label>
+          @if (bracket(); as b) {
+            <aside class="offer pq-pop-in" aria-live="polite" aria-label="Offre recommandée">
+              <p class="offer-eyebrow">Offre recommandée</p>
+              <p class="offer-name">
+                {{ b.offer.name }} <span class="offer-price pq-mono">{{ priceOf(b.offer) }}</span>
+              </p>
+              <p class="offer-cap">{{ capacityOf(b.offer) }}</p>
+              <p class="offer-note">
+                @if (b.offer.is_free) {
+                  Gratuit pour toujours, avec {{ legal.value()?.trial_days ?? 14 }} jours d'essai de
+                  toutes les fonctions.
+                } @else if (b.offer.on_quote) {
+                  Tarif sur devis : vous démarrez avec {{ legal.value()?.trial_days ?? 14 }} jours
+                  d'essai, puis l'équipe PointQR vous recontacte.
+                } @else {
+                  {{ legal.value()?.trial_days ?? 14 }} jours d'essai gratuit de cette offre, sans
+                  carte bancaire. Vous la changez quand vous voulez.
+                }
+              </p>
+            </aside>
+          } @else if (offers.error()) {
+            <p class="pq-error-text" role="alert">
+              Offres indisponibles pour le moment : rechargez la page.
+            </p>
+          }
           <div class="pair">
             <label class="pq-field">
               <span class="pq-label">Secteur</span>
@@ -51,14 +117,6 @@
                 [(ngModel)]="form.sector"
                 placeholder="ex. Santé, École, BTP"
               />
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Taille</span>
-              <select class="pq-select" name="size" [(ngModel)]="form.size">
-                @for (s of sizes; track s.value) {
-                  <option [value]="s.value">{{ s.label }}</option>
-                }
-              </select>
             </label>
             <label class="pq-field">
               <span class="pq-label">Pays</span>
@@ -91,7 +149,11 @@
               placeholder="contact@exemple.ci"
             />
           </label>
-          <button class="pq-btn pq-btn-highlight submit" type="submit" [disabled]="!org.valid">
+          <button
+            class="pq-btn pq-btn-highlight submit"
+            type="submit"
+            [disabled]="!org.valid || !bracket()"
+          >
             Continuer
           </button>
         </form>
@@ -127,6 +189,9 @@
                 type="password"
                 name="password"
                 [(ngModel)]="form.password"
+                [attr.aria-invalid]="
+                  form.password && !passwordAccepted(form.password) ? true : null
+                "
                 autocomplete="new-password"
                 minlength="10"
                 required
@@ -139,12 +204,15 @@
                 type="password"
                 name="confirm"
                 [(ngModel)]="confirmPassword"
+                [attr.aria-invalid]="
+                  confirmPassword && confirmPassword !== form.password ? true : null
+                "
                 autocomplete="new-password"
                 required
               />
             </label>
           </div>
-          <p class="hint">10 caractères au moins, pas uniquement des chiffres.</p>
+          <pq-password-rule [password]="form.password" [confirm]="confirmPassword" />
           <!-- Honeypot: hidden from people and screen readers, filled in by robots. -->
           <input
             class="trap"

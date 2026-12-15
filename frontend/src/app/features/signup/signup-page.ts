@@ -1,14 +1,25 @@
-import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  resource,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
+import { offersPublic } from '../../api/fn/offers/offers-public';
 import { signupCreate } from '../../api/fn/signup/signup-create';
 import { signupLegal } from '../../api/fn/signup/signup-legal';
 import type { CountryEnum } from '../../api/models/country-enum';
+import type { Offer } from '../../api/models/offer';
+import type { OfferRangeEnum } from '../../api/models/offer-range-enum';
 import type { SignupRequest } from '../../api/models/signup-request';
-import type { SizeEnum } from '../../api/models/size-enum';
 import { problemMessage } from '../../core/http/problem';
+import { capacityOf, priceOf } from '../../shared/offers';
+import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
 
 const COUNTRIES: { code: CountryEnum; name: string }[] = [
   { code: 'CI', name: "Côte d'Ivoire" },
@@ -26,13 +37,39 @@ const COUNTRIES: { code: CountryEnum; name: string }[] = [
   { code: 'FR', name: 'France' },
 ];
 
-const SIZES: { value: SizeEnum; label: string }[] = [
-  { value: '1-10', label: '1 à 10 personnes' },
-  { value: '11-50', label: '11 à 50 personnes' },
-  { value: '51-200', label: '51 à 200 personnes' },
-  { value: '201-500', label: '201 à 500 personnes' },
-  { value: '500+', label: 'Plus de 500 personnes' },
-];
+/** A head-count bracket of the form, and the offer it leads to (same rule as the server). */
+export interface Bracket {
+  /** Sent as ``expected_agents``: the upper bound, or the first number past the last offer. */
+  readonly agents: number;
+  readonly label: string;
+  readonly offer: Offer;
+}
+
+/**
+ * Brackets built from the published catalogue, so they always match the offers and their
+ * prices: the free offer, then each sized offer of the range, then « sur devis ».
+ */
+export function bracketsOf(offers: readonly Offer[], range: OfferRangeEnum): Bracket[] {
+  const free = offers.find((o) => o.is_free && o.is_active);
+  const sized = offers
+    .filter((o) => o.range === range && !o.is_free && !o.on_quote)
+    .flatMap((offer) => (offer.max_agents == null ? [] : [{ offer, max: offer.max_agents }]))
+    .sort((a, b) => a.max - b.max);
+  const quote = offers.find((o) => o.range === range && o.on_quote);
+  const brackets: Bracket[] = [];
+  let from = 1;
+  if (free?.max_agents) {
+    brackets.push({ agents: free.max_agents, label: `1 à ${free.max_agents} agents`, offer: free });
+    from = free.max_agents + 1;
+  }
+  for (const { offer, max } of sized) {
+    if (max < from) continue;
+    brackets.push({ agents: max, label: `${from} à ${max} agents`, offer });
+    from = max + 1;
+  }
+  if (quote) brackets.push({ agents: from, label: `Plus de ${from - 1} agents`, offer: quote });
+  return brackets;
+}
 
 /**
  * « Créer mon entreprise » (EF-50): the organisation, then the main administrator and the
@@ -40,7 +77,7 @@ const SIZES: { value: SizeEnum; label: string }[] = [
  */
 @Component({
   selector: 'pq-signup-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, PasswordRule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './signup-page.html',
   styleUrls: ['../auth/login-page.css', './signup-page.css'],
@@ -48,12 +85,22 @@ const SIZES: { value: SizeEnum; label: string }[] = [
 export class SignupPage {
   private readonly api = inject(Api);
   protected readonly countries = COUNTRIES;
-  protected readonly sizes = SIZES;
   protected readonly legal = resource({ loader: () => this.api.invoke(signupLegal) });
+  protected readonly offers = resource({ loader: () => this.api.invoke(offersPublic) });
+  protected readonly priceOf = priceOf;
+  protected readonly capacityOf = capacityOf;
+
+  protected readonly range = signal<OfferRangeEnum>('general');
+  protected readonly agents = signal<number | null>(null);
+  protected readonly brackets = computed(() => bracketsOf(this.offers.value() ?? [], this.range()));
+  protected readonly bracket = computed(
+    () => this.brackets().find((b) => b.agents === this.agents()) ?? null,
+  );
 
   protected readonly step = signal<0 | 1 | 'sent'>(0);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly passwordAccepted = passwordAccepted;
   protected confirmPassword = '';
   protected form: SignupRequest = {
     legal_name: '',
@@ -61,7 +108,7 @@ export class SignupPage {
     country: 'CI',
     phone: '',
     company_email: '',
-    size: '11-50',
+    expected_agents: 0,
     full_name: '',
     email: '',
     password: '',
@@ -70,12 +117,21 @@ export class SignupPage {
     website: '',
   };
 
+  protected setRange(range: OfferRangeEnum): void {
+    this.range.set(range);
+    this.agents.set(null); // the brackets differ from one range to the other
+  }
+
   protected next(): void {
     this.error.set(null);
     this.step.set(1);
   }
 
   protected async submit(): Promise<void> {
+    if (!passwordAccepted(this.form.password)) {
+      this.error.set('Mot de passe refusé : 10 caractères au moins, pas uniquement des chiffres.');
+      return;
+    }
     if (this.form.password !== this.confirmPassword) {
       this.error.set('Les deux mots de passe ne correspondent pas.');
       return;
@@ -84,7 +140,12 @@ export class SignupPage {
     this.error.set(null);
     try {
       await this.api.invoke(signupCreate, {
-        body: { ...this.form, company_email: this.form.company_email || undefined },
+        body: {
+          ...this.form,
+          company_email: this.form.company_email || undefined,
+          offer_range: this.range(),
+          expected_agents: this.agents() ?? 0,
+        },
       });
       this.step.set('sent');
     } catch (err) {
