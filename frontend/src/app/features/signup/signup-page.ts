@@ -20,6 +20,7 @@ import type { SignupRequest } from '../../api/models/signup-request';
 import { problemMessage } from '../../core/http/problem';
 import { capacityOf, priceOf } from '../../shared/offers';
 import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 const COUNTRIES: { code: CountryEnum; name: string }[] = [
   { code: 'CI', name: "Côte d'Ivoire" },
@@ -77,7 +78,7 @@ export function bracketsOf(offers: readonly Offer[], range: OfferRangeEnum): Bra
  */
 @Component({
   selector: 'pq-signup-page',
-  imports: [FormsModule, PasswordRule, RouterLink],
+  imports: [FormsModule, PasswordRule, RevealPassword, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './signup-page.html',
   styleUrls: ['../auth/login-page.css', './signup-page.css'],

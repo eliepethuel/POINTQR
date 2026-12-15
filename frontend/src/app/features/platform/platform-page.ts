@@ -43,6 +43,7 @@ import { CompanyFile } from './company-file';
 import { PaymentsPanel } from './payments-panel';
 import { RenewalsPanel } from './renewals-panel';
 import { PLATFORM_ROLES, TeamPanel } from './team-panel';
+import { RevealPassword } from '../../shared/ui/reveal-password';
 
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
 
@@ -87,6 +88,7 @@ const EVENT_LABELS: Record<string, string> = {
     TeamPanel,
     RenewalsPanel,
     PaymentsPanel,
+    RevealPassword,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './platform-page.html',
