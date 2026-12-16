@@ -198,6 +198,24 @@ def delete_agent(agent: Agent, *, actor: Any, request: Any = None) -> None:
                     account.delete()
             except ProtectedError:  # named in the audit trail: kept, without any access
                 account.refresh_from_db()
-                account.is_active = False
-                account.set_unusable_password()
-                account.save(update_fields=["is_active", "password"])
+                retire_account(account)
+
+
+#: Appended to the username of a deleted agent's account, which the audit trail still names.
+RETIRED_MARK = "~supprime-"
+
+
+def retire_account(account: Any) -> None:
+    """No access, and its username (the e-mail, the employee number) free again: the same person
+    can join with the link or be invited again, a new agent can take the same number."""
+    from apps.accounts.models import build_login
+    from apps.tenancy.models import Company
+
+    if RETIRED_MARK not in account.username:
+        account.username = f"{account.username}{RETIRED_MARK}{account.id.hex[:8]}"
+    slug = Company.objects.filter(id=account.company_id).values_list("slug", flat=True).first()
+    account.login = build_login(slug, account.username)
+    account.email = ""
+    account.is_active = False
+    account.set_unusable_password()
+    account.save(update_fields=["username", "login", "email", "is_active", "password"])
