@@ -182,7 +182,15 @@ export class Session {
     }
   }
 
+  private readonly beforeLogout = new Set<() => Promise<unknown>>();
+
+  /** Work to do while still signed in (e.g. stop this device's push notifications). */
+  onBeforeLogout(task: () => Promise<unknown>): void {
+    this.beforeLogout.add(task);
+  }
+
   async logout(): Promise<void> {
+    await Promise.allSettled([...this.beforeLogout].map((task) => task()));
     try {
       await this.api.invoke(authLogout);
     } catch {
