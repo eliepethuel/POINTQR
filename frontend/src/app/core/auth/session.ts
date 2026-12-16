@@ -6,6 +6,8 @@ import { authActivate } from '../../api/fn/auth/auth-activate';
 import { authLogin } from '../../api/fn/auth/auth-login';
 import { authLogout } from '../../api/fn/auth/auth-logout';
 import { authMe } from '../../api/fn/auth/auth-me';
+import { authMfaSetup } from '../../api/fn/auth/auth-mfa-setup';
+import { authMfaSkip } from '../../api/fn/auth/auth-mfa-skip';
 import { authMfaVerify } from '../../api/fn/auth/auth-mfa-verify';
 import { authRefresh } from '../../api/fn/auth/auth-refresh';
 import { authSupportEnd } from '../../api/fn/auth/auth-support-end';
@@ -19,7 +21,14 @@ export type Role = RoleEnum;
 export type LoginStep =
   | { kind: 'authenticated' }
   | { kind: 'mfa_required'; mfaToken: string }
-  | { kind: 'mfa_setup'; mfaToken: string; otpauthUrl: string; secret: string };
+  | {
+      kind: 'mfa_setup';
+      mfaToken: string;
+      otpauthUrl: string;
+      secret: string;
+      /** A new administrator may choose « Plus tard » until then (null: required now). */
+      skipUntil: string | null;
+    };
 
 /**
  * Session state. The access token lives in memory only (never in storage, ADR on auth);
@@ -39,6 +48,8 @@ export class Session {
   readonly isSuperadmin = computed(() => this.user()?.is_superadmin ?? false);
   readonly company = computed(() => this.user()?.company ?? null);
   readonly platformRole = computed(() => this.user()?.platform_role ?? '');
+  /** A new administrator signed in without the second factor: enable it before this date. */
+  readonly mfaSetupDue = computed(() => this.user()?.mfa_setup_due ?? null);
   /** EF-48: end of the read-only support access this tab is in, if any. */
   readonly supportEndsAt = computed(() => this.user()?.support_ends_at ?? null);
 
@@ -96,6 +107,19 @@ export class Session {
   async verifyMfa(mfaToken: string, code: string): Promise<void> {
     const res = await this.api.invoke(authMfaVerify, { body: { mfa_token: mfaToken, code } });
     this.handle(res);
+  }
+
+  /** « Plus tard »: signed in without the second factor, until the end of the delay. */
+  async skipMfa(mfaToken: string): Promise<void> {
+    const res = await this.api.invoke(authMfaSkip, { body: { mfa_token: mfaToken } });
+    this.handle(res);
+  }
+
+  /** Starts the enrolment from the banner; confirmed with verifyMfa. */
+  async startMfaSetup(): Promise<Extract<LoginStep, { kind: 'mfa_setup' }>> {
+    const step = this.handle(await this.api.invoke(authMfaSetup));
+    if (step.kind !== 'mfa_setup') throw new Error('mfa_setup expected');
+    return step;
   }
 
   /**
@@ -185,6 +209,7 @@ export class Session {
         mfaToken: res.mfa_token ?? '',
         otpauthUrl: res.otpauth_url ?? '',
         secret: res.secret ?? '',
+        skipUntil: res.skip_until ?? null,
       };
     }
     return { kind: 'mfa_required', mfaToken: res.mfa_token ?? '' };

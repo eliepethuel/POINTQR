@@ -31,6 +31,7 @@ from .serializers import (
     JoinResultSerializer,
     LoginSerializer,
     MeSerializer,
+    MfaSkipSerializer,
     MfaVerifySerializer,
     ResetLinkSerializer,
     TeamMemberSerializer,
@@ -85,6 +86,7 @@ class LoginView(AuthThrottled):
         body: dict[str, Any] = {"step": outcome.step, "mfa_token": outcome.mfa_token}
         if outcome.step == "mfa_setup":
             body |= {"otpauth_url": outcome.otpauth_url, "secret": outcome.secret}
+            body |= outcome.extra
         return Response(body)
 
 
@@ -169,6 +171,50 @@ class MfaVerifyView(AuthThrottled):
             code=data.validated_data["code"],
         )
         return _authenticated(user, issue_tokens(user, mfa=True))
+
+
+class MfaSkipView(AuthThrottled):
+    """« Plus tard »: a new administrator signs in without the second factor, for a few days."""
+
+    @extend_schema(
+        operation_id="auth_mfa_skip",
+        request=MfaSkipSerializer,
+        responses=AuthResponseSerializer,
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        data = MfaSkipSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user, deadline = services.skip_mfa(
+            request._request, mfa_token=data.validated_data["mfa_token"]
+        )
+        return _authenticated(user, issue_tokens(user, mfa=False, mfa_grace=deadline))
+
+
+class MfaSetupView(APIView):
+    """Enables the second factor from the banner of a signed-in administrator (during the delay).
+
+    The code is then checked by /auth/mfa/verify/, which signs in again with the second factor.
+    """
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(
+        operation_id="auth_mfa_setup", request=None, responses=AuthResponseSerializer, tags=["auth"]
+    )
+    def post(self, request: Request) -> Response:
+        if support_access_id(request):
+            raise DomainError("Accès support en lecture seule.", code="read_only", status_code=403)
+        outcome = services.start_mfa_setup(request.user)  # type: ignore[arg-type]
+        return Response(
+            {
+                "step": outcome.step,
+                "mfa_token": outcome.mfa_token,
+                "otpauth_url": outcome.otpauth_url,
+                "secret": outcome.secret,
+            }
+        )
 
 
 class RefreshView(AuthThrottled):

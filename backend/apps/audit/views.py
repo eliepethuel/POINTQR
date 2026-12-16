@@ -14,6 +14,15 @@ from .models import AuditLog
 
 AuditReaders = IsAdmin
 
+#: Routine entries hidden unless asked for (« Afficher aussi les connexions »): a new company's
+#: journal starts empty instead of listing its own sign-up and sign-ins. Never deleted.
+ROUTINE_ACTIONS = (
+    "auth.login",
+    "auth.mfa_enrolled",
+    "company.signed_up",
+    "company.email_confirmed",
+)
+
 
 class AuditLogSerializer(serializers.ModelSerializer[AuditLog]):
     class Meta:
@@ -48,6 +57,8 @@ class AuditLogViewSet(
     def get_queryset(self) -> QuerySet[AuditLog]:
         qs = AuditLog.objects.all()
         p = self.request.query_params
+        if self.action == "list" and not p.get("action") and p.get("connexions") != "true":
+            qs = qs.exclude(action__in=ROUTINE_ACTIONS)
         if p.get("action"):
             qs = qs.filter(action__startswith=p["action"])
         if p.get("object_id"):
@@ -61,6 +72,9 @@ class AuditLogViewSet(
             OpenApiParameter("action", str),
             OpenApiParameter("object_id", str),
             OpenApiParameter("date", date),
+            OpenApiParameter(
+                "connexions", bool, description="Inclure connexions et inscription (masquées)."
+            ),
         ]
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:

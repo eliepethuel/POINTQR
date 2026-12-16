@@ -100,6 +100,7 @@ export type { LegalVersions } from './models/legal-versions';
 export type { LoginRequest } from './models/login-request';
 export type { MarkReadRequest } from './models/mark-read-request';
 export type { Me } from './models/me';
+export type { MfaSkipRequest } from './models/mfa-skip-request';
 export type { MfaVerifyRequest } from './models/mfa-verify-request';
 export type { MobileStatus } from './models/mobile-status';
 export type { ModeEnum } from './models/mode-enum';
@@ -273,6 +274,10 @@ export type { AuthLogout$Params as AuthLogout$Params } from './fn/auth/auth-logo
 export { authLogout as authLogout } from './fn/auth/auth-logout';
 export type { AuthMe$Params as AuthMe$Params } from './fn/auth/auth-me';
 export { authMe as authMe } from './fn/auth/auth-me';
+export type { AuthMfaSetup$Params as AuthMfaSetup$Params } from './fn/auth/auth-mfa-setup';
+export { authMfaSetup as authMfaSetup } from './fn/auth/auth-mfa-setup';
+export type { AuthMfaSkip$Params as AuthMfaSkip$Params } from './fn/auth/auth-mfa-skip';
+export { authMfaSkip as authMfaSkip } from './fn/auth/auth-mfa-skip';
 export type { AuthMfaVerify$Params as AuthMfaVerify$Params } from './fn/auth/auth-mfa-verify';
 export { authMfaVerify as authMfaVerify } from './fn/auth/auth-mfa-verify';
 export type { AuthForgotPassword$Params as AuthForgotPassword$Params } from './fn/auth/auth-forgot-password';

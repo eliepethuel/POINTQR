@@ -2,11 +2,14 @@
 
 import contextlib
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Literal
 
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core import signing
 from django.http import HttpRequest
+from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework import status
 from rest_framework_simplejwt.exceptions import TokenError
@@ -95,6 +98,69 @@ def login(
     return outcome
 
 
+def mfa_grace_until(user: User) -> datetime | None:
+    """Until when a new company administrator may sign in without the second factor.
+
+    MFA_GRACE_DAYS after the account was created, as long as no device is enrolled; never for
+    the PointQR team. None: the second factor is required now (or not needed at all).
+    """
+    if user.company_id is None or not user.mfa_required or settings.MFA_GRACE_DAYS <= 0:
+        return None
+    if TOTPDevice.objects.filter(user=user, confirmed=True).exists():
+        return None
+    deadline: datetime = user.created_at + timedelta(days=settings.MFA_GRACE_DAYS)
+    return deadline if timezone.now() < deadline else None
+
+
+def _new_device(user: User) -> TOTPDevice:
+    TOTPDevice.objects.filter(user=user, confirmed=False).delete()
+    return TOTPDevice.objects.create(user=user, name="PointQR", confirmed=False)
+
+
+def start_mfa_setup(user: User) -> LoginOutcome:
+    """Enrolment asked by a signed-in administrator (during the delay): confirmed by verify_mfa."""
+    if not user.mfa_required:
+        raise DomainError("Ce compte n'utilise pas de code à 6 chiffres.", code="mfa_not_needed")
+    if TOTPDevice.objects.filter(user=user, confirmed=True).exists():
+        raise DomainError("La double authentification est déjà activée.", code="mfa_enabled")
+    device = _new_device(user)
+    return LoginOutcome(
+        "mfa_setup",
+        user,
+        mfa_token=mfa_challenge(user),
+        otpauth_url=_otpauth_url(device, user),
+        secret=_b32_secret(device),
+    )
+
+
+def skip_mfa(request: HttpRequest, *, mfa_token: str) -> tuple[User, datetime]:
+    """« Plus tard » on the enrolment screen: signed in without the second factor, for now."""
+    data = _read_challenge(mfa_token)
+    company_id = data.get("cid") or None
+    with tenant_context(company_id, platform=company_id is None):
+        user = User.objects.filter(id=data["uid"], is_active=True).first()
+        deadline = mfa_grace_until(user) if user is not None else None
+        if user is None or deadline is None:
+            raise DomainError(
+                "La double authentification est obligatoire : scannez le QR code.",
+                code="mfa_setup_required",
+                status_code=403,
+            )
+        record("auth.login", user, actor=user, request=request, after={"mfa": "reporté"})
+    return user, deadline
+
+
+def _read_challenge(mfa_token: str) -> dict[str, str]:
+    try:
+        return read_mfa_challenge(mfa_token)
+    except signing.BadSignature as exc:
+        raise DomainError(
+            "Session de vérification expirée, reconnectez-vous.",
+            code="mfa_expired",
+            status_code=401,
+        ) from exc
+
+
 def _second_step(request: HttpRequest, user: User) -> LoginOutcome:
     if not user.mfa_required:
         record("auth.login", user, actor=user, request=request)
@@ -104,15 +170,12 @@ def _second_step(request: HttpRequest, user: User) -> LoginOutcome:
         return LoginOutcome("mfa_required", user, mfa_token=mfa_challenge(user))
 
     # First privileged login: enrol a new TOTP device, confirmed by the first valid code.
-    TOTPDevice.objects.filter(user=user, confirmed=False).delete()
-    device = TOTPDevice.objects.create(user=user, name="PointQR", confirmed=False)
-    return LoginOutcome(
-        "mfa_setup",
-        user,
-        mfa_token=mfa_challenge(user),
-        otpauth_url=_otpauth_url(device, user),
-        secret=_b32_secret(device),
-    )
+    # A new company administrator may postpone it (« Plus tard ») until the end of the delay.
+    outcome = start_mfa_setup(user)
+    grace = mfa_grace_until(user)
+    if grace is not None:
+        outcome.extra["skip_until"] = grace.isoformat()
+    return outcome
 
 
 def _b32_secret(device: TOTPDevice) -> str:
@@ -132,14 +195,7 @@ def _otpauth_url(device: TOTPDevice, user: User) -> str:
 
 
 def verify_mfa(request: HttpRequest, *, mfa_token: str, code: str) -> User:
-    try:
-        data = read_mfa_challenge(mfa_token)
-    except signing.BadSignature as exc:
-        raise DomainError(
-            "Session de vérification expirée, reconnectez-vous.",
-            code="mfa_expired",
-            status_code=401,
-        ) from exc
+    data = _read_challenge(mfa_token)
 
     company_id = data.get("cid") or None
     verified = False
@@ -176,8 +232,16 @@ def rotate_refresh(raw: str | None) -> tuple[User, IssuedTokens]:
         if user is None:
             raise DomainError("Session expirée.", code="session_expired", status_code=401)
         mfa = bool(refresh.get("mfa"))
+        grace = mfa_grace_until(user) if refresh.get("mfa_grace") and not mfa else None
         refresh.blacklist()
-        return user, issue_tokens(user, mfa=mfa)
+        if refresh.get("mfa_grace") and not mfa and grace is None:
+            # Delay over (or second factor enrolled elsewhere): sign in again, with the code.
+            raise DomainError(
+                "Activez la double authentification : reconnectez-vous.",
+                code="mfa_setup_required",
+                status_code=401,
+            )
+        return user, issue_tokens(user, mfa=mfa, mfa_grace=grace)
 
 
 def logout(raw: str | None) -> None:
