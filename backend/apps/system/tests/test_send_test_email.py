@@ -24,3 +24,21 @@ def test_without_an_address_it_goes_to_the_support_mailbox():
 def test_without_any_address_it_says_so():
     with pytest.raises(CommandError):
         call_command("send_test_email", stdout=StringIO())
+
+
+@override_settings(
+    EMAIL_PRIMARY_BACKEND="common.tests.test_mail.RefusingBackend",
+    EMAIL_FALLBACKS=[{"EMAIL_BACKEND": "django.core.mail.backends.locmem.EmailBackend"}],
+)
+def test_each_provider_is_tried_on_its_own():
+    out, err = StringIO(), StringIO()
+    call_command("send_test_email", "moi@exemple.ci", stdout=out, stderr=err)
+    assert "[principal] Échec" in err.getvalue()
+    assert "[secours] Envoyé" in out.getvalue()
+    assert len(mail.outbox) == 1
+
+
+@override_settings(EMAIL_PRIMARY_BACKEND="common.tests.test_mail.RefusingBackend")
+def test_it_fails_when_no_provider_sends():
+    with pytest.raises(CommandError, match="Aucun service"):
+        call_command("send_test_email", "moi@exemple.ci", stdout=StringIO(), stderr=StringIO())
