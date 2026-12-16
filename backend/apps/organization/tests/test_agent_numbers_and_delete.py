@@ -1,4 +1,4 @@
-"""Automatic employee numbers (001, 002…) and permanent deletion by the main administrator."""
+"""Automatic employee numbers (001, 002…) and deletion of an agent by an administrator."""
 
 import pytest
 from django.core.cache import cache
@@ -92,13 +92,19 @@ def test_the_main_administrator_deletes_an_agent_who_never_checked_in(admin_x, c
         assert AuditLog.objects.filter(action="agent.deleted", object_id=str(agent.id)).exists()
 
 
-def test_a_secondary_administrator_cannot_delete(hr_x, company_x):
+def test_a_secondary_administrator_deletes_too(hr_x, company_x):
     agent = AgentFactory(company=company_x)
-    assert _delete(hr_x, agent).status_code == 403
+    assert _delete(hr_x, agent).status_code == 204
 
 
-def test_an_agent_with_check_ins_is_kept(admin_x, company_x):
+def test_an_agent_cannot_delete(company_x, make_client):
     agent = AgentFactory(company=company_x)
+    assert _delete(make_client(company_x, Role.AGENT), agent).status_code == 403
+
+
+def test_an_agent_with_check_ins_disappears_but_their_history_is_kept(admin_x, company_x):
+    agent = AgentFactory(company=company_x, employee_number="007", email="awa@gmail.com")
+    account = factories.make_user(company_x, Role.AGENT, username="awa@gmail.com", agent=agent)
     site = SiteFactory(company=company_x)
     with tenant_context(company_x.id):
         now = timezone.now()
@@ -113,11 +119,21 @@ def test_an_agent_with_check_ins_is_kept(admin_x, company_x):
             effective_ts=now,
             result="accepted",
         )
-    res = _delete(admin_x, agent)
-    assert res.status_code == 409
-    assert res.json()["code"] == "agent_has_checkins"
+    assert _delete(admin_x, agent).status_code == 204
     with tenant_context(company_x.id):
-        assert Agent.objects.filter(id=agent.id).exists()
+        archived = Agent.objects.get(id=agent.id)
+        assert archived.status == Agent.Status.DELETED
+        assert archived.employee_number.startswith("007~") and archived.email == ""
+        assert CheckIn.objects.filter(agent=agent).count() == 1  # the legal record stays
+        assert not User.objects.get(id=account.id).is_active
+    # Gone from every screen: agents, accounts, check-ins, days.
+    assert admin_x.get(AGENTS).json()["count"] == 0
+    assert admin_x.get(f"{AGENTS}{agent.id}/").status_code == 404
+    users = admin_x.get("/api/v1/users/").json()["results"]
+    assert all("supprime" not in u["username"] for u in users)
+    assert admin_x.get("/api/v1/checkins/").json()["results"] == []
+    # Number and e-mail are free again.
+    assert _new(admin_x, employee_number="007")["employee_number"] == "007"
 
 
 def test_an_agent_who_is_also_administrator_is_kept(admin_x, company_x):
