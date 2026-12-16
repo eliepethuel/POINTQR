@@ -201,12 +201,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
-        path: 'audit',
-        title: "Journal d'audit · PointQR",
-        data: { roles: ['owner', 'admin'] },
-        loadComponent: () => import('./features/audit/audit-page').then((m) => m.AuditPage),
-      },
-      {
         path: 'mon-historique',
         title: 'Mon historique · PointQR',
         data: { roles: ['agent'] },
