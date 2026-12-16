@@ -3,6 +3,7 @@ from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
+from apps.accounts import profile as accounts_profile
 from apps.accounts import views as accounts
 from apps.attendance import days_views, me_views
 from apps.attendance import views as attendance
@@ -58,6 +59,7 @@ auth_urls = [
     path("refresh/", accounts.RefreshView.as_view(), name="refresh"),
     path("logout/", accounts.LogoutView.as_view(), name="logout"),
     path("me/", accounts.MeView.as_view(), name="me"),
+    path("profile/", accounts_profile.ProfileView.as_view(), name="profile"),
     path("support/end/", accounts.SupportEndView.as_view(), name="support-end"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
     path("password/forgot/", accounts.ForgotPasswordView.as_view(), name="password-forgot"),
