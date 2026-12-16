@@ -18,6 +18,7 @@ import {
 
 import { Session, homeFor } from '../../core/auth/session';
 import { ThemeService } from '../../core/theme/theme';
+import { NotificationBell } from '../../shared/ui/notification-bell';
 import { Toaster } from '../../shared/ui/toast';
 import { CommandPalette } from './command-palette';
 import { NAV, type NavItem, PLATFORM_NAV, SECTION_LABELS } from './nav';
@@ -39,6 +40,7 @@ const COLLAPSE_KEY = 'pq.sidebar';
     LucidePanelLeft,
     LucideX,
     Toaster,
+    NotificationBell,
     CommandPalette,
     MfaBanner,
     SubscriptionBanner,

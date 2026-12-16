@@ -71,6 +71,9 @@
         Rechercher… <kbd>Ctrl K</kbd>
       </button>
       <div class="spacer"></div>
+      @if (!session.isSuperadmin()) {
+        <pq-notification-bell />
+      }
       <button
         type="button"
         class="pq-btn pq-btn-ghost pq-btn-icon"
