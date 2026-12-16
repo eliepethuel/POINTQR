@@ -12,6 +12,7 @@ export interface Me {
   id: string;
   is_superadmin: boolean;
   mfa_enabled: boolean;
+  mfa_setup_due: string | null;
   platform_role: PlatformRoleEnum;
   roles: Array<RoleEnum>;
   support_ends_at: string | null;

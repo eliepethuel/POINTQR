@@ -12,6 +12,7 @@ export interface AuthResponse {
   mfa_token?: string;
   otpauth_url?: string;
   secret?: string;
+  skip_until?: string;
   step: StepEnum;
   user?: Me;
 }

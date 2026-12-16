@@ -1,5 +1,6 @@
 """Role-based permissions (ADR-0016). MFA is required for administrators (ENF-09)."""
 
+import time
 from typing import Any
 
 from rest_framework.permissions import SAFE_METHODS, BasePermission
@@ -15,7 +16,10 @@ def _claims(request: Request) -> dict[str, Any]:
 
 
 def mfa_verified(request: Request) -> bool:
-    return bool(_claims(request).get("mfa"))
+    """Second factor done, or a new administrator still within the enrolment delay."""
+    claims = _claims(request)
+    grace = claims.get("mfa_grace")
+    return bool(claims.get("mfa")) or (isinstance(grace, int) and time.time() < grace)
 
 
 class HasRole(BasePermission):

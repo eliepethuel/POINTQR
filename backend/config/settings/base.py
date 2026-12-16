@@ -310,6 +310,8 @@ FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:4200").rstrip("/")
 ACTIVATION_DAYS = env.int("ACTIVATION_DAYS", default=7)
 # Self sign-up (EF-50, EF-51, ADR-0018).
 SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=True)
+# Days a new company administrator may sign in before enrolling the second factor (0 = never).
+MFA_GRACE_DAYS = env.int("MFA_GRACE_DAYS", default=7)
 SIGNUP_CONFIRM_HOURS = env.int("SIGNUP_CONFIRM_HOURS", default=48)
 #: Offer tried for free during the 14 days that follow the sign-up (RG-29), then « gratuit ».
 SIGNUP_TRIAL_OFFER = env("SIGNUP_TRIAL_OFFER", default="business")

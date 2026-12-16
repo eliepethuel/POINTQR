@@ -397,6 +397,11 @@ paths:
         name: action
         schema:
           type: string
+      - in: query
+        name: connexions
+        schema:
+          type: boolean
+        description: Inclure connexions et inscription (masquées).
       - name: cursor
         required: false
         in: query
@@ -608,6 +613,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/mfa/setup/:
+    post:
+      operationId: auth_mfa_setup
+      description: |-
+        Enables the second factor from the banner of a signed-in administrator (during the delay).
+
+        The code is then checked by /auth/mfa/verify/, which signs in again with the second factor.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+  /api/v1/auth/mfa/skip/:
+    post:
+      operationId: auth_mfa_skip
+      description: '« Plus tard »: a new administrator signs in without the second
+        factor, for a few days.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaSkipRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
           description: ''
   /api/v1/auth/mfa/verify/:
     post:
@@ -5083,6 +5128,9 @@ components:
           type: string
         secret:
           type: string
+        skip_until:
+          type: string
+          format: date-time
       required:
       - step
     BadgeBatchRequestRequest:
@@ -6769,6 +6817,11 @@ components:
         mfa_enabled:
           type: boolean
           readOnly: true
+        mfa_setup_due:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
         support_ends_at:
           type: string
           format: date-time
@@ -6782,10 +6835,19 @@ components:
       - id
       - is_superadmin
       - mfa_enabled
+      - mfa_setup_due
       - platform_role
       - roles
       - support_ends_at
       - username
+    MfaSkipRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+      required:
+      - mfa_token
     MfaVerifyRequest:
       type: object
       properties:

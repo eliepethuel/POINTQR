@@ -20,6 +20,7 @@ import { ThemeService } from '../../core/theme/theme';
 import { Toaster } from '../../shared/ui/toast';
 import { CommandPalette } from './command-palette';
 import { NAV, type NavItem, PLATFORM_NAV, SECTION_LABELS } from './nav';
+import { MfaBanner } from './mfa-banner';
 import { SubscriptionBanner } from './subscription-banner';
 
 const COLLAPSE_KEY = 'pq.sidebar';
@@ -37,6 +38,7 @@ const COLLAPSE_KEY = 'pq.sidebar';
     LucidePanelLeft,
     Toaster,
     CommandPalette,
+    MfaBanner,
     SubscriptionBanner,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
