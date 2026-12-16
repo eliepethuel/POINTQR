@@ -240,6 +240,8 @@ export type { AgentsApproveJoin$Params as AgentsApproveJoin$Params } from './fn/
 export { agentsApproveJoin as agentsApproveJoin } from './fn/agents/agents-approve-join';
 export type { AgentsBadge$Params as AgentsBadge$Params } from './fn/agents/agents-badge';
 export { agentsBadge as agentsBadge } from './fn/agents/agents-badge';
+export type { AgentsDeletePermanently$Params as AgentsDeletePermanently$Params } from './fn/agents/agents-delete-permanently';
+export { agentsDeletePermanently as agentsDeletePermanently } from './fn/agents/agents-delete-permanently';
 export type { AgentsDevices$Params as AgentsDevices$Params } from './fn/agents/agents-devices';
 export { agentsDevices as agentsDevices } from './fn/agents/agents-devices';
 export type { AgentsInvite$Params as AgentsInvite$Params } from './fn/agents/agents-invite';
@@ -368,6 +370,8 @@ export type { KiosksList$Params as KiosksList$Params } from './fn/kiosks/kiosks-
 export { kiosksList as kiosksList } from './fn/kiosks/kiosks-list';
 export type { KiosksRetrieve$Params as KiosksRetrieve$Params } from './fn/kiosks/kiosks-retrieve';
 export { kiosksRetrieve as kiosksRetrieve } from './fn/kiosks/kiosks-retrieve';
+export type { KiosksDestroy$Params as KiosksDestroy$Params } from './fn/kiosks/kiosks-destroy';
+export { kiosksDestroy as kiosksDestroy } from './fn/kiosks/kiosks-destroy';
 export type { KiosksRevoke$Params as KiosksRevoke$Params } from './fn/kiosks/kiosks-revoke';
 export { kiosksRevoke as kiosksRevoke } from './fn/kiosks/kiosks-revoke';
 export type { KiosksRotateKey$Params as KiosksRotateKey$Params } from './fn/kiosks/kiosks-rotate-key';

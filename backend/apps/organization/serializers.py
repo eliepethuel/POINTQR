@@ -100,6 +100,14 @@ class AgentSerializer(serializers.ModelSerializer[Agent]):
             "has_device",
             "created_at",
         ]
+        # Left empty on creation: the next free number is given (001, 002…).
+        extra_kwargs = {"employee_number": {"required": False, "allow_blank": True}}
+
+    def validate_employee_number(self, value: str) -> str:
+        value = value.strip()
+        if not value and self.instance is not None:
+            raise serializers.ValidationError("Le matricule est obligatoire.")
+        return value
 
     @extend_schema_field(
         serializers.ChoiceField(
@@ -174,7 +182,8 @@ class ImportRequestSerializer(serializers.Serializer[Any]):
 class ApproveJoinSerializer(serializers.Serializer[Any]):
     """What the administrator gives a member who joined with a collective code (EF-53)."""
 
-    employee_number = serializers.CharField(max_length=32)
+    #: Empty: the number given when the member joined (001, 002…) is kept.
+    employee_number = serializers.CharField(max_length=32, required=False, allow_blank=True)
     site = serializers.PrimaryKeyRelatedField(
         queryset=Site.objects.all(), required=False, allow_null=True
     )

@@ -12,7 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts import joining
-from apps.accounts.permissions import IsAdmin
+from apps.accounts.permissions import IsAdmin, IsOwner
 from apps.audit.services import record
 from apps.tenancy import lifecycle
 from apps.tenancy.models import Feature
@@ -140,6 +140,8 @@ class AgentViewSet(AuditedModelViewSet):
         if serializer.validated_data.get("status", Agent.Status.ACTIVE) == Agent.Status.ACTIVE:
             lifecycle.check_limit(company_of(self.request), "agents")
         agent = Agent(**serializer.validated_data)
+        if not agent.employee_number:
+            agent.employee_number = services.next_employee_number()
         services.ensure_badge_key(agent)
         agent.save()
         serializer.instance = agent
@@ -173,6 +175,13 @@ class AgentViewSet(AuditedModelViewSet):
         if reactivated:
             lifecycle.check_limit(company_of(self.request), "agents")  # RG-21 / RG-24
         super().perform_update(serializer)
+
+    @extend_schema(operation_id="agents_delete_permanently", request=None, responses={204: None})
+    @action(detail=True, methods=["post"], url_path="delete", permission_classes=[IsOwner])
+    def delete_permanently(self, request: Request, pk: Any = None) -> Response:
+        """Main administrator only: removes an agent who never checked in (a mistake, a test)."""
+        services.delete_agent(self.get_object(), actor=request.user, request=request._request)
+        return Response(status=204)
 
     def perform_destroy(self, instance: Agent) -> None:
         # Agents are never deleted (their check-ins are kept for 5 years): deactivate instead.

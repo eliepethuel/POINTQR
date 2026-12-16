@@ -15,7 +15,7 @@ export interface AgentsApproveJoin$Params {
    * Un(une) Chaîne UUID identifiant ce(cette) agent.
    */
   id: string;
-  body: ApproveJoinRequest;
+  body?: ApproveJoinRequest;
 }
 
 export function agentsApproveJoin(

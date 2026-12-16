@@ -4,7 +4,7 @@
 import { AgentStatusEnum } from '../models/agent-status-enum';
 export interface AgentRequest {
   email?: string | string;
-  employee_number: string;
+  employee_number?: string;
   first_names: string;
   job_title?: string;
   last_name: string;

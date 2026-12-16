@@ -20,7 +20,7 @@ from django.utils import timezone
 
 from apps.audit.services import record
 from apps.organization.models import Agent
-from apps.organization.services import ensure_badge_key
+from apps.organization.services import ensure_badge_key, next_employee_number
 from apps.tenancy import lifecycle
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
@@ -144,7 +144,7 @@ def join(company: Company, code: str, data: dict[str, Any], *, request: Any = No
                 status_code=409,
             )
         agent = Agent(
-            employee_number=f"ADH-{secrets.token_hex(3).upper()}",  # replaced at validation
+            employee_number=next_employee_number(),  # 001, 002… ; may be changed at validation
             last_name=data["last_name"].strip().upper(),
             first_names=data["first_names"].strip(),
             email=email,
@@ -216,7 +216,9 @@ def approve(agent: Agent, data: dict[str, Any], *, actor: Any, request: Any = No
         raise DomainError("Cet agent n'est pas en attente.", code="not_pending", status_code=409)
     company = Company.objects.get(id=agent.company_id)
     lifecycle.check_limit(company, "agents")  # RG-24: validation takes a slot
-    number = data["employee_number"].strip()
+    number = (data.get("employee_number") or "").strip() or agent.employee_number
+    if number.startswith("ADH-"):  # joined before automatic numbers
+        number = next_employee_number()
     if Agent.objects.filter(employee_number=number).exclude(id=agent.id).exists():
         raise DomainError(f"Le matricule « {number} » est déjà utilisé.", code="duplicate_number")
     agent.employee_number = number
