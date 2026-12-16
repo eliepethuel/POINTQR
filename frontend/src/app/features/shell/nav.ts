@@ -1,4 +1,5 @@
 import {
+  LucideBookOpen,
   LucideBuilding2,
   LucideCalendarClock,
   LucideChartColumn,
@@ -115,6 +116,13 @@ export const NAV: readonly NavItem[] = [
     label: 'Paramètres',
     path: '/app/parametres',
     icon: LucideSettings,
+    roles: [],
+    section: 'administration',
+  },
+  {
+    label: 'Guides',
+    path: '/app/guides',
+    icon: LucideBookOpen,
     roles: [],
     section: 'administration',
   },

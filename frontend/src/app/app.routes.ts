@@ -227,6 +227,11 @@ export const routes: Routes = [
           import('./features/subscription/subscription-page').then((m) => m.SubscriptionPage),
       },
       {
+        path: 'guides',
+        title: 'Guides · PointQR',
+        loadComponent: () => import('./features/guides/guides-page').then((m) => m.GuidesPage),
+      },
+      {
         path: 'aide',
         title: 'Aide · PointQR',
         data: { roles: ['owner', 'admin'] },
