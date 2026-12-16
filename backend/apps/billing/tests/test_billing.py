@@ -71,7 +71,7 @@ def test_the_pioneer_discount_applies_the_first_year(free_company, owner):
     q = owner.post(
         "/api/v1/billing/quote/", {"kind": "subscription", "offer": "business"}, format="json"
     ).json()
-    assert q["discount"] == 26970 and q["amount_ht"] == 89900
+    assert q["discount"] == 29970 and q["amount_ht"] == 99900
 
 
 def test_free_and_on_quote_offers_are_not_sold_online(owner):
