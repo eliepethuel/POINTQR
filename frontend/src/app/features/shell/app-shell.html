@@ -16,6 +16,14 @@
       >
         <svg lucidePanelLeft [size]="18"></svg>
       </button>
+      <button
+        type="button"
+        class="pq-btn pq-btn-ghost pq-btn-icon close-menu"
+        (click)="mobileOpen.set(false)"
+        aria-label="Fermer le menu"
+      >
+        <svg lucideX [size]="20"></svg>
+      </button>
     </div>
 
     @if (session.company(); as company) {
@@ -40,6 +48,9 @@
       }
     </nav>
   </aside>
+  @if (mobileOpen()) {
+    <div class="scrim" (click)="mobileOpen.set(false)" aria-hidden="true"></div>
+  }
 
   <div class="main">
     <header class="topbar">

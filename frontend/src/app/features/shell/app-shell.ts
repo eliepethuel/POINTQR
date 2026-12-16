@@ -13,6 +13,7 @@ import {
   LucideMoon,
   LucidePanelLeft,
   LucideSun,
+  LucideX,
 } from '@lucide/angular';
 
 import { Session, homeFor } from '../../core/auth/session';
@@ -36,12 +37,14 @@ const COLLAPSE_KEY = 'pq.sidebar';
     LucideMoon,
     LucideSun,
     LucidePanelLeft,
+    LucideX,
     Toaster,
     CommandPalette,
     MfaBanner,
     SubscriptionBanner,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'mobileOpen.set(false)' },
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.css',
 })
