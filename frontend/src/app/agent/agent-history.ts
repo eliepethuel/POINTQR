@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   resource,
@@ -11,6 +12,7 @@ import {
 import { Api } from '../api/api';
 import { meExport } from '../api/fn/me/me-export';
 import { meHistory } from '../api/fn/me/me-history';
+import { DashboardSocket } from '../core/realtime/dashboard-socket';
 import {
   DAY_STATUS,
   DIRECTION,
@@ -67,7 +69,7 @@ import {
           </div>
           <div>
             <dt>Retards</dt>
-            <dd class="pq-mono" [class.warn]="s.late">
+            <dd class="pq-mono" [class.bad]="s.late">
               {{ s.late }}
               @if (s.lateMinutes) {
                 <small>{{ hours(s.lateMinutes) }}</small>
@@ -123,7 +125,7 @@ import {
                       @if (w.late_minutes) {
                         <div>
                           <dt>Retard</dt>
-                          <dd class="pq-mono warn">{{ hours(w.late_minutes) }}</dd>
+                          <dd class="pq-mono bad">{{ hours(w.late_minutes) }}</dd>
                         </div>
                       }
                       @if (w.early_leave_minutes) {
@@ -257,15 +259,29 @@ import {
       overflow: hidden;
       border-left: 4px solid var(--pq-border);
     }
+    /* On time in green, late in red; the day's name stays in the normal text colour. */
     .day[data-status='present'] {
       border-left-color: var(--pq-success);
     }
     .day[data-status='late'],
+    .day[data-status='absent'] {
+      border-left-color: var(--pq-danger);
+    }
     .day[data-status='incomplete'] {
       border-left-color: var(--pq-highlight);
     }
-    .day[data-status='absent'] {
-      border-left-color: var(--pq-danger);
+    .day[data-status='late_justified'],
+    .day[data-status='absent_justified'] {
+      border-left-color: var(--pq-accent);
+    }
+    .day[data-status='present'] .badge {
+      background: rgb(61 220 151 / 0.16);
+      color: var(--pq-success);
+    }
+    .day[data-status='late'] .badge,
+    .day[data-status='absent'] .badge {
+      background: rgb(255 107 74 / 0.16);
+      color: var(--pq-danger);
     }
     .day-head {
       display: grid;
@@ -399,6 +415,14 @@ export class AgentHistory {
     return h ? groupDays(h.workdays, h.checkins) : [];
   });
   protected readonly summary = computed(() => summarize(this.days()));
+
+  constructor() {
+    // Real time: a check-in (here or at a kiosk) or an answer from HR shows up without reloading.
+    const off = inject(DashboardSocket).on(['checkin.mine', 'notification.created'], () =>
+      this.history.reload(),
+    );
+    inject(DestroyRef).onDestroy(off);
+  }
 
   /** Today opens by itself: the agent first checks the check-in just made. */
   private readonly open = signal<ReadonlySet<string>>(new Set([dayOf(new Date().toISOString())]));
