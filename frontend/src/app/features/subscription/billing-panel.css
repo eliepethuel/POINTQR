@@ -1,5 +1,7 @@
 :host {
   display: grid;
+  /* One column that never grows past the screen: a wide table scrolls inside its card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 h3 {
@@ -84,4 +86,8 @@ h4 {
 .school-year {
   grid-column: 1 / -1;
   margin: 0;
+}
+
+.order-card {
+  scroll-margin-top: 80px;
 }

@@ -112,6 +112,12 @@
         <p class="muted">{{ capacityOf(offer) }}</p>
         @if (offer.code === state.value()?.offer?.code) {
           <span class="pq-badge pq-badge-accent">offre actuelle</span>
+        } @else if (isOwner() && offer.on_quote) {
+          <a class="pq-btn pq-btn-sm" routerLink="/contact">Demander un devis</a>
+        } @else if (isOwner() && !offer.is_free) {
+          <button type="button" class="pq-btn pq-btn-primary pq-btn-sm" (click)="choose(offer)">
+            Choisir cette offre
+          </button>
         }
       </article>
     }
@@ -120,6 +126,7 @@
 
 @if (isOwner()) {
   <pq-billing-panel
+    #billing
     [offers]="offers()"
     [currentOffer]="state.value()?.offer?.code ?? null"
     [mobileMoney]="state.value()?.mobile_money ?? false"

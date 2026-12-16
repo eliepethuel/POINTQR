@@ -1,7 +1,9 @@
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -9,6 +11,7 @@ import {
   output,
   resource,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -138,6 +141,19 @@ export class BillingPanel {
 
   protected isEducation(): boolean {
     return this.payable().find((o) => o.code === this.order.offer)?.range === 'education';
+  }
+
+  private readonly orderCard = viewChild<ElementRef<HTMLElement>>('orderCard');
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  /** « Choisir cette offre » on an offer card: the order form, ready with that offer. */
+  choose(offerCode: string): void {
+    this.order = { ...this.order, kind: 'subscription', offer: offerCode };
+    this.changed();
+    this.cdr.markForCheck(); // the form is a plain object: redraw it with the chosen offer
+    const card = this.orderCard()?.nativeElement;
+    card?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card?.querySelector<HTMLElement>('select[name="offer"]')?.focus({ preventScroll: true });
   }
 
   protected changed(): void {
