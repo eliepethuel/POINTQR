@@ -133,3 +133,30 @@ h3 {
 .invite-qr {
   width: min(240px, 100%);
 }
+
+.share-lead {
+  margin: 0 0 16px;
+  color: var(--pq-text-muted);
+  font-size: 0.875rem;
+}
+.share-lead a {
+  color: var(--pq-accent);
+  font-weight: 600;
+}
+.share-link {
+  display: flex;
+  gap: 8px;
+}
+.share-link input {
+  flex: 1;
+  min-width: 0;
+}
+.share-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+.share-qr {
+  width: min(240px, 100%);
+  margin: 0 auto 8px;
+}

@@ -6,11 +6,17 @@
     <a href="#comment" (click)="menuOpen.set(false)">Comment ça marche</a>
     <a href="#solutions" (click)="menuOpen.set(false)">Solutions</a>
     <a href="#tarifs" (click)="menuOpen.set(false)">Tarifs</a>
-    <a class="mobile-only" routerLink="/connexion">Connexion</a>
+    @if (!myHome()) {
+      <a class="mobile-only" routerLink="/connexion">Connexion</a>
+    }
   </nav>
   <div class="nav-actions">
-    <a class="pq-btn pq-btn-ghost desktop-only" routerLink="/connexion">Connexion</a>
-    <a class="pq-btn pq-btn-highlight" routerLink="/inscription">Créer un compte</a>
+    @if (myHome(); as home) {
+      <a class="pq-btn pq-btn-highlight" [routerLink]="home">Mon espace</a>
+    } @else {
+      <a class="pq-btn pq-btn-ghost desktop-only" routerLink="/connexion">Connexion</a>
+      <a class="pq-btn pq-btn-highlight" routerLink="/inscription">Créer un compte</a>
+    }
     <button
       type="button"
       class="burger"
