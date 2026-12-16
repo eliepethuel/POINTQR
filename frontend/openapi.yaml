@@ -416,11 +416,6 @@ paths:
         name: action
         schema:
           type: string
-      - in: query
-        name: connexions
-        schema:
-          type: boolean
-        description: Inclure connexions et inscription (masquées).
       - name: cursor
         required: false
         in: query
