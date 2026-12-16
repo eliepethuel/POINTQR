@@ -132,6 +132,45 @@ def _publish(checkin: CheckIn, agent: Agent | None, message: str) -> None:
         },
         unit_id=agent.org_unit_id if agent else None,
     )
+    if agent is not None:  # the agent's own screens (history, status) refresh by themselves
+        events.publish_to_users(
+            _accounts_of(agent),
+            "checkin.mine",
+            {"id": str(checkin.id), "result": checkin.result, "message": message},
+        )
+
+
+def _accounts_of(agent: Agent) -> list[Any]:
+    from apps.accounts.models import User
+
+    return list(User.objects.filter(agent=agent, is_active=True).values_list("id", flat=True))
+
+
+def _announce(checkin: CheckIn, agent: Agent, message: str, minutes: int, tz: ZoneInfo) -> None:
+    """A receipt for the agent (even when the check-in was made at a kiosk) and, for a late
+    arrival, an alert to the administrators. In the app and as a push, never by e-mail."""
+    from apps.accounts.models import User
+    from apps.notifications.models import Notification
+    from apps.notifications.services import administrators, notify
+
+    at = checkin.effective_ts.astimezone(tz)
+    what = "Entrée" if checkin.direction == Direction.IN else "Sortie"
+    where = f" — {checkin.site.name}" if checkin.site else ""
+    notify(
+        User.objects.filter(agent=agent, is_active=True),
+        Notification.Kind.CHECKIN,
+        f"{what} enregistrée à {at:%H:%M}",
+        f"{message}{where}",
+        "/agent?onglet=historique",
+    )
+    if minutes > 0:
+        notify(
+            [u for u in administrators() if u.agent_id != agent.id],
+            Notification.Kind.LATE,
+            f"{agent.full_name} : retard de {minutes} min",
+            f"Arrivée à {at:%H:%M}{where}.",
+            f"/app/agents/{agent.id}",
+        )
 
 
 def _finish(
@@ -159,6 +198,7 @@ def _finish(
     message, minutes = _status(agent, moment, direction, tz)
     checkin = _record(**base, agent=agent, result=Result.ACCEPTED, direction=direction)
     _publish(checkin, agent, message)
+    _announce(checkin, agent, message, minutes, tz)
     # Keep the computed day current for the live dashboard (it stays recomputable at any time).
     from .workdays import recompute, work_date_of
 
