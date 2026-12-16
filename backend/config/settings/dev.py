@@ -17,6 +17,11 @@ if env("EMAIL_URL", default=""):
     vars().update(_email)
     EMAIL_INNER_BACKEND = _email["EMAIL_BACKEND"]
     EMAIL_BACKEND = "common.mail.LinkLoggingBackend"
+    # Optional second provider, as in production (common.mail.FailoverBackend).
+    if env("EMAIL_FALLBACK_URL", default=""):
+        EMAIL_FALLBACKS = [env.email_url("EMAIL_FALLBACK_URL")]
+        EMAIL_PRIMARY_BACKEND = EMAIL_INNER_BACKEND
+        EMAIL_INNER_BACKEND = "common.mail.FailoverBackend"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
