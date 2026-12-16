@@ -8,6 +8,7 @@ import type { ResultEnum } from '../../api/models/result-enum';
 import { RevealOnScroll, Shimmer } from '../../shared/motion';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { reloadOnLive } from '../../core/realtime/live-reload';
 
 const MODE_LABELS: Record<string, string> = {
   A: 'Borne',
@@ -167,4 +168,7 @@ export class CheckinsPage {
         page_size: 200,
       }),
   });
+  private readonly live = reloadOnLive(['checkin.accepted', 'checkin.refused'], () =>
+    this.rows.reload(),
+  );
 }
