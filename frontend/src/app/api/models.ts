@@ -94,6 +94,7 @@ export type { LegalVersions } from './models/legal-versions';
 export type { LoginRequest } from './models/login-request';
 export type { MarkReadRequest } from './models/mark-read-request';
 export type { Me } from './models/me';
+export type { MfaSkipRequest } from './models/mfa-skip-request';
 export type { MfaVerifyRequest } from './models/mfa-verify-request';
 export type { MobileStatus } from './models/mobile-status';
 export type { ModeEnum } from './models/mode-enum';

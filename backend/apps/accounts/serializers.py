@@ -1,7 +1,9 @@
+from datetime import datetime
 from typing import Any
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.tenancy.models import Company
@@ -46,6 +48,10 @@ class ActivationInfoSerializer(serializers.Serializer[Any]):
     company = serializers.CharField()
 
 
+class MfaSkipSerializer(serializers.Serializer[Any]):
+    mfa_token = serializers.CharField()
+
+
 class MfaVerifySerializer(serializers.Serializer[Any]):
     mfa_token = serializers.CharField()
     code = serializers.RegexField(r"^\s*\d{6}\s*$", error_messages={"invalid": "6 chiffres."})
@@ -73,6 +79,8 @@ class MeSerializer(serializers.ModelSerializer[User]):
     roles = serializers.ListField(child=serializers.ChoiceField(choices=Role.choices))
     agent_id = serializers.UUIDField(source="agent.id", read_only=True, allow_null=True)
     mfa_enabled = serializers.SerializerMethodField()
+    #: A new administrator signed in without the second factor: it must be enabled before then.
+    mfa_setup_due = serializers.SerializerMethodField()
     #: Set during a support access (EF-48): the client's space is read until this time.
     support_ends_at = serializers.DateTimeField(read_only=True, allow_null=True, default=None)
 
@@ -89,6 +97,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "agent_id",
             "company",
             "mfa_enabled",
+            "mfa_setup_due",
             "support_ends_at",
         ]
         read_only_fields = fields
@@ -97,6 +106,12 @@ class MeSerializer(serializers.ModelSerializer[User]):
         from django_otp.plugins.otp_totp.models import TOTPDevice
 
         return TOTPDevice.objects.filter(user=obj, confirmed=True).exists()
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_mfa_setup_due(self, obj: User) -> datetime | None:
+        from .services import mfa_grace_until
+
+        return mfa_grace_until(obj)
 
 
 class AuthResponseSerializer(serializers.Serializer[Any]):
@@ -110,6 +125,8 @@ class AuthResponseSerializer(serializers.Serializer[Any]):
     mfa_token = serializers.CharField(required=False)
     otpauth_url = serializers.CharField(required=False)
     secret = serializers.CharField(required=False)
+    #: mfa_setup of a new administrator: « Plus tard » is possible until then.
+    skip_until = serializers.DateTimeField(required=False)
 
 
 class UserSerializer(serializers.ModelSerializer[User]):

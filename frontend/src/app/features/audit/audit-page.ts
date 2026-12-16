@@ -35,6 +35,14 @@ import { PageHeader } from '../../shared/ui/page-header';
         [ngModel]="day()"
         (ngModelChange)="day.set($event)"
       />
+      <label class="toggle">
+        <input
+          type="checkbox"
+          [ngModel]="withSignIns()"
+          (ngModelChange)="withSignIns.set($event)"
+        />
+        Afficher aussi les connexions
+      </label>
     </div>
     <section class="pq-card">
       <table class="pq-table">
@@ -90,6 +98,13 @@ import { PageHeader } from '../../shared/ui/page-header';
     .pq-toolbar {
       margin-bottom: 16px;
     }
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.875rem;
+      color: var(--pq-text-muted);
+    }
     pre {
       white-space: pre-wrap;
       word-break: break-word;
@@ -112,13 +127,16 @@ export class AuditPage {
   private readonly api = inject(Api);
   protected readonly action = signal('');
   protected readonly day = signal('');
+  /** Sign-ins and sign-up are hidden by default (still recorded, never deleted). */
+  protected readonly withSignIns = signal(false);
   protected readonly selected = signal<AuditLog | null>(null);
   protected readonly logs = resource({
-    params: () => ({ action: this.action().trim(), day: this.day() }),
+    params: () => ({ action: this.action().trim(), day: this.day(), all: this.withSignIns() }),
     loader: ({ params }) =>
       this.api.invoke(auditLogsList, {
         action: params.action || undefined,
         date: params.day || undefined,
+        connexions: params.all || undefined,
         page_size: 200,
       }),
   });

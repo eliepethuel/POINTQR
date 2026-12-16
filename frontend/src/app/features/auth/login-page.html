@@ -36,6 +36,18 @@
           }
         }
         <pq-otp-input [disabled]="busy()" [shake]="shake()" (completed)="verify($event)" />
+        @if (step(); as s) {
+          @if (s.kind === 'mfa_setup' && s.skipUntil) {
+            <button
+              type="button"
+              class="pq-btn pq-btn-ghost link"
+              [disabled]="busy()"
+              (click)="later()"
+            >
+              Plus tard (au plus tard le {{ s.skipUntil | date: 'dd/MM/yyyy' }})
+            </button>
+          }
+        }
         <button type="button" class="pq-btn pq-btn-ghost link" (click)="back()">Retour</button>
       }
       @default {
