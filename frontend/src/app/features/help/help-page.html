@@ -73,6 +73,10 @@
 
   <section class="pq-card block" aria-labelledby="faq-title">
     <h2 id="faq-title">Réponses rapides</h2>
+    <p class="pq-hint">
+      Tous les guides, étape par étape :
+      <a routerLink="/app/guides">ouvrir le centre de guides</a>.
+    </p>
     @for (item of faq; track item.question) {
       <details>
         <summary>{{ item.question }}</summary>

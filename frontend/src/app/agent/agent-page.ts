@@ -25,9 +25,10 @@ import { QrCanvas } from '../kiosk/qr-canvas';
 import { LottiePlayer } from '../shared/motion/lottie-player';
 import { ParticleBurst } from '../shared/motion/particle-burst';
 import { QrScanner } from '../shared/scan/qr-scanner';
+import { GuidesList } from '../shared/guides/guides-list';
 import { AgentHistory } from './agent-history';
 
-type Tab = 'scan' | 'qr' | 'history';
+type Tab = 'scan' | 'qr' | 'history' | 'help';
 
 /**
  * Agent PWA (`/agent`): check in in two gestures (ENF-22) — open, scan. The position is read only
@@ -43,6 +44,7 @@ type Tab = 'scan' | 'qr' | 'history';
     LottiePlayer,
     ParticleBurst,
     AgentHistory,
+    GuidesList,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-page.html',

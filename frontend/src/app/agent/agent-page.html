@@ -87,6 +87,7 @@
         <button type="button" [class.on]="tab() === 'history'" (click)="showTab('history')">
           Historique
         </button>
+        <button type="button" [class.on]="tab() === 'help'" (click)="showTab('help')">Aide</button>
       </nav>
 
       @switch (tab()) {
@@ -123,6 +124,9 @@
         }
         @case ('history') {
           <pq-agent-history />
+        }
+        @case ('help') {
+          <pq-guides-list audience="agent" />
         }
       }
     }

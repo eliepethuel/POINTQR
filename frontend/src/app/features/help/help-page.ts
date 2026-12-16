@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { supportMessage } from '../../api/fn/system/support-message';
@@ -53,7 +54,7 @@ const FAQ: { question: string; answer: string }[] = [
 /** « Aide » : quick answers, then a message to the PointQR team, received by e-mail. */
 @Component({
   selector: 'pq-help-page',
-  imports: [FormsModule, PageHeader],
+  imports: [FormsModule, PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help-page.html',
   styleUrl: './help-page.css',
