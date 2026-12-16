@@ -160,3 +160,8 @@ h3 {
   width: min(240px, 100%);
   margin: 0 auto 8px;
 }
+
+.pq-btn.danger {
+  color: var(--pq-danger);
+  border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
+}

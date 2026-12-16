@@ -39,6 +39,22 @@ def rotate_site_qr(site: Site, *, actor: Any, request: Any = None) -> Site:
     return site
 
 
+def next_employee_number() -> str:
+    """Next free number of the current company: 001, 002… (after the highest numeric one).
+
+    Used when nobody typed one: a new agent, a member who joined with the invitation link.
+    The width follows the existing numbers (0042 → 0043), three digits at least.
+    """
+    numeric = Agent.objects.filter(employee_number__regex=r"^[0-9]+$")
+    numbers: list[str] = list(numeric.values_list("employee_number", flat=True))
+    top = max((int(n) for n in numbers), default=0)
+    width = max([3, *(len(n) for n in numbers)])
+    candidate = top + 1
+    while Agent.objects.filter(employee_number=f"{candidate:0{width}d}").exists():
+        candidate += 1  # pragma: no cover - only if a padded twin exists (« 7 » and « 007 »)
+    return f"{candidate:0{width}d}"
+
+
 def ensure_badge_key(agent: Agent) -> None:
     if not agent.badge_key:
         agent.badge_key = encrypt(new_secret_key())
@@ -139,3 +155,49 @@ def revoke_device(device: Device, *, actor: Any, request: Any = None) -> Device:
     device.save(update_fields=["is_active", "revoked_at", "updated_at"])
     record("device.revoked", device, actor=actor, request=request)
     return device
+
+
+def delete_agent(agent: Agent, *, actor: Any, request: Any = None) -> None:
+    """Permanent deletion by the main administrator, only for an agent who never checked in.
+
+    Check-ins are kept 5 years (append-only): an agent who has some can only be deactivated.
+    The sign-in account is closed (kept, without access, when the audit trail refers to it).
+    """
+    from django.db.models.deletion import ProtectedError
+
+    from apps.accounts.models import ADMIN_ROLES, User
+    from apps.attendance.models import CheckIn
+
+    if CheckIn.objects.filter(agent=agent).exists():
+        raise DomainError(
+            "Cet agent a déjà des pointages, conservés 5 ans : il ne peut pas être supprimé. "
+            "Désactivez-le : il ne pourra plus pointer ni se connecter.",
+            code="agent_has_checkins",
+            status_code=409,
+        )
+    account = User.objects.filter(agent=agent).first()
+    if account is not None and any(r in ADMIN_ROLES for r in account.roles):
+        raise DomainError(
+            "Cet agent est aussi administrateur : retirez-lui ce rôle dans Utilisateurs d'abord.",
+            code="agent_is_admin",
+            status_code=409,
+        )
+    label = str(agent)
+    record(
+        "agent.deleted",
+        agent,
+        actor=actor,
+        request=request,
+        before={"matricule": agent.employee_number, "nom": label},
+    )
+    with transaction.atomic():
+        agent.delete()  # phones, requests, schedules and days without check-in go with it
+        if account is not None:
+            try:
+                with transaction.atomic():
+                    account.delete()
+            except ProtectedError:  # named in the audit trail: kept, without any access
+                account.refresh_from_db()
+                account.is_active = False
+                account.set_unusable_password()
+                account.save(update_fields=["is_active", "password"])

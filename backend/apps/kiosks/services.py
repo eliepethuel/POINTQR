@@ -159,3 +159,18 @@ def revoke(kiosk: Kiosk, *, actor: Any, request: Any = None) -> Kiosk:
         {"id": str(kiosk.id), "name": kiosk.name, "online": False, "revoked": True},
     )
     return kiosk
+
+
+def delete(kiosk: Kiosk, *, actor: Any, request: Any = None) -> None:
+    """Removes a kiosk from the list. Revoked first; erased if it never recorded a check-in,
+    otherwise kept out of sight, because the check-ins it recorded are kept 5 years."""
+    from apps.attendance.models import CheckIn
+
+    if kiosk.is_active:
+        revoke(kiosk, actor=actor, request=request)
+    record("kiosk.deleted", kiosk, actor=actor, request=request, before={"nom": kiosk.name})
+    if CheckIn.objects.filter(kiosk=kiosk).exists():
+        kiosk.deleted_at = timezone.now()
+        kiosk.save(update_fields=["deleted_at", "updated_at"])
+    else:
+        kiosk.delete()

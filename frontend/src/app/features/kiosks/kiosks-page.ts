@@ -16,6 +16,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { kiosksList } from '../../api/fn/kiosks/kiosks-list';
 import { kiosksPairingCode } from '../../api/fn/kiosks/kiosks-pairing-code';
+import { kiosksDestroy } from '../../api/fn/kiosks/kiosks-destroy';
 import { kiosksRevoke } from '../../api/fn/kiosks/kiosks-revoke';
 import { kiosksRotateKey } from '../../api/fn/kiosks/kiosks-rotate-key';
 import { sitesList } from '../../api/fn/sites/sites-list';
@@ -152,13 +153,22 @@ import { ToastService } from '../../shared/ui/toast';
               · <strong>{{ kiosk.pending_offline }}</strong> en attente
             }
           </p>
-          @if (canEdit() && kiosk.status !== 'revoked') {
+          @if (canEdit()) {
             <div class="actions">
-              <button type="button" class="pq-btn pq-btn-sm" (click)="rotate(kiosk)">
-                Régénérer la clé
-              </button>
-              <button type="button" class="pq-btn pq-btn-sm pq-btn-danger" (click)="revoke(kiosk)">
-                Révoquer
+              @if (kiosk.status !== 'revoked') {
+                <button type="button" class="pq-btn pq-btn-sm" (click)="rotate(kiosk)">
+                  Régénérer la clé
+                </button>
+                <button
+                  type="button"
+                  class="pq-btn pq-btn-sm pq-btn-danger"
+                  (click)="revoke(kiosk)"
+                >
+                  Révoquer
+                </button>
+              }
+              <button type="button" class="pq-btn pq-btn-sm pq-btn-danger" (click)="remove(kiosk)">
+                Supprimer
               </button>
             </div>
           }
@@ -314,6 +324,17 @@ export class KiosksPage {
   protected async revoke(kiosk: Kiosk): Promise<void> {
     if (!confirm(`Révoquer « ${kiosk.name} » ? Ses QR codes seront refusés immédiatement.`)) return;
     await this.run(this.api.invoke(kiosksRevoke, { id: kiosk.id }), 'Borne révoquée.');
+  }
+
+  /** Removes the kiosk from the list (revoked first; its past check-ins are kept). */
+  protected async remove(kiosk: Kiosk): Promise<void> {
+    if (
+      !confirm(
+        `Supprimer « ${kiosk.name} » ? Elle ne pourra plus servir ; ses pointages passés sont conservés.`,
+      )
+    )
+      return;
+    await this.run(this.api.invoke(kiosksDestroy, { id: kiosk.id }), 'Borne supprimée.');
   }
 
   private async run(action: Promise<unknown>, message: string): Promise<void> {

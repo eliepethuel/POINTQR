@@ -95,3 +95,49 @@ def test_kiosks_are_unlimited_even_on_the_free_offer(make_client):
     site = factories.SiteFactory(company=company)
     for _ in range(3):
         assert _pair(company, owner, site).status_code == 201
+
+
+def test_a_kiosk_without_check_ins_is_deleted(company_x, admin_x):
+    site = factories.SiteFactory(company=company_x)
+    body = _pair(company_x, admin_x, site).json()
+    assert admin_x.delete(f"/api/v1/kiosks/{body['kiosk_id']}/").status_code == 204
+    with tenant_context(company_x.id):
+        assert not Kiosk.objects.filter(id=body["kiosk_id"]).exists()
+    machine = APIClient(HTTP_AUTHORIZATION=f"Kiosk {body['token']}", HTTP_X_COMPANY_CODE="MINX")
+    assert machine.post("/api/v1/kiosk/heartbeat/", {}, format="json").status_code == 401
+
+
+def test_a_kiosk_with_check_ins_is_revoked_and_hidden(company_x, admin_x):
+    from django.utils import timezone
+
+    from apps.attendance.models import CheckIn
+
+    site = factories.SiteFactory(company=company_x)
+    body = _pair(company_x, admin_x, site).json()
+    agent = factories.AgentFactory(company=company_x)
+    with tenant_context(company_x.id):
+        now = timezone.now()
+        CheckIn.objects.create(
+            company=company_x,
+            agent=agent,
+            site=site,
+            kiosk_id=body["kiosk_id"],
+            direction="in",
+            mode="A",
+            trust="high",
+            server_ts=now,
+            effective_ts=now,
+            result="accepted",
+        )
+    assert admin_x.delete(f"/api/v1/kiosks/{body['kiosk_id']}/").status_code == 204
+    assert admin_x.get("/api/v1/kiosks/").json()["count"] == 0
+    with tenant_context(company_x.id):
+        kiosk = Kiosk.objects.get(id=body["kiosk_id"])
+    assert kiosk.status == "revoked" and kiosk.deleted_at is not None
+
+
+def test_an_agent_cannot_delete_a_kiosk(company_x, admin_x, make_client):
+    site = factories.SiteFactory(company=company_x)
+    body = _pair(company_x, admin_x, site).json()
+    agent = make_client(company_x, Role.AGENT)
+    assert agent.delete(f"/api/v1/kiosks/{body['kiosk_id']}/").status_code == 403

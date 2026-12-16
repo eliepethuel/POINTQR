@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  resource,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { offersPublic } from '../../api/fn/offers/offers-public';
@@ -25,7 +33,7 @@ const EVENT_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'pq-subscription-page',
-  imports: [DatePipe, PageHeader, RevealOnScroll, BillingPanel],
+  imports: [DatePipe, PageHeader, RevealOnScroll, BillingPanel, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subscription-page.html',
   styleUrl: './subscription-page.css',
@@ -49,6 +57,13 @@ export class SubscriptionPage {
   protected readonly priceOf = priceOf;
   protected readonly limitOf = limitOf;
   protected readonly capacityOf = capacityOf;
+
+  private readonly billing = viewChild(BillingPanel);
+
+  /** Opens the order form with this offer (upgrade, downgrade or renewal). */
+  protected choose(offer: Offer): void {
+    this.billing()?.choose(offer.code);
+  }
 
   protected offerName(code: unknown): string {
     return (this.catalogue.value() ?? []).find((o) => o.code === code)?.name ?? String(code);
