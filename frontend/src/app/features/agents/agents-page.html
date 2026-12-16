@@ -55,31 +55,38 @@
           >
           {{ agent.full_name }}
           @if (agent.status === 'inactive') {
-            <span class="pq-badge">inactif</span>
-          } @else if (agent.status === 'pending') {
-            <span class="pq-badge pq-badge-highlight">en attente</span>
+            <span class="pq-badge hide-sm">inactif</span>
           }
         </span>
         <span class="hide-sm muted">{{ agent.job_title || '—' }}</span>
         <span class="hide-sm muted">{{ agent.org_unit_name || '—' }}</span>
         <span class="hide-sm muted">{{ agent.site_name || '—' }}</span>
         <span>
-          @switch (access(agent)) {
-            @case ('bound') {
-              <span class="pq-badge pq-badge-success" title="Compte activé, téléphone lié"
-                >lié</span
-              >
-            }
-            @case ('active') {
-              <span class="pq-badge" title="Compte activé, téléphone pas encore lié">à lier</span>
-            }
-            @case ('invited') {
-              <span class="pq-badge" title="Lien d'activation envoyé">invité</span>
-            }
-            @default {
-              <span class="pq-badge pq-badge-danger" title="Aucun accès à l'application"
-                >à inviter</span
-              >
+          <!-- The state that matters first: a newcomer waits for validation (Adhésions). -->
+          @if (agent.status === 'pending') {
+            <span class="pq-badge pq-badge-highlight" title="À valider dans Adhésions"
+              >en attente</span
+            >
+          } @else if (agent.status === 'inactive') {
+            <span class="pq-badge" title="Ne peut plus pointer">inactif</span>
+          } @else {
+            @switch (access(agent)) {
+              @case ('bound') {
+                <span class="pq-badge pq-badge-success" title="Compte activé, téléphone lié"
+                  >lié</span
+                >
+              }
+              @case ('active') {
+                <span class="pq-badge" title="Compte activé, téléphone pas encore lié">à lier</span>
+              }
+              @case ('invited') {
+                <span class="pq-badge" title="Lien d'activation envoyé">invité</span>
+              }
+              @default {
+                <span class="pq-badge pq-badge-danger" title="Aucun accès à l'application"
+                  >à inviter</span
+                >
+              }
             }
           }
         </span>
