@@ -15,7 +15,6 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { agentsCreate } from '../../api/fn/agents/agents-create';
 import { agentsDeletePermanently } from '../../api/fn/agents/agents-delete-permanently';
-import { agentsDestroy } from '../../api/fn/agents/agents-destroy';
 import { agentsDevices } from '../../api/fn/agents/agents-devices';
 import { agentsInvite } from '../../api/fn/agents/agents-invite';
 import { agentsInviteAll } from '../../api/fn/agents/agents-invite-all';
@@ -31,13 +30,14 @@ import type { AgentRequest } from '../../api/models/agent-request';
 import type { Invitation } from '../../api/models/invitation';
 import type { JoinCode } from '../../api/models/join-code';
 import { Session } from '../../core/auth/session';
-import { problemCode, problemMessage } from '../../core/http/problem';
+import { problemMessage } from '../../core/http/problem';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { RevealOnScroll, Shimmer } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { reloadOnLive } from '../../core/realtime/live-reload';
 
 type Draft = Partial<AgentRequest> & { id?: string };
 
@@ -76,6 +76,7 @@ export class AgentsPage {
     loader: ({ params }) =>
       this.api.invoke(agentsList, { limit: 500, search: params.search || undefined }),
   });
+  private readonly live = reloadOnLive(['notification.created'], () => this.agents.reload());
   protected readonly sites = resource({ loader: () => this.api.invoke(sitesList, { limit: 500 }) });
   protected readonly units = resource({
     loader: () => this.api.invoke(orgUnitsList, { limit: 500 }),
@@ -85,7 +86,6 @@ export class AgentsPage {
   protected readonly total = computed(() => this.agents.value()?.count ?? 0);
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   /** Permanent deletion is for the main administrator (the creator of the space). */
-  protected readonly isOwner = computed(() => this.session.hasRole('owner'));
   protected readonly deleting = signal(false);
 
   protected readonly selected = signal<Agent | null>(null);
@@ -158,12 +158,14 @@ export class AgentsPage {
   }
 
   /**
-   * Main administrator: deletes an agent who never checked in. One who did keeps their
-   * history (5 years): the administrator is offered to deactivate them instead.
+   * Administrators: the agent disappears from the whole application. Their past check-ins stay
+   * archived (kept 5 years, never shown); their e-mail is freed so they can create a new account.
    */
   protected async remove(agent: Agent): Promise<void> {
-    if (!confirm(`Supprimer définitivement ${agent.full_name} ? Cette action est irréversible.`))
-      return;
+    const question =
+      `Supprimer ${agent.full_name} ?\n\nIl disparaîtra de l'application et ne pourra plus se ` +
+      `connecter. Ses pointages passés restent archivés. Il pourra recréer un compte.`;
+    if (!confirm(question)) return;
     this.deleting.set(true);
     try {
       await this.api.invoke(agentsDeletePermanently, { id: agent.id });
@@ -171,25 +173,9 @@ export class AgentsPage {
       this.selected.set(null);
       this.agents.reload();
     } catch (err) {
-      const message = problemMessage(err);
-      if (problemCode(err) === 'agent_has_checkins' && agent.status !== 'inactive') {
-        if (confirm(`${message}\n\nLe désactiver maintenant ?`)) await this.deactivate(agent);
-      } else {
-        this.toast.error(message);
-      }
+      this.toast.error(problemMessage(err));
     } finally {
       this.deleting.set(false);
-    }
-  }
-
-  private async deactivate(agent: Agent): Promise<void> {
-    try {
-      await this.api.invoke(agentsDestroy, { id: agent.id });
-      this.toast.success(`${agent.full_name} est désactivé : il ne peut plus pointer.`);
-      this.selected.set(null);
-      this.agents.reload();
-    } catch (err) {
-      this.toast.error(problemMessage(err));
     }
   }
 
