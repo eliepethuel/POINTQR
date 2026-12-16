@@ -27,6 +27,12 @@ interface Card {
 }
 
 /**
+ * Demonstration film of the home page (voice-over, music, subtitles): the section shows as soon
+ * as the files are in public/videos. Null until the film is produced (PQR-019).
+ */
+const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = null;
+
+/**
  * Public site: what an organisation needs to know to choose PointQR, its prices (read live
  * from the offer catalogue, EF-44) and how to start. No technical detail of the platform.
  */
@@ -38,6 +44,7 @@ interface Card {
   styleUrl: './landing-page.css',
 })
 export class LandingPage {
+  protected readonly demo = DEMO_VIDEO;
   private readonly api = inject(Api);
   protected readonly server = inject(ServerStatus);
   private readonly session = inject(Session);

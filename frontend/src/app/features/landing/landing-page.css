@@ -670,3 +670,23 @@ article p,
 :root[data-motion='reduced'] .toast-card {
   animation: none;
 }
+
+/* Demonstration film (shown once the video file exists). */
+.demo {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.demo-lead {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--pq-text-muted);
+}
+.demo-video {
+  width: min(960px, 100%);
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+}
