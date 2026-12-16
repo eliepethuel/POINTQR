@@ -24,6 +24,7 @@ import { Drawer } from '../../shared/ui/drawer';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { reloadOnLive } from '../../core/realtime/live-reload';
 
 const STATUS: Record<string, string> = {
   pending: 'En attente',
@@ -72,6 +73,9 @@ export class RequestsPage {
     loader: ({ params }) =>
       this.api.invoke(requestsList, { status: params || undefined, limit: 200 }),
   });
+  private readonly live = reloadOnLive(['request.created', 'notification.created'], () =>
+    this.list.reload(),
+  );
   protected readonly isAgent = computed(() => !!this.session.user()?.agent_id);
   protected readonly draft = signal<Draft | null>(null);
   protected readonly dragging = signal(false);
