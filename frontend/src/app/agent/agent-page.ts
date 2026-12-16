@@ -1,4 +1,14 @@
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import {
+  LucideCircleHelp,
+  LucideDynamicIcon,
+  LucideHistory,
+  type LucideIconInput,
+  LucideQrCode,
+  LucideScanLine,
+  LucideSettings,
+} from '@lucide/angular';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,9 +36,21 @@ import { LottiePlayer } from '../shared/motion/lottie-player';
 import { ParticleBurst } from '../shared/motion/particle-burst';
 import { QrScanner } from '../shared/scan/qr-scanner';
 import { GuidesList } from '../shared/guides/guides-list';
+import { NotificationBell } from '../shared/ui/notification-bell';
+import { Toaster } from '../shared/ui/toast';
+import { DashboardSocket } from '../core/realtime/dashboard-socket';
 import { AgentHistory } from './agent-history';
+import { AgentSettings } from './agent-settings';
 
-type Tab = 'scan' | 'qr' | 'history' | 'help';
+type Tab = 'scan' | 'qr' | 'history' | 'help' | 'settings';
+
+const TABS: readonly { id: Tab; label: string; icon: LucideIconInput; query: string }[] = [
+  { id: 'scan', label: 'Pointer', icon: LucideScanLine, query: 'pointer' },
+  { id: 'qr', label: 'Mon QR', icon: LucideQrCode, query: 'qr' },
+  { id: 'history', label: 'Historique', icon: LucideHistory, query: 'historique' },
+  { id: 'help', label: 'Aide', icon: LucideCircleHelp, query: 'aide' },
+  { id: 'settings', label: 'Paramètres', icon: LucideSettings, query: 'parametres' },
+];
 
 /**
  * Agent PWA (`/agent`): check in in two gestures (ENF-22) — open, scan. The position is read only
@@ -44,7 +66,11 @@ type Tab = 'scan' | 'qr' | 'history' | 'help';
     LottiePlayer,
     ParticleBurst,
     AgentHistory,
+    AgentSettings,
     GuidesList,
+    NotificationBell,
+    Toaster,
+    LucideDynamicIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-page.html',
@@ -55,6 +81,7 @@ export class AgentPage {
   protected readonly session = inject(Session);
   private readonly device = deviceId();
 
+  protected readonly tabs = TABS;
   protected readonly tab = signal<Tab>('scan');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -76,8 +103,17 @@ export class AgentPage {
   constructor() {
     // A new version waits while a check-in is being located or sent (core/update).
     const release = inject(AppUpdates).holdWhile(() => this.busy() || this.locating());
+    // A check-in made elsewhere (kiosk badge, correction by HR) updates this screen at once.
+    const off = inject(DashboardSocket).on(['checkin.mine'], () => this.status.reload());
+    // A notification tapped on the lock screen opens the right tab (/agent?onglet=historique).
+    const query = inject(ActivatedRoute).queryParamMap.subscribe((params) => {
+      const wanted = TABS.find((t) => t.query === params.get('onglet'));
+      if (wanted) void this.showTab(wanted.id);
+    });
     inject(DestroyRef).onDestroy(() => {
       clearInterval(this.qrTimer);
+      off();
+      query.unsubscribe();
       release();
     });
   }
