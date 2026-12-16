@@ -10,6 +10,9 @@
  * * `report` - Rapport prêt
  * * `subscription` - Abonnement
  * * `join` - Adhésion
+ * * `checkin` - Pointage
+ * * `late` - Retard
+ * * `device` - Téléphone
  */
 export type NotificationKindEnum =
   | 'missing_exit'
@@ -19,4 +22,7 @@ export type NotificationKindEnum =
   | 'request'
   | 'report'
   | 'subscription'
-  | 'join';
+  | 'join'
+  | 'checkin'
+  | 'late'
+  | 'device';
