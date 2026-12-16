@@ -286,7 +286,14 @@ class UserViewSet(
     search_fields = ["username", "display_name", "email"]
 
     def get_queryset(self) -> Any:
-        return User.objects.filter(company=self.request._request.company).order_by("username")  # type: ignore[attr-defined]
+        from apps.organization.services import RETIRED_MARK
+
+        # A deleted agent's closed account (kept for the audit trail) is not listed any more.
+        return (
+            User.objects.filter(company=self.request._request.company)  # type: ignore[attr-defined]
+            .exclude(username__contains=RETIRED_MARK)
+            .order_by("username")
+        )
 
     def perform_create(self, serializer: Any) -> None:
         user = serializer.save()
