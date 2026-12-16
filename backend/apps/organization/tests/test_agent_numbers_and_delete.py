@@ -129,3 +129,35 @@ def test_an_agent_who_is_also_administrator_is_kept(admin_x, company_x):
 def test_another_company_agent_is_not_found(admin_x, company_y):
     agent = AgentFactory(company=company_y)
     assert _delete(admin_x, agent).status_code == 404
+
+
+def test_a_deleted_agent_can_join_again_with_the_same_e_mail(admin_x, company_x):
+    from apps.audit.services import record
+
+    agent = AgentFactory(company=company_x, employee_number="001", email="awa@gmail.com")
+    account = factories.make_user(company_x, Role.AGENT, username="awa@gmail.com", agent=agent)
+    with tenant_context(company_x.id):
+        record("auth.login", account, actor=account)  # the audit trail keeps the account
+    assert _delete(admin_x, agent).status_code == 204
+    with tenant_context(company_x.id):
+        kept = User.objects.get(id=account.id)
+    assert not kept.is_active and kept.username.startswith("awa@gmail.com~supprime-")
+    assert kept.email == ""
+
+    cache.clear()
+    code = admin_x.post("/api/v1/join-codes/", {"days": 7}, format="json").json()["code"]
+    res = APIClient().post(
+        "/api/v1/auth/join/",
+        {
+            "company_code": company_x.code,
+            "code": code,
+            "last_name": "Koné",
+            "first_names": "Awa",
+            "email": "awa@gmail.com",
+            "password": "Rejoindre-2026-solide",
+        },
+        format="json",
+    )
+    assert res.status_code in (200, 201), res.content
+    with tenant_context(company_x.id):
+        assert Agent.objects.get(email="awa@gmail.com").employee_number == "001"
