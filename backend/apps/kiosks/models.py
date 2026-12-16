@@ -23,6 +23,8 @@ class Kiosk(TenantModel):
     app_version = models.CharField(max_length=32, blank=True)
     pending_offline = models.PositiveIntegerField("pointages en attente", default=0)
     revoked_at = models.DateTimeField(null=True, blank=True)
+    #: Removed from the list by an administrator; kept (revoked) when check-ins refer to it.
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "borne"

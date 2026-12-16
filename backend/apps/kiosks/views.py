@@ -55,7 +55,10 @@ def outcome_payload(outcome: attendance.Outcome) -> dict[str, Any]:
 
 
 class KioskViewSet(
-    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet[Kiosk]
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet[Kiosk],
 ):
     """Back-office management of the entrance tablets (company administrator)."""
 
@@ -64,7 +67,10 @@ class KioskViewSet(
     queryset = Kiosk.objects.none()
 
     def get_queryset(self) -> QuerySet[Kiosk]:
-        return Kiosk.objects.select_related("site")
+        return Kiosk.objects.filter(deleted_at__isnull=True).select_related("site")
+
+    def perform_destroy(self, instance: Kiosk) -> None:
+        services.delete(instance, actor=self.request.user, request=self.request._request)
 
     @extend_schema(
         operation_id="kiosks_pairing_code",
