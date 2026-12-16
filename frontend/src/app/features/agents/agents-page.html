@@ -1,7 +1,7 @@
 <pq-page-header title="Agents" eyebrow="Organisation" [subtitle]="total() + ' agents'">
   @if (canEdit()) {
-    <button type="button" class="pq-btn" (click)="inviteAll()" [disabled]="inviting()">
-      Inviter les agents
+    <button type="button" class="pq-btn" (click)="openShare()" [disabled]="sharing()">
+      Inviter des agents
     </button>
     <a class="pq-btn" routerLink="/app/agents/import">Importer Excel / CSV</a>
     <button type="button" class="pq-btn pq-btn-primary" (click)="edit()">Nouvel agent</button>
@@ -269,4 +269,37 @@
       </button>
     </form>
   }
+</pq-drawer>
+
+<pq-drawer [open]="shareOpen()" title="Inviter des agents" (closed)="closeShare()">
+  <p class="share-lead">
+    Envoyez ce lien à vos agents (WhatsApp, SMS, e-mail). Le code de l'entreprise est déjà rempli :
+    chacun crée son accès en une minute, puis apparaît dans cette liste « en attente ». Vous le
+    validez ensuite dans <a routerLink="/app/adhesions">Adhésions</a> (matricule, site, horaire).
+  </p>
+  @if (shareCode(); as c) {
+    <div class="share-link">
+      <input class="pq-input pq-mono" readonly [value]="c.link" aria-label="Lien d'invitation" />
+      <button type="button" class="pq-btn pq-btn-primary" (click)="copy(c.link)">Copier</button>
+    </div>
+    <div class="share-actions">
+      <button type="button" class="pq-btn" (click)="shareLink(c.link)">Partager…</button>
+      <a class="pq-btn" [href]="whatsapp(c.link)" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+    <pq-qr-canvas class="share-qr" [value]="c.link" label="QR du lien d'invitation" />
+    <p class="muted">
+      À scanner sur place. Lien valable jusqu'au {{ c.expires_at | date: 'dd/MM/yyyy' }} ·
+      {{ c.uses }} inscription(s).
+    </p>
+  } @else if (sharing()) {
+    <p class="muted">Préparation du lien…</p>
+  }
+  <hr />
+  <p class="muted">
+    Agents déjà présents dans la liste, avec une adresse e-mail : envoyez-leur directement leur lien
+    d'accès personnel.
+  </p>
+  <button type="button" class="pq-btn" (click)="inviteAll()" [disabled]="inviting()">
+    Envoyer les invitations par e-mail
+  </button>
 </pq-drawer>
