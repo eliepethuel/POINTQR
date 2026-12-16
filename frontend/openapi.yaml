@@ -191,7 +191,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ApproveJoinRequest'
-        required: true
       security:
       - jwtAuth: []
       responses:
@@ -224,6 +223,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrintedToken'
           description: ''
+  /api/v1/agents/{id}/delete/:
+    post:
+      operationId: agents_delete_permanently
+      description: 'Main administrator only: removes an agent who never checked in
+        (a mistake, a test).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) agent.
+        required: true
+      tags:
+      - agents
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/agents/{id}/devices/:
     get:
       operationId: agents_devices
@@ -1747,6 +1766,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Kiosk'
           description: ''
+    delete:
+      operationId: kiosks_destroy
+      description: Back-office management of the entrance tablets (company administrator).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) borne.
+        required: true
+      tags:
+      - kiosks
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/kiosks/{id}/revoke/:
     post:
       operationId: kiosks_revoke
@@ -4889,7 +4926,6 @@ components:
       required:
       - account
       - created_at
-      - employee_number
       - first_names
       - full_name
       - has_device
@@ -4902,7 +4938,6 @@ components:
       properties:
         employee_number:
           type: string
-          minLength: 1
           title: Matricule
           maxLength: 32
         last_name:
@@ -4948,7 +4983,6 @@ components:
         status:
           $ref: '#/components/schemas/AgentStatusEnum'
       required:
-      - employee_number
       - first_names
       - last_name
     AgentStatusEnum:
@@ -4968,7 +5002,6 @@ components:
       properties:
         employee_number:
           type: string
-          minLength: 1
           maxLength: 32
         site:
           type: string
@@ -4985,8 +5018,6 @@ components:
         job_title:
           type: string
           maxLength: 120
-      required:
-      - employee_number
     AssignOfferRequest:
       type: object
       description: Give a company an offer (EF-02 extended in v1.2).
@@ -7982,7 +8013,6 @@ components:
       properties:
         employee_number:
           type: string
-          minLength: 1
           title: Matricule
           maxLength: 32
         last_name:

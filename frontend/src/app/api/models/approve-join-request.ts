@@ -5,7 +5,7 @@
  * What the administrator gives a member who joined with a collective code (EF-53).
  */
 export interface ApproveJoinRequest {
-  employee_number: string;
+  employee_number?: string;
   job_title?: string;
   org_unit?: string | null;
   schedule?: string | null;

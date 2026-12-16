@@ -14,6 +14,8 @@ import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { agentsCreate } from '../../api/fn/agents/agents-create';
+import { agentsDeletePermanently } from '../../api/fn/agents/agents-delete-permanently';
+import { agentsDestroy } from '../../api/fn/agents/agents-destroy';
 import { agentsDevices } from '../../api/fn/agents/agents-devices';
 import { agentsInvite } from '../../api/fn/agents/agents-invite';
 import { agentsInviteAll } from '../../api/fn/agents/agents-invite-all';
@@ -29,7 +31,7 @@ import type { AgentRequest } from '../../api/models/agent-request';
 import type { Invitation } from '../../api/models/invitation';
 import type { JoinCode } from '../../api/models/join-code';
 import { Session } from '../../core/auth/session';
-import { problemMessage } from '../../core/http/problem';
+import { problemCode, problemMessage } from '../../core/http/problem';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { RevealOnScroll, Shimmer } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
@@ -82,6 +84,9 @@ export class AgentsPage {
   protected readonly rows = computed<readonly Agent[]>(() => this.agents.value()?.results ?? []);
   protected readonly total = computed(() => this.agents.value()?.count ?? 0);
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
+  /** Permanent deletion is for the main administrator (the creator of the space). */
+  protected readonly isOwner = computed(() => this.session.hasRole('owner'));
+  protected readonly deleting = signal(false);
 
   protected readonly selected = signal<Agent | null>(null);
   protected readonly devices = resource({
@@ -149,6 +154,42 @@ export class AgentsPage {
       this.toast.error(problemMessage(err));
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /**
+   * Main administrator: deletes an agent who never checked in. One who did keeps their
+   * history (5 years): the administrator is offered to deactivate them instead.
+   */
+  protected async remove(agent: Agent): Promise<void> {
+    if (!confirm(`Supprimer définitivement ${agent.full_name} ? Cette action est irréversible.`))
+      return;
+    this.deleting.set(true);
+    try {
+      await this.api.invoke(agentsDeletePermanently, { id: agent.id });
+      this.toast.success(`${agent.full_name} a été supprimé.`);
+      this.selected.set(null);
+      this.agents.reload();
+    } catch (err) {
+      const message = problemMessage(err);
+      if (problemCode(err) === 'agent_has_checkins' && agent.status !== 'inactive') {
+        if (confirm(`${message}\n\nLe désactiver maintenant ?`)) await this.deactivate(agent);
+      } else {
+        this.toast.error(message);
+      }
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
+  private async deactivate(agent: Agent): Promise<void> {
+    try {
+      await this.api.invoke(agentsDestroy, { id: agent.id });
+      this.toast.success(`${agent.full_name} est désactivé : il ne peut plus pointer.`);
+      this.selected.set(null);
+      this.agents.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
     }
   }
 

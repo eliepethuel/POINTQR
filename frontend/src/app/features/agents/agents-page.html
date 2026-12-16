@@ -166,6 +166,16 @@
             Réimprimer le badge
           </button>
         }
+        @if (isOwner()) {
+          <button
+            type="button"
+            class="pq-btn danger"
+            [disabled]="deleting()"
+            (click)="remove(agent)"
+          >
+            Supprimer l'agent
+          </button>
+        }
       </div>
     </div>
   }
@@ -183,7 +193,8 @@
         <input
           class="pq-input pq-mono"
           name="employee_number"
-          required
+          [required]="!!d.id"
+          [placeholder]="d.id ? '' : 'Automatique (001, 002…) si vide'"
           [ngModel]="d.employee_number"
           (ngModelChange)="patchDraft({ employee_number: $event })"
       /></label>

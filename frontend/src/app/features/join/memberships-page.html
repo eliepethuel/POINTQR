@@ -179,8 +179,13 @@
   <form class="form" (ngSubmit)="approve()" #f="ngForm">
     <label class="pq-field"
       ><span class="pq-label">Matricule</span>
-      <input class="pq-input pq-mono" name="number" [(ngModel)]="approval.employee_number" required
+      <input
+        class="pq-input pq-mono"
+        name="number"
+        [(ngModel)]="approval.employee_number"
+        [placeholder]="approving()?.employee_number ?? ''"
     /></label>
+    <p class="hint">Déjà attribué automatiquement : laissez vide pour le garder.</p>
     <label class="pq-field"
       ><span class="pq-label">Fonction</span>
       <input class="pq-input" name="job" [(ngModel)]="approval.job_title"

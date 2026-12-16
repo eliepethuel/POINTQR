@@ -10,7 +10,7 @@ export interface Agent {
   account: AccountEnum;
   created_at: string;
   email?: string | string;
-  employee_number: string;
+  employee_number?: string;
   first_names: string;
   full_name: string;
   has_device: boolean;
