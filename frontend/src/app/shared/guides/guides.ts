@@ -13,8 +13,10 @@ export interface Guide {
   readonly summary: string;
   readonly steps: readonly string[];
   readonly tips?: readonly string[];
-  /** Path of a short silent video under /videos (loaded only when opened). */
+  /** Short video with voice-over under /videos (loaded only when the guide is opened). */
   readonly video?: string;
+  /** Still shown before the video plays. */
+  readonly poster?: string;
   /** Screen of the application the guide is about. */
   readonly link?: { readonly label: string; readonly path: string };
   /** Extra words for the search (synonyms people type). */
@@ -38,6 +40,8 @@ export const GUIDES: readonly Guide[] = [
   // --- Pour commencer ----------------------------------------------------------------------
   {
     id: 'installer-iphone',
+    video: '/videos/installer-iphone.mp4',
+    poster: '/videos/installer-iphone.jpg',
     topic: 'start',
     title: "Installer l'application sur iPhone",
     summary:
@@ -54,6 +58,8 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     id: 'installer-android',
+    video: '/videos/installer-android.mp4',
+    poster: '/videos/installer-android.jpg',
     topic: 'start',
     title: "Installer l'application sur Android",
     summary: 'Installez PointQR en deux appuis depuis Chrome.',
@@ -100,6 +106,8 @@ export const GUIDES: readonly Guide[] = [
   // --- Agents ----------------------------------------------------------------------------------
   {
     id: 'rejoindre',
+    video: '/videos/rejoindre.mp4',
+    poster: '/videos/rejoindre.jpg',
     topic: 'agent',
     title: 'Rejoindre son entreprise avec un lien',
     summary: 'Votre employeur vous envoie un lien : vous créez votre accès vous-même.',
@@ -130,6 +138,8 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     id: 'pointer',
+    video: '/videos/premier-pointage.mp4',
+    poster: '/videos/premier-pointage.jpg',
     topic: 'agent',
     title: 'Pointer chaque jour',
     summary: 'Arrivée et départ : vous scannez le QR de la borne avec votre téléphone.',
@@ -279,6 +289,8 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     id: 'inviter-agents',
+    video: '/videos/inviter-agents.mp4',
+    poster: '/videos/inviter-agents.jpg',
     topic: 'admin',
     title: 'Inviter ses agents avec un lien',
     summary:
@@ -411,6 +423,8 @@ export const GUIDES: readonly Guide[] = [
   // --- Bornes ----------------------------------------------------------------------------------
   {
     id: 'installer-borne',
+    video: '/videos/installer-borne.mp4',
+    poster: '/videos/installer-borne.jpg',
     topic: 'kiosk',
     title: 'Installer une borne à l’entrée',
     summary:

@@ -57,6 +57,7 @@ function normalise(text: string): string {
                 <video
                   class="video"
                   [src]="guide.video"
+                  [poster]="guide.poster ?? ''"
                   controls
                   playsinline
                   preload="none"
@@ -165,8 +166,10 @@ function normalise(text: string): string {
       padding: 0 16px 16px;
     }
     .video {
-      width: 100%;
-      max-height: 60svh;
+      justify-self: center;
+      width: min(100%, 360px);
+      aspect-ratio: 9 / 16;
+      max-height: 70svh;
       border-radius: 12px;
       background: #000;
     }
