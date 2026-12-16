@@ -1,0 +1,300 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  output,
+  resource,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Api } from '../api/api';
+import { authProfile } from '../api/fn/auth/auth-profile';
+import { authProfileUpdate } from '../api/fn/auth/auth-profile-update';
+import type { Profile } from '../api/models/profile';
+import { Session } from '../core/auth/session';
+import { problemMessage } from '../core/http/problem';
+import { NotificationCenter } from '../core/notifications/notification-center';
+
+interface Draft {
+  first_names: string;
+  last_name: string;
+  phone: string;
+  email: string;
+}
+
+/**
+ * « Paramètres » tab of the agent app: the person edits their name and contact details, sees
+ * their avatar (not editable yet) and what only the administrators can change, and turns on
+ * notifications on this phone.
+ */
+@Component({
+  selector: 'pq-agent-settings',
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (profile.isLoading() && !profile.hasValue()) {
+      <p class="muted center">Chargement…</p>
+    } @else if (profile.value(); as p) {
+      <section class="settings">
+        <div class="identity pq-card">
+          <span class="avatar" aria-hidden="true">{{ p.initials }}</span>
+          <div>
+            <strong>{{ p.first_names }} {{ p.last_name }}</strong>
+            <span class="muted">{{ p.job_title || 'Agent' }}</span>
+            <span class="muted small">La photo de profil sera bientôt modifiable.</span>
+          </div>
+        </div>
+
+        <form class="pq-card form" (ngSubmit)="save()">
+          <h2>Mes informations</h2>
+          <label class="pq-field">
+            <span class="pq-label">Prénoms</span>
+            <input
+              class="pq-input"
+              name="first_names"
+              [(ngModel)]="draft.first_names"
+              autocomplete="given-name"
+              required
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Nom</span>
+            <input
+              class="pq-input"
+              name="last_name"
+              [(ngModel)]="draft.last_name"
+              autocomplete="family-name"
+              required
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Téléphone</span>
+            <input
+              class="pq-input"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              [(ngModel)]="draft.phone"
+              autocomplete="tel"
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">E-mail de contact</span>
+            <input
+              class="pq-input"
+              name="email"
+              type="email"
+              inputmode="email"
+              [(ngModel)]="draft.email"
+              autocomplete="email"
+            />
+          </label>
+          @if (error(); as message) {
+            <p class="pq-error-text" role="alert">{{ message }}</p>
+          }
+          @if (saved()) {
+            <p class="ok" role="status">Vos informations sont enregistrées.</p>
+          }
+          <button type="submit" class="pq-btn pq-btn-primary big" [disabled]="busy()">
+            {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </form>
+
+        <section class="pq-card">
+          <h2>Notifications</h2>
+          @switch (center.push()) {
+            @case ('on') {
+              <p class="muted">Ce téléphone reçoit vos notifications, même application fermée.</p>
+              <button type="button" class="pq-btn pq-btn-ghost big" (click)="center.disablePush()">
+                Désactiver sur ce téléphone
+              </button>
+            }
+            @case ('off') {
+              <p class="muted">
+                Recevez vos pointages, les réponses à vos demandes et les rappels sur ce téléphone.
+              </p>
+              <button type="button" class="pq-btn pq-btn-highlight big" (click)="enablePush()">
+                Activer les notifications
+              </button>
+            }
+            @case ('denied') {
+              <p class="muted">
+                Les notifications sont bloquées : autorisez-les dans les réglages du navigateur pour
+                ce site, puis revenez ici.
+              </p>
+            }
+            @case ('unsupported') {
+              <p class="muted">
+                Installez PointQR sur l'écran d'accueil (sur iPhone : Partager → « Sur l'écran
+                d'accueil ») pour recevoir les notifications.
+              </p>
+            }
+            @default {
+              <p class="muted">Les notifications s'affichent dans la cloche, en haut.</p>
+            }
+          }
+        </section>
+
+        <dl class="pq-card facts">
+          <h2>Géré par votre administrateur</h2>
+          <div>
+            <dt>Identifiant de connexion</dt>
+            <dd>{{ p.username }}</dd>
+          </div>
+          @if (p.employee_number) {
+            <div>
+              <dt>Matricule</dt>
+              <dd class="pq-mono">{{ p.employee_number }}</dd>
+            </div>
+          }
+          @if (p.site_name) {
+            <div>
+              <dt>Site</dt>
+              <dd>{{ p.site_name }}</dd>
+            </div>
+          }
+          @if (p.org_unit_name) {
+            <div>
+              <dt>Service</dt>
+              <dd>{{ p.org_unit_name }}</dd>
+            </div>
+          }
+        </dl>
+
+        <button type="button" class="pq-btn pq-btn-ghost big" (click)="session.logout()">
+          Se déconnecter
+        </button>
+      </section>
+    } @else {
+      <p class="pq-error-text center" role="alert">
+        Paramètres indisponibles.
+        <button type="button" class="pq-btn pq-btn-sm" (click)="profile.reload()">Réessayer</button>
+      </p>
+    }
+  `,
+  styles: `
+    .settings {
+      display: grid;
+      gap: 12px;
+    }
+    .identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .identity div {
+      display: grid;
+      gap: 2px;
+    }
+    .avatar {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--pq-accent);
+      color: var(--pq-accent-contrast);
+      font: 700 1.4rem var(--pq-font-display);
+    }
+    .form,
+    .facts,
+    section.pq-card {
+      display: grid;
+      gap: 12px;
+    }
+    h2 {
+      margin: 0;
+      font: 600 1.05rem var(--pq-font-display);
+    }
+    .facts {
+      margin: 0;
+    }
+    .facts div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .facts dt {
+      color: var(--pq-text-muted);
+    }
+    .facts dd {
+      margin: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .muted {
+      margin: 0;
+      color: var(--pq-text-muted);
+    }
+    .small {
+      font-size: 0.75rem;
+    }
+    .center {
+      text-align: center;
+    }
+    .big {
+      min-height: 50px;
+      width: 100%;
+    }
+    .ok {
+      margin: 0;
+      color: var(--pq-success);
+    }
+  `,
+})
+export class AgentSettings {
+  private readonly api = inject(Api);
+  protected readonly session = inject(Session);
+  protected readonly center = inject(NotificationCenter);
+  /** The name changed: the greeting above follows. */
+  readonly changed = output();
+
+  protected draft: Draft = { first_names: '', last_name: '', phone: '', email: '' };
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly saved = signal(false);
+  protected readonly profile = resource({
+    loader: async () => {
+      const p = await this.api.invoke(authProfile);
+      this.fill(p);
+      return p;
+    },
+  });
+
+  protected async save(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.saved.set(false);
+    try {
+      const p = await this.api.invoke(authProfileUpdate, { body: { ...this.draft } });
+      this.profile.set(p);
+      this.fill(p);
+      this.saved.set(true);
+      this.session.user.update((u) =>
+        u ? { ...u, display_name: `${p.first_names} ${p.last_name}`.trim() } : u,
+      );
+      this.changed.emit(undefined);
+    } catch (err) {
+      this.error.set(problemMessage(err, 'Enregistrement impossible.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async enablePush(): Promise<void> {
+    if (!(await this.center.enablePush()) && this.center.push() !== 'denied') {
+      this.error.set("Impossible d'activer les notifications sur ce téléphone.");
+    }
+  }
+
+  private fill(p: Profile): void {
+    this.draft = {
+      first_names: p.first_names ?? '',
+      last_name: p.last_name ?? '',
+      phone: p.phone ?? '',
+      email: p.email ?? '',
+    };
+  }
+}

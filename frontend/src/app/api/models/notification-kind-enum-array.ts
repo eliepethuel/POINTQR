@@ -15,4 +15,7 @@ export const NOTIFICATION_KIND_ENUM: NotificationKindEnum[] = [
   'report',
   'subscription',
   'join',
+  'checkin',
+  'late',
+  'device',
 ];

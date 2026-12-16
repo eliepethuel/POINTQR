@@ -110,7 +110,11 @@ class RequestViewSet(
     filter_backends: list[Any] = []
 
     def get_queryset(self) -> QuerySet[Request]:
-        qs = Request.objects.select_related("agent").prefetch_related("decisions__decided_by")
+        qs = (
+            Request.objects.select_related("agent")
+            .exclude(agent__status=Agent.Status.DELETED)
+            .prefetch_related("decisions__decided_by")
+        )
         user = self.request.user
         if not user.is_admin:  # type: ignore[union-attr]
             # An agent sees their own requests; administrators see the whole company.

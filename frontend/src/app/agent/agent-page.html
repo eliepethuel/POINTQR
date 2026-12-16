@@ -1,8 +1,9 @@
-<main class="agent">
+<main class="agent" [class.with-tabbar]="bound()">
   <header class="top">
     <span class="brand">Point<span>QR</span></span>
     <nav class="top-actions" aria-label="Compte">
       <a class="pq-btn pq-btn-ghost pq-btn-sm" href="/app/demandes">Demandes</a>
+      <pq-notification-bell />
       <button
         type="button"
         class="pq-btn pq-btn-ghost pq-btn-sm logout"
@@ -79,17 +80,6 @@
         }
       </section>
     } @else {
-      <nav class="tabs" aria-label="Sections">
-        <button type="button" [class.on]="tab() === 'scan'" (click)="showTab('scan')">
-          Pointer
-        </button>
-        <button type="button" [class.on]="tab() === 'qr'" (click)="showTab('qr')">Mon QR</button>
-        <button type="button" [class.on]="tab() === 'history'" (click)="showTab('history')">
-          Historique
-        </button>
-        <button type="button" [class.on]="tab() === 'help'" (click)="showTab('help')">Aide</button>
-      </nav>
-
       @switch (tab()) {
         @case ('scan') {
           <section class="scan">
@@ -128,7 +118,25 @@
         @case ('help') {
           <pq-guides-list audience="agent" />
         }
+        @case ('settings') {
+          <pq-agent-settings (changed)="status.reload()" />
+        }
       }
+
+      <!-- Bottom bar, within thumb reach, like a native app. -->
+      <nav class="tabbar" aria-label="Sections">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            [class.on]="tab() === t.id"
+            [attr.aria-current]="tab() === t.id ? 'page' : null"
+            (click)="showTab(t.id)"
+          >
+            <svg [lucideIcon]="t.icon" [size]="22" aria-hidden="true"></svg>
+            <span>{{ t.label }}</span>
+          </button>
+        }
+      </nav>
     }
   }
 
@@ -168,4 +176,5 @@
       </div>
     </div>
   }
+  <pq-toaster />
 </main>

@@ -5,5 +5,6 @@
  * * `active` - Actif
  * * `inactive` - Inactif
  * * `pending` - En attente
+ * * `deleted` - Supprimé
  */
-export type AgentStatusEnum = 'active' | 'inactive' | 'pending';
+export type AgentStatusEnum = 'active' | 'inactive' | 'pending' | 'deleted';

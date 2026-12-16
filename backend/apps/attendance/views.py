@@ -217,7 +217,9 @@ class CheckInViewSet(
         return super().list(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[CheckIn]:
-        qs = CheckIn.objects.select_related("agent", "site", "kiosk")
+        qs = CheckIn.objects.select_related("agent", "site", "kiosk").exclude(
+            agent__status=Agent.Status.DELETED
+        )
         floor = lifecycle.history_floor(company_of(self.request))  # 3 months on Gratuit
         if floor is not None:
             qs = qs.filter(effective_ts__date__gte=floor)

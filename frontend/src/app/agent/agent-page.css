@@ -59,25 +59,56 @@ h2 {
   margin: 0;
   font: 600 1.1rem var(--pq-font-display);
 }
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--pq-surface-2);
+/* Bottom tab bar (footer), like a native app: thumb reach, safe area of notched phones. */
+.agent.with-tabbar {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  /* Toasts float above the bar. */
+  --pq-toast-offset: calc(76px + env(safe-area-inset-bottom));
 }
-.tabs button {
-  min-height: 42px;
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pq-border);
+  background: color-mix(in srgb, var(--pq-surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+}
+@media (min-width: 561px) {
+  .tabbar {
+    bottom: 12px;
+    border: 1px solid var(--pq-border);
+    border-radius: 22px;
+    padding-bottom: 6px;
+  }
+}
+.tabbar button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 6px 2px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 14px;
   background: transparent;
   color: var(--pq-text-muted);
-  font: 600 clamp(0.8rem, 3.4vw, 0.9rem) var(--pq-font-body);
-  transition: background var(--pq-dur-base) var(--pq-ease-out-expo);
+  font: 600 clamp(0.64rem, 2.8vw, 0.75rem) var(--pq-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--pq-dur-base) var(--pq-ease-out-expo),
+    background var(--pq-dur-base) var(--pq-ease-out-expo);
 }
-.tabs button.on {
-  background: var(--pq-accent);
-  color: var(--pq-accent-contrast);
+.tabbar button.on {
+  color: var(--pq-accent);
+  background: rgb(124 92 255 / 0.14);
 }
 .scan {
   display: grid;

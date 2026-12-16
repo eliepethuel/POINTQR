@@ -50,7 +50,11 @@ class AgentTotals:
 
 
 def _agents(unit_id: UUID | None, agent_id: UUID | None) -> QuerySet[Agent]:
-    qs = Agent.objects.select_related("org_unit").order_by("last_name", "first_names")
+    qs = (
+        Agent.objects.exclude(status=Agent.Status.DELETED)
+        .select_related("org_unit")
+        .order_by("last_name", "first_names")
+    )
     if agent_id:
         return qs.filter(id=agent_id)
     if unit_id:

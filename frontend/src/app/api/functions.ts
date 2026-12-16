@@ -61,6 +61,10 @@ export type { AuthMfaVerify$Params as AuthMfaVerify$Params } from './fn/auth/aut
 export { authMfaVerify as authMfaVerify } from './fn/auth/auth-mfa-verify';
 export type { AuthForgotPassword$Params as AuthForgotPassword$Params } from './fn/auth/auth-forgot-password';
 export { authForgotPassword as authForgotPassword } from './fn/auth/auth-forgot-password';
+export type { AuthProfile$Params as AuthProfile$Params } from './fn/auth/auth-profile';
+export { authProfile as authProfile } from './fn/auth/auth-profile';
+export type { AuthProfileUpdate$Params as AuthProfileUpdate$Params } from './fn/auth/auth-profile-update';
+export { authProfileUpdate as authProfileUpdate } from './fn/auth/auth-profile-update';
 export type { AuthRefresh$Params as AuthRefresh$Params } from './fn/auth/auth-refresh';
 export { authRefresh as authRefresh } from './fn/auth/auth-refresh';
 export type { AuthSupportEnd$Params as AuthSupportEnd$Params } from './fn/auth/auth-support-end';
@@ -171,6 +175,14 @@ export type { NotificationsList$Params as NotificationsList$Params } from './fn/
 export { notificationsList as notificationsList } from './fn/notifications/notifications-list';
 export type { NotificationsMarkRead$Params as NotificationsMarkRead$Params } from './fn/notifications/notifications-mark-read';
 export { notificationsMarkRead as notificationsMarkRead } from './fn/notifications/notifications-mark-read';
+export type { NotificationsPushKey$Params as NotificationsPushKey$Params } from './fn/notifications/notifications-push-key';
+export { notificationsPushKey as notificationsPushKey } from './fn/notifications/notifications-push-key';
+export type { NotificationsPushSubscribe$Params as NotificationsPushSubscribe$Params } from './fn/notifications/notifications-push-subscribe';
+export { notificationsPushSubscribe as notificationsPushSubscribe } from './fn/notifications/notifications-push-subscribe';
+export type { NotificationsPushUnsubscribe$Params as NotificationsPushUnsubscribe$Params } from './fn/notifications/notifications-push-unsubscribe';
+export { notificationsPushUnsubscribe as notificationsPushUnsubscribe } from './fn/notifications/notifications-push-unsubscribe';
+export type { NotificationsUnread$Params as NotificationsUnread$Params } from './fn/notifications/notifications-unread';
+export { notificationsUnread as notificationsUnread } from './fn/notifications/notifications-unread';
 export type { OffersPublic$Params as OffersPublic$Params } from './fn/offers/offers-public';
 export { offersPublic as offersPublic } from './fn/offers/offers-public';
 export type { OrgUnitsList$Params as OrgUnitsList$Params } from './fn/org-units/org-units-list';

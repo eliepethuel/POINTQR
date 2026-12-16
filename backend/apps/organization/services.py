@@ -158,23 +158,18 @@ def revoke_device(device: Device, *, actor: Any, request: Any = None) -> Device:
 
 
 def delete_agent(agent: Agent, *, actor: Any, request: Any = None) -> None:
-    """Permanent deletion by the main administrator, only for an agent who never checked in.
+    """Deletion by an administrator: the agent disappears from the whole application.
 
-    Check-ins are kept 5 years (append-only): an agent who has some can only be deactivated.
-    The sign-in account is closed (kept, without access, when the audit trail refers to it).
+    An agent who never checked in is removed for good. One who did is archived instead: their
+    check-ins are kept 5 years (append-only, legal record) but the agent is hidden from every
+    list, their phone is unlinked and their number freed. In both cases the sign-in account is
+    closed and its e-mail freed: the same person can create a new account.
     """
     from django.db.models.deletion import ProtectedError
 
     from apps.accounts.models import ADMIN_ROLES, User
     from apps.attendance.models import CheckIn
 
-    if CheckIn.objects.filter(agent=agent).exists():
-        raise DomainError(
-            "Cet agent a déjà des pointages, conservés 5 ans : il ne peut pas être supprimé. "
-            "Désactivez-le : il ne pourra plus pointer ni se connecter.",
-            code="agent_has_checkins",
-            status_code=409,
-        )
     account = User.objects.filter(agent=agent).first()
     if account is not None and any(r in ADMIN_ROLES for r in account.roles):
         raise DomainError(
@@ -191,6 +186,11 @@ def delete_agent(agent: Agent, *, actor: Any, request: Any = None) -> None:
         before={"matricule": agent.employee_number, "nom": label},
     )
     with transaction.atomic():
+        if CheckIn.objects.filter(agent=agent).exists():
+            _archive(agent)
+            if account is not None:
+                retire_account(account)
+            return
         agent.delete()  # phones, requests, schedules and days without check-in go with it
         if account is not None:
             try:
@@ -199,6 +199,18 @@ def delete_agent(agent: Agent, *, actor: Any, request: Any = None) -> None:
             except ProtectedError:  # named in the audit trail: kept, without any access
                 account.refresh_from_db()
                 retire_account(account)
+
+
+def _archive(agent: Agent) -> None:
+    """Hidden everywhere, no phone, number and contact details freed; the history stays."""
+    suffix = f"~{agent.id.hex[:6]}"
+    agent.employee_number = f"{agent.employee_number[: 32 - len(suffix)]}{suffix}"
+    agent.status = Agent.Status.DELETED
+    agent.email = ""
+    agent.phone = ""
+    agent.save(update_fields=["employee_number", "status", "email", "phone", "updated_at"])
+    now = timezone.now()
+    Device.objects.filter(agent=agent, is_active=True).update(is_active=False, revoked_at=now)
 
 
 #: Appended to the username of a deleted agent's account, which the audit trail still names.

@@ -57,7 +57,7 @@ export class ToastService {
     .toaster {
       position: fixed;
       right: 16px;
-      bottom: 16px;
+      bottom: calc(16px + var(--pq-toast-offset, 0px));
       z-index: 1000;
       display: grid;
       gap: 10px;

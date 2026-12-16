@@ -12,7 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts import joining
-from apps.accounts.permissions import IsAdmin, IsOwner
+from apps.accounts.permissions import IsAdmin
 from apps.audit.services import record
 from apps.tenancy import lifecycle
 from apps.tenancy.models import Feature
@@ -177,9 +177,9 @@ class AgentViewSet(AuditedModelViewSet):
         super().perform_update(serializer)
 
     @extend_schema(operation_id="agents_delete_permanently", request=None, responses={204: None})
-    @action(detail=True, methods=["post"], url_path="delete", permission_classes=[IsOwner])
+    @action(detail=True, methods=["post"], url_path="delete")
     def delete_permanently(self, request: Request, pk: Any = None) -> Response:
-        """Main administrator only: removes an agent who never checked in (a mistake, a test)."""
+        """Administrators: the agent disappears from the application (history kept if any)."""
         services.delete_agent(self.get_object(), actor=request.user, request=request._request)
         return Response(status=204)
 

@@ -13,11 +13,6 @@ export interface AuditLogsList$Params {
   action?: string;
 
   /**
-   * Inclure connexions et inscription (masquées).
-   */
-  connexions?: boolean;
-
-  /**
    * La valeur du curseur de pagination.
    */
   cursor?: string;
@@ -39,7 +34,6 @@ export function auditLogsList(
   const rb = new RequestBuilder(rootUrl, auditLogsList.PATH, 'get');
   if (params) {
     rb.query('action', params.action, {});
-    rb.query('connexions', params.connexions, {});
     rb.query('cursor', params.cursor, {});
     rb.query('date', params.date, {});
     rb.query('object_id', params.object_id, {});

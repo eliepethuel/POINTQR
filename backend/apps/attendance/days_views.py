@@ -109,8 +109,10 @@ class WorkDayViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[WorkDay]):
     filter_backends: list[Any] = []
 
     def get_queryset(self) -> QuerySet[WorkDay]:
-        qs = WorkDay.objects.select_related("agent", "agent__org_unit").order_by(
-            "-date", "agent__last_name"
+        qs = (
+            WorkDay.objects.select_related("agent", "agent__org_unit")
+            .exclude(agent__status=Agent.Status.DELETED)
+            .order_by("-date", "agent__last_name")
         )
         floor = lifecycle.history_floor(company_of(self.request))  # 3 months on Gratuit
         if floor is not None:

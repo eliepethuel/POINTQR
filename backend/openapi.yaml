@@ -226,8 +226,8 @@ paths:
   /api/v1/agents/{id}/delete/:
     post:
       operationId: agents_delete_permanently
-      description: 'Main administrator only: removes an agent who never checked in
-        (a mistake, a test).'
+      description: 'Administrators: the agent disappears from the application (history
+        kept if any).'
       parameters:
       - in: path
         name: id
@@ -416,11 +416,6 @@ paths:
         name: action
         schema:
           type: string
-      - in: query
-        name: connexions
-        schema:
-          type: boolean
-        description: Inclure connexions et inscription (masquées).
       - name: cursor
         required: false
         in: query
@@ -711,6 +706,38 @@ paths:
       responses:
         '202':
           description: No response body
+  /api/v1/auth/profile/:
+    get:
+      operationId: auth_profile
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    patch:
+      operationId: auth_profile_update
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh
@@ -2032,6 +2059,70 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/notifications/push-key/:
+    get:
+      operationId: notifications_push_key
+      description: The current user's notifications.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+          description: ''
+  /api/v1/notifications/push-subscribe/:
+    post:
+      operationId: notifications_push_subscribe
+      description: The current user's notifications.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notifications/push-unsubscribe/:
+    post:
+      operationId: notifications_push_unsubscribe
+      description: The current user's notifications.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushEndpointRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notifications/unread/:
+    get:
+      operationId: notifications_unread
+      description: The current user's notifications.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unread'
+          description: ''
   /api/v1/offers/:
     get:
       operationId: offers_public
@@ -4990,11 +5081,13 @@ components:
       - active
       - inactive
       - pending
+      - deleted
       type: string
       description: |-
         * `active` - Actif
         * `inactive` - Inactif
         * `pending` - En attente
+        * `deleted` - Supprimé
     ApproveJoinRequest:
       type: object
       description: What the administrator gives a member who joined with a collective
@@ -7010,6 +7103,9 @@ components:
       - report
       - subscription
       - join
+      - checkin
+      - late
+      - device
       type: string
       description: |-
         * `missing_exit` - Oubli de sortie
@@ -7020,6 +7116,9 @@ components:
         * `report` - Rapport prêt
         * `subscription` - Abonnement
         * `join` - Adhésion
+        * `checkin` - Pointage
+        * `late` - Retard
+        * `device` - Téléphone
     NullEnum:
       enum:
       - null
@@ -8319,6 +8418,29 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedProfileRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          maxLength: 200
+        first_names:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 32
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
     PatchedReportScheduleRequest:
       type: object
       properties:
@@ -8807,6 +8929,97 @@ components:
       required:
       - caption
       - token
+    Profile:
+      type: object
+      properties:
+        username:
+          type: string
+          readOnly: true
+        is_agent:
+          type: boolean
+          readOnly: true
+        initials:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          maxLength: 200
+        first_names:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 32
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        employee_number:
+          type: string
+          readOnly: true
+          nullable: true
+        job_title:
+          type: string
+          readOnly: true
+          nullable: true
+        site_name:
+          type: string
+          readOnly: true
+          nullable: true
+        org_unit_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - employee_number
+      - initials
+      - is_agent
+      - job_title
+      - org_unit_name
+      - site_name
+      - username
+    PushEndpointRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 1000
+      required:
+      - endpoint
+    PushKey:
+      type: object
+      properties:
+        public_key:
+          type: string
+      required:
+      - public_key
+    PushSubscriptionRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 1000
+        p256dh:
+          type: string
+          minLength: 1
+          maxLength: 200
+        auth:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - auth
+      - endpoint
+      - p256dh
     Quote:
       type: object
       properties:
@@ -9974,6 +10187,13 @@ components:
           maxLength: 150
       required:
       - username
+    Unread:
+      type: object
+      properties:
+        unread:
+          type: integer
+      required:
+      - unread
     User:
       type: object
       description: Company accounts and their roles (EF-40, ADR-0016).
