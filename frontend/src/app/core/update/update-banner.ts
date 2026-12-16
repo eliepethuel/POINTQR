@@ -2,21 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { AppUpdates } from './app-updates';
 
-/** « Une nouvelle version est disponible » at the bottom of the back-office and public pages. */
+/** « Nouvelle version disponible » at the bottom of the back-office and public pages: a tap updates. */
 @Component({
   selector: 'pq-update-banner',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
       <aside class="update pq-pop-in" role="status" aria-live="polite">
-        <span class="dot" aria-hidden="true"></span>
-        <p>Une nouvelle version de PointQR est disponible.</p>
-        <button
-          type="button"
-          class="pq-btn pq-btn-highlight pq-btn-sm"
-          (click)="updates.applyNow()"
-        >
-          Recharger
+        <button type="button" class="apply" (click)="updates.applyNow()">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="text">Nouvelle version disponible</span>
+          <span class="pq-btn pq-btn-highlight pq-btn-sm">Mettre à jour</span>
         </button>
         <button type="button" class="later" (click)="later.set(true)" aria-label="Plus tard">
           ×
@@ -25,26 +21,47 @@ import { AppUpdates } from './app-updates';
     }
   `,
   styles: `
+    /* Centred with margins, not with transform: the entrance animation animates transform and
+       used to push the banner half off the screen on phones (buttons out of reach). */
     .update {
       position: fixed;
-      left: 50%;
+      left: 0;
+      right: 0;
       bottom: max(16px, env(safe-area-inset-bottom));
       z-index: 950;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       width: min(560px, calc(100vw - 24px));
-      padding: 10px 12px 10px 16px;
-      transform: translateX(-50%);
+      margin-inline: auto;
+      padding: 6px 6px 6px 8px;
       border: 1px solid rgb(124 92 255 / 0.5);
       border-radius: 14px;
       background: var(--pq-surface);
       box-shadow: var(--pq-shadow);
       font-size: 0.875rem;
     }
-    p {
+    .apply {
       flex: 1;
-      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 10px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .text {
+      flex: 1;
+      min-width: 0;
+    }
+    .apply .pq-btn {
+      flex: none;
     }
     .dot {
       flex: none;
