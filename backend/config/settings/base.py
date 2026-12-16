@@ -306,6 +306,12 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PointQR <no-reply@pointq
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="")
 # Public address of the web application, used in the links sent by e-mail (EF-09 invitations).
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:4200").rstrip("/")
+
+# Web Push (notifications on the phone or the computer, app closed). Generate the pair with
+# ``python manage.py vapid_keys``; without it, notifications stay in the app only.
+VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
+VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:support@pointqr.tech")
 #: Validity of an agent activation link, in days.
 ACTIVATION_DAYS = env.int("ACTIVATION_DAYS", default=7)
 # Self sign-up (EF-50, EF-51, ADR-0018).

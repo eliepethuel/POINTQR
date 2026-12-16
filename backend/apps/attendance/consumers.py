@@ -1,5 +1,7 @@
-"""WebSocket ``/ws/dashboard/``: live events for one company (checkin.accepted, checkin.refused,
-kiosk.status, request.created), administrators only.
+"""WebSocket ``/ws/live/`` (alias ``/ws/dashboard/``): live events for every signed-in person.
+
+Everyone follows their own group (notifications, their check-ins, their requests); administrators
+also follow the whole company (checkin.accepted, checkin.refused, kiosk.status, request.created).
 
 The access JWT travels in the subprotocol list (``["pointqr.v1", "bearer.<jwt>"]``), not in the
 URL: query strings end up in proxy and server access logs.
@@ -12,12 +14,12 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken
 
-from .events import company_group
+from .events import company_group, user_group
 
 
 @database_sync_to_async
 def _scope_for(user_id: str, company_id: str) -> list[str] | None:
-    """Administrators follow the whole company live (ADR-0016); agents get nothing."""
+    """Administrators follow the whole company live (ADR-0016); everyone follows themself."""
     from apps.accounts.models import ADMIN_ROLES, User
     from apps.tenancy.context import tenant_context
     from apps.tenancy.models import Company
@@ -25,9 +27,12 @@ def _scope_for(user_id: str, company_id: str) -> list[str] | None:
     with tenant_context(company_id):
         company = Company.objects.filter(id=company_id, status=Company.Status.ACTIVE).first()
         user = User.objects.filter(id=user_id, is_active=True, company_id=company_id).first()
-        if company is None or user is None or not set(user.roles) & ADMIN_ROLES:
+        if company is None or user is None:
             return None
-        return [company_group(company_id)]
+        groups = [user_group(user.id)]
+        if set(user.roles) & ADMIN_ROLES:
+            groups.append(company_group(company_id))
+        return groups
 
 
 PROTOCOL = "pointqr.v1"
