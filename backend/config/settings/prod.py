@@ -18,7 +18,15 @@ CSRF_COOKIE_SECURE = True
 X_FRAME_OPTIONS = "DENY"
 
 # Outgoing e-mail (reports, notifications): smtp://user:password@host:port, smtp+tls://...
-vars().update(env.email_url("EMAIL_URL", default="smtp://localhost:25"))
+_email = env.email_url("EMAIL_URL", default="smtp://localhost:25")
+vars().update(_email)
+# Optional second provider, used when EMAIL_URL refuses or fails (common.mail.FailoverBackend).
+EMAIL_FALLBACKS = (
+    [env.email_url("EMAIL_FALLBACK_URL")] if env("EMAIL_FALLBACK_URL", default="") else []
+)
+if EMAIL_FALLBACKS:
+    EMAIL_PRIMARY_BACKEND = _email["EMAIL_BACKEND"]
+    EMAIL_BACKEND = "common.mail.FailoverBackend"
 
 # Client IP behind the reverse proxy (throttling ENF-11): trust the last N X-Forwarded-For hops.
 REST_FRAMEWORK["NUM_PROXIES"] = env.int("NUM_PROXIES", default=1)
