@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.conf import settings
 from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, viewsets
@@ -7,8 +8,8 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from . import services
-from .models import Notification
+from . import push, services
+from .models import Notification, PushSubscription
 
 
 class NotificationSerializer(serializers.ModelSerializer[Notification]):
@@ -20,6 +21,25 @@ class NotificationSerializer(serializers.ModelSerializer[Notification]):
 
 class MarkReadSerializer(serializers.Serializer[Any]):
     ids = serializers.ListField(child=serializers.UUIDField(), required=False)
+
+
+class UnreadSerializer(serializers.Serializer[Any]):
+    unread = serializers.IntegerField()
+
+
+class PushKeySerializer(serializers.Serializer[Any]):
+    #: Empty when push is not configured on this server: the app then hides the switch.
+    public_key = serializers.CharField(allow_blank=True)
+
+
+class PushSubscriptionSerializer(serializers.Serializer[Any]):
+    endpoint = serializers.URLField(max_length=1000)
+    p256dh = serializers.CharField(max_length=200)
+    auth = serializers.CharField(max_length=100)
+
+
+class PushEndpointSerializer(serializers.Serializer[Any]):
+    endpoint = serializers.URLField(max_length=1000)
 
 
 class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Notification]):
@@ -43,3 +63,50 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Notific
         data.is_valid(raise_exception=True)
         count = services.mark_read(request.user, data.validated_data.get("ids"))  # type: ignore[arg-type]
         return Response({"updated": count})
+
+    @extend_schema(operation_id="notifications_unread", responses=UnreadSerializer)
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def unread(self, request: Request) -> Response:
+        count = Notification.objects.filter(user=request.user, read_at__isnull=True).count()
+        return Response({"unread": count})
+
+    @extend_schema(operation_id="notifications_push_key", responses=PushKeySerializer)
+    @action(detail=False, methods=["get"], url_path="push-key", pagination_class=None)
+    def push_key(self, request: Request) -> Response:
+        return Response({"public_key": settings.VAPID_PUBLIC_KEY if push.enabled() else ""})
+
+    @extend_schema(
+        operation_id="notifications_push_subscribe",
+        request=PushSubscriptionSerializer,
+        responses={204: None},
+    )
+    @action(detail=False, methods=["post"], url_path="push-subscribe")
+    def push_subscribe(self, request: Request) -> Response:
+        data = PushSubscriptionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        # A browser keeps its endpoint across sign-ins: it now belongs to whoever is signed in.
+        PushSubscription.objects.update_or_create(
+            endpoint=v["endpoint"],
+            defaults={
+                "user": request.user,
+                "p256dh": v["p256dh"],
+                "auth": v["auth"],
+                "user_agent": request.headers.get("User-Agent", "")[:300],
+            },
+        )
+        return Response(status=204)
+
+    @extend_schema(
+        operation_id="notifications_push_unsubscribe",
+        request=PushEndpointSerializer,
+        responses={204: None},
+    )
+    @action(detail=False, methods=["post"], url_path="push-unsubscribe")
+    def push_unsubscribe(self, request: Request) -> Response:
+        data = PushEndpointSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        PushSubscription.objects.filter(
+            user=request.user, endpoint=data.validated_data["endpoint"]
+        ).delete()
+        return Response(status=204)

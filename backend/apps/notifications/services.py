@@ -25,10 +25,13 @@ def notify(
     *,
     email: bool = False,
 ) -> list[Notification]:
+    users = list(users)
     created = [
         Notification.objects.create(user=u, kind=kind, title=title[:200], body=body, link=link)
         for u in users
     ]
+    if created:
+        _deliver(created)
     if email:
         recipients = sorted({u.email for u in users if u.email})
         if recipients:
@@ -47,6 +50,33 @@ def notify(
 
             transaction.on_commit(_send)
     return created
+
+
+def _deliver(created: list[Notification]) -> None:
+    """Live in every open tab of the recipient, then as a push on their devices (app closed)."""
+    from apps.attendance.events import publish_to_users
+
+    from . import push
+
+    for n in created:
+        publish_to_users(
+            [n.user_id],
+            "notification.created",
+            {
+                "id": str(n.id),
+                "kind": n.kind,
+                "title": n.title,
+                "body": n.body,
+                "link": n.link,
+                "created_at": n.created_at.isoformat(),
+            },
+        )
+    if push.enabled():
+        from .tasks import push_task
+
+        company_id = str(created[0].company_id)
+        ids = [str(n.id) for n in created]
+        transaction.on_commit(lambda: push_task.delay(company_id, ids))
 
 
 def notify_agent(
