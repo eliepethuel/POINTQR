@@ -67,3 +67,10 @@ body {
 .font-tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Leaflet puts its panes at z-index 400-1000: kept inside the map, so the phone menu, drawers
+   and dialogs always cover it. */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+}
