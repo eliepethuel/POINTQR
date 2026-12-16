@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { offersPublic } from '../../api/fn/offers/offers-public';
 import type { Offer } from '../../api/models/offer';
+import { Session, homeFor } from '../../core/auth/session';
 import { ServerStatus } from '../../core/system/server-status';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { FEATURE_LABELS, fcfa } from '../../shared/offers';
@@ -39,6 +40,9 @@ interface Card {
 export class LandingPage {
   private readonly api = inject(Api);
   protected readonly server = inject(ServerStatus);
+  private readonly session = inject(Session);
+  /** Already signed in: « Mon espace » instead of the sign-in and sign-up buttons. */
+  protected readonly myHome = computed(() => (this.session.user() ? homeFor(this.session) : null));
   protected readonly social = SOCIAL;
   protected readonly year = new Date().getFullYear();
 

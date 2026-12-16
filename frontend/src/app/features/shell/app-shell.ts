@@ -15,7 +15,7 @@ import {
   LucideSun,
 } from '@lucide/angular';
 
-import { Session } from '../../core/auth/session';
+import { Session, homeFor } from '../../core/auth/session';
 import { ThemeService } from '../../core/theme/theme';
 import { Toaster } from '../../shared/ui/toast';
 import { CommandPalette } from './command-palette';
@@ -50,6 +50,8 @@ export class AppShell {
   protected readonly theme = inject(ThemeService);
   protected readonly collapsed = signal(this.readCollapsed());
   protected readonly mobileOpen = signal(false);
+  /** The logo leads to the user's own home (dashboard, platform), never to the public site. */
+  protected readonly home = computed(() => (this.session.user() ? homeFor(this.session) : '/'));
 
   protected readonly sections = computed(() => {
     const items: readonly NavItem[] = this.session.isSuperadmin()

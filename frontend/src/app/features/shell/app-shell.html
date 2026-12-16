@@ -1,7 +1,13 @@
 <div class="shell" [class.collapsed]="collapsed()" [class.mobile-open]="mobileOpen()">
   <aside class="sidebar" aria-label="Navigation principale">
     <div class="sidebar-head">
-      <a class="brand" routerLink="/">Point<span>QR</span></a>
+      <a
+        class="brand"
+        [routerLink]="home()"
+        (click)="mobileOpen.set(false)"
+        aria-label="PointQR, accueil de mon espace"
+        >Point<span>QR</span></a
+      >
       <button
         type="button"
         class="pq-btn pq-btn-ghost pq-btn-icon collapse"
