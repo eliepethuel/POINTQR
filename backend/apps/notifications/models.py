@@ -1,4 +1,4 @@
-"""In-app notifications (EF-27, EF-28). SMS/WhatsApp come in V2 (PQR-004)."""
+"""In-app and push notifications (EF-27, EF-28). SMS/WhatsApp come in V2 (PQR-004)."""
 
 from django.db import models
 
@@ -15,6 +15,9 @@ class Notification(TenantModel):
         REPORT = "report", "Rapport prêt"
         SUBSCRIPTION = "subscription", "Abonnement"
         JOIN = "join", "Adhésion"
+        CHECKIN = "checkin", "Pointage"
+        LATE = "late", "Retard"
+        DEVICE = "device", "Téléphone"
 
     user = models.ForeignKey(
         "accounts.User", on_delete=models.CASCADE, related_name="notifications"
@@ -32,3 +35,24 @@ class Notification(TenantModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class PushSubscription(TenantModel):
+    """One browser or phone that accepted notifications (Web Push), for one person."""
+
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="push_subscriptions"
+    )
+    endpoint = models.URLField(max_length=1000)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    user_agent = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        verbose_name = "abonnement push"
+        constraints = [
+            models.UniqueConstraint(fields=["company", "endpoint"], name="push_unique_endpoint")
+        ]
+
+    def __str__(self) -> str:
+        return self.endpoint[:60]
