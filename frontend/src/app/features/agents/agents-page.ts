@@ -20,11 +20,14 @@ import { agentsInviteAll } from '../../api/fn/agents/agents-invite-all';
 import { agentsList } from '../../api/fn/agents/agents-list';
 import { agentsPartialUpdate } from '../../api/fn/agents/agents-partial-update';
 import { agentsRotateBadge } from '../../api/fn/agents/agents-rotate-badge';
+import { joinCodesCreate } from '../../api/fn/join-codes/join-codes-create';
+import { joinCodesList } from '../../api/fn/join-codes/join-codes-list';
 import { orgUnitsList } from '../../api/fn/org-units/org-units-list';
 import { sitesList } from '../../api/fn/sites/sites-list';
 import type { Agent } from '../../api/models/agent';
 import type { AgentRequest } from '../../api/models/agent-request';
 import type { Invitation } from '../../api/models/invitation';
+import type { JoinCode } from '../../api/models/join-code';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { QrCanvas } from '../../kiosk/qr-canvas';
@@ -35,6 +38,9 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 
 type Draft = Partial<AgentRequest> & { id?: string };
+
+/** Label of the shareable invitation link, so the same one is offered again. */
+const SHARE_LABEL = "Lien d'invitation";
 
 @Component({
   selector: 'pq-agents-page',
@@ -187,6 +193,56 @@ export class AgentsPage {
     } finally {
       this.inviting.set(false);
     }
+  }
+
+  // --- « Inviter des agents »: one shareable link with the company code (join code, EF-52) ---
+  protected readonly shareOpen = signal(false);
+  protected readonly sharing = signal(false);
+  protected readonly shareCode = signal<JoinCode | null>(null);
+
+  /** Reuses the active invitation link, or creates one valid 30 days for any number of agents. */
+  protected async openShare(): Promise<void> {
+    this.shareOpen.set(true);
+    if (this.shareCode()?.state === 'active') return;
+    this.sharing.set(true);
+    try {
+      const page = await this.api.invoke(joinCodesList, { limit: 100 });
+      const reusable = page.results.find(
+        (c) => c.state === 'active' && c.label === SHARE_LABEL && !c.max_uses && !c.email_domain,
+      );
+      this.shareCode.set(
+        reusable ??
+          (await this.api.invoke(joinCodesCreate, { body: { label: SHARE_LABEL, days: 30 } })),
+      );
+    } catch (err) {
+      this.toast.error(problemMessage(err, "Impossible de préparer le lien d'invitation."));
+      this.shareOpen.set(false);
+    } finally {
+      this.sharing.set(false);
+    }
+  }
+
+  protected closeShare(): void {
+    this.shareOpen.set(false);
+    this.agents.reload(); // the people who joined in the meantime
+  }
+
+  protected async shareLink(link: string): Promise<void> {
+    const text = `Rejoignez ${this.session.company()?.legal_name ?? 'notre entreprise'} sur PointQR : ${link}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Invitation PointQR', text, url: link });
+        return;
+      } catch {
+        return; // cancelled by the user
+      }
+    }
+    await this.copy(link);
+  }
+
+  protected whatsapp(link: string): string {
+    const name = this.session.company()?.legal_name ?? 'notre entreprise';
+    return `https://wa.me/?text=${encodeURIComponent(`Rejoignez ${name} sur PointQR : ${link}`)}`;
   }
 
   protected async inviteAll(): Promise<void> {
