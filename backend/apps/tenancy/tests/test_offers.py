@@ -38,8 +38,14 @@ def test_the_catalogue_holds_the_grid_of_the_specification():
     assert len(offers) == 13
     assert offers["gratuit"].is_free and offers["gratuit"].max_agents == 5
     assert offers["starter"].monthly_price == 24900 and offers["starter"].max_admins == 1
-    assert offers["business-education"].annual_price == 629900
-    assert offers["enterprise"].monthly_price == 349900  # decreasing per agent from 100 agents
+    # One rule (2026-12-16): agents × 1,000 − 100 a month, 10 months a year, Éducation −30 %.
+    for offer in offers.values():
+        if offer.range == "general" and offer.monthly_price and offer.max_agents:
+            assert offer.monthly_price == offer.max_agents * 1000 - 100, offer.code
+            assert offer.annual_price == offer.monthly_price * 10, offer.code
+    assert offers["business-plus"].annual_price == 2499000
+    assert offers["business-education"].annual_price == 699900
+    assert offers["enterprise-education"].annual_price == 3499900
     assert offers["sur-mesure"].on_quote and offers["sur-mesure"].max_agents is None
     assert "branding" in offers["business"].features
     assert "branding" not in offers["equipe"].features
