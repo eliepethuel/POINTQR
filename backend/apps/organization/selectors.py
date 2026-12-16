@@ -27,7 +27,8 @@ def agents_list() -> QuerySet[Agent]:
     pending_invite = ActivationInvite.objects.filter(
         user__agent=OuterRef("pk"), used_at__isnull=True, expires_at__gt=Now()
     )
-    return Agent.objects.select_related("site", "org_unit").annotate(
+    visible = Agent.objects.exclude(status=Agent.Status.DELETED)
+    return visible.select_related("site", "org_unit").annotate(
         has_device=Exists(active_device),
         has_active_account=Exists(active_account),
         has_pending_invite=Exists(pending_invite),
