@@ -14,6 +14,8 @@ export class Spotlight {
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      // A finger has no hover: the halo would only flash under the tap.
+      if (!window.matchMedia('(pointer: fine)').matches) return;
       const el = this.host.nativeElement;
       let frame = 0;
       const move = (event: PointerEvent) => {

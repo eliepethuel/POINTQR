@@ -56,9 +56,12 @@ export class ParticleBurst {
       const colors = ['#3DDC97', '#D4FF3A', '#7C5CFF', '#F4F4F6'];
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
-      const particles: Particle[] = Array.from({ length: this.count() }, (_, i) => {
-        const angle = (i / this.count()) * Math.PI * 2 + Math.random() * 0.4;
-        const speed = (4 + Math.random() * 6) * ratio;
+      // Fewer, slower particles on a phone or a modest device; the burst fits its canvas.
+      const count = Math.max(12, Math.round(this.count() * this.motion.scale()));
+      const reach = Math.min(canvas.width, canvas.height) / (300 * ratio);
+      const particles: Particle[] = Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const speed = (4 + Math.random() * 6) * ratio * Math.min(1.3, Math.max(0.6, reach));
         return {
           x: cx,
           y: cy,

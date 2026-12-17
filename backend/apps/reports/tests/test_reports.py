@@ -188,7 +188,10 @@ def test_the_administrator_programs_and_sends_now(hr_x, company_x):
     }
     created = hr_x.post("/api/v1/report-schedules/", body, format="json")
     assert created.status_code == 201, created.content
-    assert created.json()["next_period"].startswith("du ")
+    assert (
+        created.json()["next_period"].startswith("le ")
+        and " à 18 h, du " in created.json()["next_period"]
+    )
     bad = hr_x.post("/api/v1/report-schedules/", {**body, "hour": 25}, format="json")
     assert bad.status_code == 400
     res = hr_x.post(f"/api/v1/report-schedules/{created.json()['id']}/send-now/")
@@ -221,3 +224,13 @@ def test_retention_purge_anonymises_gps_then_deletes(company_x):
         remaining = list(CheckIn.objects.all())
         assert len(remaining) == 1  # older than 5 years: deleted
         assert remaining[0].latitude is None  # older than 12 months: GPS removed
+
+
+def test_the_next_sending_date_is_shown():
+    thursday = datetime(2026, 12, 17, 10, 0, tzinfo=TZ)
+    weekly = ReportSchedule(kind="punctuality", frequency="weekly", weekday=2, hour=18)
+    assert tasks.next_send(weekly, thursday) == datetime(2026, 12, 23, 18, 0, tzinfo=TZ)
+    daily = ReportSchedule(kind="punctuality", frequency="daily", hour=7)
+    assert tasks.next_send(daily, thursday) == datetime(2026, 12, 18, 7, 0, tzinfo=TZ)
+    month_end = ReportSchedule(kind="punctuality", frequency="monthly", day_of_month=0, hour=20)
+    assert tasks.next_send(month_end, thursday) == datetime(2026, 12, 31, 20, 0, tzinfo=TZ)

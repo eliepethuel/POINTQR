@@ -121,6 +121,7 @@ import { PLATFORM_ROLES } from './team-panel';
     .identity {
       grid-column: 1 / -1;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 16px;
     }
