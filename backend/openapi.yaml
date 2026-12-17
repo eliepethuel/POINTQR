@@ -773,6 +773,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
           description: ''
+  /api/v1/auth/profile/avatar/:
+    post:
+      operationId: auth_avatar_upload
+      description: 'The signed-in person''s own photo: send a new one, or go back
+        to the initials.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AvatarUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Avatar'
+          description: ''
+    delete:
+      operationId: auth_avatar_delete
+      description: 'The signed-in person''s own photo: send a new one, or go back
+        to the initials.'
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/profile/self-checkin/:
+    post:
+      operationId: auth_self_checkin_enable
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SelfCheckin'
+          description: ''
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh
@@ -798,6 +845,29 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/avatars/:
+    get:
+      operationId: avatars_file
+      description: Serves a photo from its signed link (shown inline, cached by the
+        browser).
+      parameters:
+      - in: query
+        name: t
+        schema:
+          type: string
+        required: true
+      tags:
+      - avatars
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/billing/addons/:
     get:
       operationId: billing_addons
@@ -4926,6 +4996,26 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/report-schedules/{id}/send-now/:
+    post:
+      operationId: report_schedules_send_now
+      description: Sends the report now to its recipients, to check the result before
+        the date comes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rapport programmé.
+        required: true
+      tags:
+      - report-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          description: No response body
   /api/v1/reports/:
     get:
       operationId: reports_list
@@ -6379,12 +6469,6 @@ paths:
           description: ''
 components:
   schemas:
-    AccountEnum:
-      enum:
-      - none
-      - invited
-      - active
-      type: string
     ActivateRequestRequest:
       type: object
       properties:
@@ -6535,10 +6619,13 @@ components:
           type: boolean
           readOnly: true
         account:
-          allOf:
-          - $ref: '#/components/schemas/AccountEnum'
+          type: string
           description: 'none : pas encore invité · invited : lien envoyé · active
             : compte activé'
+          readOnly: true
+        avatar_url:
+          allOf:
+          - $ref: '#/components/schemas/AvatarUrlEnum'
           readOnly: true
         created_at:
           type: string
@@ -6547,6 +6634,7 @@ components:
           title: Créé le
       required:
       - account
+      - avatar_url
       - created_at
       - first_names
       - full_name
@@ -6955,6 +7043,32 @@ components:
           format: date-time
       required:
       - step
+    Avatar:
+      type: object
+      properties:
+        avatar_url:
+          type: string
+          nullable: true
+      required:
+      - avatar_url
+    AvatarUploadRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+      required:
+      - photo
+    AvatarUrlEnum:
+      enum:
+      - none
+      - invited
+      - active
+      type: string
+      description: |-
+        * `none` - none
+        * `invited` - invited
+        * `active` - active
     BackupFile:
       type: object
       properties:
@@ -8362,12 +8476,14 @@ components:
       - identifier
     FrequencyEnum:
       enum:
+      - daily
       - weekly
       - monthly
       type: string
       description: |-
-        * `weekly` - Chaque lundi (semaine écoulée)
-        * `monthly` - Chaque fin de mois
+        * `daily` - Chaque jour
+        * `weekly` - Chaque semaine
+        * `monthly` - Chaque mois
     GrantRequest:
       type: object
       description: 'EF-47: a grace (new last day) and/or a temporary capacity until
@@ -9093,8 +9209,13 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        avatar_url:
+          type: string
+          nullable: true
+          readOnly: true
       required:
       - agent_id
+      - avatar_url
       - company
       - display_name
       - email
@@ -11151,6 +11272,22 @@ components:
           $ref: '#/components/schemas/ReportKindEnum'
         frequency:
           $ref: '#/components/schemas/FrequencyEnum'
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        day_of_month:
+          type: integer
+          maximum: 28
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+        period:
+          oneOf:
+          - $ref: '#/components/schemas/PeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         recipients:
           description: Adresses e-mail
         is_active:
@@ -11523,6 +11660,22 @@ components:
       - month
       - reopen_reason
       - status
+    PeriodEnum:
+      enum:
+      - previous_day
+      - previous_week
+      - last_7_days
+      - previous_month
+      - month_to_date
+      - last_30_days
+      type: string
+      description: |-
+        * `previous_day` - La veille
+        * `previous_week` - La semaine précédente (lundi → dimanche)
+        * `last_7_days` - Les 7 derniers jours
+        * `previous_month` - Le mois précédent
+        * `month_to_date` - Le mois en cours (jusqu'à la veille)
+        * `last_30_days` - Les 30 derniers jours
     PeriodRequest:
       type: object
       properties:
@@ -11912,7 +12065,12 @@ components:
           readOnly: true
           nullable: true
           title: Dernière connexion
+        avatar_url:
+          type: string
+          nullable: true
+          readOnly: true
       required:
+      - avatar_url
       - company
       - company_code
       - company_id
@@ -12003,7 +12161,12 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        avatar_url:
+          type: string
+          readOnly: true
+          nullable: true
       required:
+      - avatar_url
       - employee_number
       - initials
       - is_agent
@@ -12456,14 +12619,41 @@ components:
           $ref: '#/components/schemas/ReportKindEnum'
         frequency:
           $ref: '#/components/schemas/FrequencyEnum'
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        day_of_month:
+          type: integer
+          maximum: 28
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+        period:
+          oneOf:
+          - $ref: '#/components/schemas/PeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         recipients:
           description: Adresses e-mail
         is_active:
           type: boolean
+        last_sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        next_period:
+          type: string
+          description: What the next e-mail will cover, as read by the administrator.
+          readOnly: true
       required:
       - frequency
       - id
       - kind
+      - last_sent_at
+      - next_period
     ReportScheduleRequest:
       type: object
       properties:
@@ -12471,6 +12661,22 @@ components:
           $ref: '#/components/schemas/ReportKindEnum'
         frequency:
           $ref: '#/components/schemas/FrequencyEnum'
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        day_of_month:
+          type: integer
+          maximum: 28
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+        period:
+          oneOf:
+          - $ref: '#/components/schemas/PeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         recipients:
           description: Adresses e-mail
         is_active:
@@ -12910,6 +13116,17 @@ components:
       required:
       - companies
       - sector
+    SelfCheckin:
+      type: object
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+      required:
+      - agent_id
+      - employee_number
     SessionsEnded:
       type: object
       properties:

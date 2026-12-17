@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideCircleHelp,
   LucideDynamicIcon,
@@ -71,6 +71,7 @@ const TABS: readonly { id: Tab; label: string; icon: LucideIconInput; query: str
     NotificationBell,
     Toaster,
     LucideDynamicIcon,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-page.html',
@@ -79,6 +80,8 @@ const TABS: readonly { id: Tab; label: string; icon: LucideIconInput; query: str
 export class AgentPage {
   private readonly api = inject(Api);
   protected readonly session = inject(Session);
+  /** An administrator checking in too: a way back to the administration. */
+  protected readonly isStaff = computed(() => this.session.hasRole('owner', 'admin'));
   private readonly device = deviceId();
 
   protected readonly tabs = TABS;

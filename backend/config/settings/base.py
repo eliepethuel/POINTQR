@@ -270,17 +270,8 @@ def _beat_schedule() -> dict[str, Any]:
             "schedule": crontab(hour=0, minute=20),
         },
         # EF-27: alert managers 30 minutes after the expected arrival.
-        # EF-38: scheduled reports, previous week on Mondays and previous month on the 1st.
-        "weekly-reports": {
-            "task": "reports.send_scheduled",
-            "schedule": crontab(hour=7, minute=0, day_of_week=1),
-            "args": ("weekly",),
-        },
-        "monthly-reports": {
-            "task": "reports.send_scheduled",
-            "schedule": crontab(hour=7, minute=30, day_of_month=1),
-            "args": ("monthly",),
-        },
+        # EF-38: scheduled reports, checked every hour (day, hour and period set per schedule).
+        "reports-due": {"task": "reports.send_due", "schedule": crontab(minute=5)},
         # RG-24, RG-25, RG-29: trial end, grace, read only and 80 % warnings, every morning.
         "subscription-watch": {
             "task": "tenancy.subscription_watch",

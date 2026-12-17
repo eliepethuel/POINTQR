@@ -2,8 +2,9 @@
 
 import logging
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from celery import shared_task
 from django.conf import settings
@@ -69,40 +70,119 @@ def generate(company_id: str, job_id: str) -> str:
         return build(job).status
 
 
-def _period(frequency: str, today: date) -> tuple[date, date]:
-    if frequency == ReportSchedule.Frequency.WEEKLY:
+DEFAULT_PERIOD: dict[str, str] = {
+    ReportSchedule.Frequency.DAILY.value: ReportSchedule.Period.PREVIOUS_DAY.value,
+    ReportSchedule.Frequency.WEEKLY.value: ReportSchedule.Period.PREVIOUS_WEEK.value,
+    ReportSchedule.Frequency.MONTHLY.value: ReportSchedule.Period.PREVIOUS_MONTH.value,
+}
+
+
+def period_for(schedule: ReportSchedule, today: date) -> tuple[date, date]:
+    """The dates the report covers, sent on ``today``."""
+    period = schedule.period or DEFAULT_PERIOD.get(str(schedule.frequency), "previous_month")
+    yesterday = today - timedelta(days=1)
+    if period == ReportSchedule.Period.PREVIOUS_DAY:
+        return yesterday, yesterday
+    if period == ReportSchedule.Period.PREVIOUS_WEEK:
         end = today - timedelta(days=today.weekday() + 1)  # last Sunday
         return end - timedelta(days=6), end
-    end = today.replace(day=1) - timedelta(days=1)
+    if period == ReportSchedule.Period.LAST_7_DAYS:
+        return today - timedelta(days=7), yesterday
+    if period == ReportSchedule.Period.LAST_30_DAYS:
+        return today - timedelta(days=30), yesterday
+    if period == ReportSchedule.Period.MONTH_TO_DATE and today.day > 1:
+        return today.replace(day=1), yesterday
+    end = today.replace(day=1) - timedelta(days=1)  # previous month
     return end.replace(day=1), end
 
 
-@shared_task(name="reports.send_scheduled")
-def send_scheduled(frequency: str) -> list[int]:
-    """Monday 07:00 (previous week) and the 1st of the month (previous month)."""
+def is_due(schedule: ReportSchedule, now: datetime) -> bool:
+    """Due today (company time), from its hour on, and not already sent today."""
+    today = now.date()
+    if not schedule.is_active or now.hour < schedule.hour:
+        return False
+    if (
+        schedule.last_sent_at is not None
+        and schedule.last_sent_at.astimezone(now.tzinfo).date() >= today
+    ):
+        return False
+    if schedule.frequency == ReportSchedule.Frequency.WEEKLY:
+        return today.weekday() == schedule.weekday
+    if schedule.frequency == ReportSchedule.Frequency.MONTHLY:
+        if schedule.day_of_month == 0:  # last day of the month
+            return (today + timedelta(days=1)).day == 1
+        return today.day == schedule.day_of_month
+    return True
+
+
+def next_send(schedule: ReportSchedule, now: datetime) -> datetime | None:
+    """When the schedule will send next (company time), within the coming two months."""
+    probe = schedule.last_sent_at
+    for offset in range(0, 63):
+        day = now.date() + timedelta(days=offset)
+        moment = datetime.combine(day, datetime.min.time(), tzinfo=now.tzinfo).replace(
+            hour=schedule.hour
+        )
+        if moment < now.replace(minute=0, second=0, microsecond=0):
+            continue
+        schedule.last_sent_at = probe
+        if is_due(schedule, moment):
+            return moment
+    return None
+
+
+def send(schedule: ReportSchedule, company: Company, today: date) -> bool:
+    """Builds the report and e-mails it to the recipients; True when sent."""
+    start, end = period_for(schedule, today)
+    job = build(ReportJob.objects.create(kind=schedule.kind, start=start, end=end))
+    schedule.last_sent_at = timezone.now()
+    schedule.save(update_fields=["last_sent_at", "updated_at"])
+    if job.status != ReportJob.Status.DONE or not schedule.recipients:
+        return False
+    mail = EmailMessage(
+        f"[PointQR] {job.get_kind_display()} du {start:%d/%m} au {end:%d/%m/%Y}",
+        f"Bonjour,\n\nVeuillez trouver ci-joint le rapport « {job.get_kind_display()} » "
+        f"de {company.legal_name}, du {start:%d/%m/%Y} au {end:%d/%m/%Y}.\n\n"
+        "PointQR — Le pointage qui ne ment pas.",
+        settings.DEFAULT_FROM_EMAIL,
+        schedule.recipients,
+    )
+    job.file.open("rb")
+    mail.attach(job.filename, job.file.read())
+    job.file.close()
+    mail.send(fail_silently=True)
+    return True
+
+
+@shared_task(name="reports.send_due")
+def send_due() -> list[int]:
+    """Every hour: the schedules whose day and hour have come, in each company's time zone."""
 
     def run(company: Company) -> int:
+        now = timezone.now().astimezone(ZoneInfo(company.timezone or "Africa/Abidjan"))
         sent = 0
-        start, end = _period(frequency, timezone.localdate())
-        for schedule in ReportSchedule.objects.filter(frequency=frequency, is_active=True):
-            job = build(ReportJob.objects.create(kind=schedule.kind, start=start, end=end))
-            if job.status != ReportJob.Status.DONE or not schedule.recipients:
-                continue
-            mail = EmailMessage(
-                f"[PointQR] {job.get_kind_display()} du {start:%d/%m} au {end:%d/%m/%Y}",
-                f"Bonjour,\n\nVeuillez trouver ci-joint le rapport « {job.get_kind_display()} » "
-                f"de {company.legal_name}.\n\nPointQR — Le pointage qui ne ment pas.",
-                settings.DEFAULT_FROM_EMAIL,
-                schedule.recipients,
-            )
-            job.file.open("rb")
-            mail.attach(job.filename, job.file.read())
-            job.file.close()
-            mail.send(fail_silently=True)
-            sent += 1
+        for schedule in ReportSchedule.objects.filter(is_active=True):
+            if is_due(schedule, now) and send(schedule, company, now.date()):
+                sent += 1
         return sent
 
     return for_each_active_company(run)
+
+
+@shared_task(name="reports.send_scheduled")
+def send_scheduled(frequency: str = "") -> list[int]:
+    """Former Monday / 1st-of-month entries of the scheduler: now the hourly check."""
+    return send_due()
+
+
+@shared_task(name="reports.send_one")
+def send_one(company_id: str, schedule_id: str) -> bool:
+    """« Envoyer maintenant »: one schedule, right away, for its usual period."""
+    with tenant_context(company_id):
+        company = Company.objects.get(id=company_id)
+        schedule = ReportSchedule.objects.get(id=schedule_id)
+        today = timezone.now().astimezone(ZoneInfo(company.timezone or "Africa/Abidjan")).date()
+        return send(schedule, company, today)
 
 
 @shared_task(name="reports.retention_purge")

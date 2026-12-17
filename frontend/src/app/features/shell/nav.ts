@@ -20,6 +20,7 @@ import {
   LucideNetwork,
   LucideReceipt,
   LucideRefreshCw,
+  LucideScanLine,
   LucideSettings,
   LucideShieldCheck,
   LucideSmartphone,
@@ -64,6 +65,13 @@ export const NAV: readonly NavItem[] = [
     section: 'suivi',
   },
   { label: 'Pointages', path: '/app/pointages', icon: LucideTimer, roles: STAFF, section: 'suivi' },
+  {
+    label: 'Mon pointage',
+    path: '/agent',
+    icon: LucideScanLine,
+    roles: ['agent'],
+    section: 'suivi',
+  },
   {
     label: 'Demandes',
     path: '/app/demandes',

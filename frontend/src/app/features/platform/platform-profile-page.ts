@@ -3,15 +3,15 @@ import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@a
 import { FormsModule } from '@angular/forms';
 
 import { Api } from '../../api/api';
-import { authPasswordChange } from '../../api/fn/auth/auth-password-change';
 import { authProfile } from '../../api/fn/auth/auth-profile';
 import { authProfileUpdate } from '../../api/fn/auth/auth-profile-update';
 import type { Profile } from '../../api/models/profile';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { ThemeService } from '../../core/theme/theme';
+import { AvatarEditor } from '../../shared/profile/avatar-editor';
+import { PasswordForm } from '../../shared/profile/password-form';
 import { PageHeader } from '../../shared/ui/page-header';
-import { RevealPassword } from '../../shared/ui/reveal-password';
 import { ToastService } from '../../shared/ui/toast';
 import { PLATFORM_ROLES } from './team-panel';
 
@@ -21,7 +21,7 @@ import { PLATFORM_ROLES } from './team-panel';
  */
 @Component({
   selector: 'pq-platform-profile-page',
-  imports: [DatePipe, FormsModule, PageHeader, RevealPassword],
+  imports: [DatePipe, FormsModule, PageHeader, AvatarEditor, PasswordForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Mon profil" eyebrow="Console PointQR" />
@@ -31,7 +31,7 @@ import { PLATFORM_ROLES } from './team-panel';
     } @else if (profile.value(); as p) {
       <div class="grid">
         <section class="pq-card identity">
-          <span class="avatar" aria-hidden="true">{{ p.initials }}</span>
+          <pq-avatar-editor [url]="p.avatar_url" [name]="p.display_name || p.username" />
           <div>
             <strong>{{ p.display_name || p.username }}</strong>
             <span class="muted">{{ roleLabel(p) }}</span>
@@ -67,57 +67,10 @@ import { PLATFORM_ROLES } from './team-panel';
           </button>
         </form>
 
-        <form class="pq-card form" (ngSubmit)="changePassword()" autocomplete="off">
+        <section class="pq-card form">
           <h2>Mot de passe</h2>
-          <label class="pq-field">
-            <span class="pq-label">Mot de passe actuel</span>
-            <input
-              class="pq-input"
-              type="password"
-              name="current"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="current"
-            />
-          </label>
-          <label class="pq-field">
-            <span class="pq-label">Nouveau mot de passe (12 caractères minimum)</span>
-            <input
-              class="pq-input"
-              type="password"
-              name="next"
-              autocomplete="new-password"
-              minlength="12"
-              required
-              [(ngModel)]="next"
-            />
-          </label>
-          <label class="pq-field">
-            <span class="pq-label">Confirmez le nouveau mot de passe</span>
-            <input
-              class="pq-input"
-              type="password"
-              name="confirm"
-              autocomplete="new-password"
-              required
-              [(ngModel)]="confirm"
-            />
-          </label>
-          @if (confirm && next !== confirm) {
-            <p class="pq-error-text">Les deux mots de passe ne sont pas identiques.</p>
-          }
-          <p class="muted small">
-            Après le changement, toutes vos sessions sont fermées : reconnectez-vous avec le nouveau
-            mot de passe.
-          </p>
-          <button
-            type="submit"
-            class="pq-btn"
-            [disabled]="busy() || !current || next.length < 12 || next !== confirm"
-          >
-            Changer le mot de passe
-          </button>
-        </form>
+          <pq-password-form />
+        </section>
 
         <section class="pq-card form">
           <h2>Sécurité et préférences</h2>
@@ -168,6 +121,7 @@ import { PLATFORM_ROLES } from './team-panel';
     .identity {
       grid-column: 1 / -1;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 16px;
     }
@@ -228,9 +182,6 @@ export class PlatformProfilePage {
   protected readonly busy = signal(false);
   protected name = '';
   protected email = '';
-  protected current = '';
-  protected next = '';
-  protected confirm = '';
 
   protected readonly profile = resource({
     loader: async () => {
@@ -259,22 +210,6 @@ export class PlatformProfilePage {
     } catch (err) {
       this.toast.error(problemMessage(err, 'Enregistrement impossible.'));
     } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected async changePassword(): Promise<void> {
-    this.busy.set(true);
-    try {
-      await this.api.invoke(authPasswordChange, {
-        body: { current_password: this.current, new_password: this.next },
-      });
-      this.toast.success('Mot de passe changé : reconnectez-vous.');
-      await this.session.logout();
-    } catch (err) {
-      this.toast.error(problemMessage(err, 'Changement impossible.'));
-    } finally {
-      this.current = this.next = this.confirm = '';
       this.busy.set(false);
     }
   }

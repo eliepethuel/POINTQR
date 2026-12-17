@@ -6,6 +6,7 @@ import { PlatformRoleEnum } from '../models/platform-role-enum';
 import { RoleEnum } from '../models/role-enum';
 export interface Me {
   agent_id: string | null;
+  avatar_url: string | null;
   company: CompanyBranding;
   display_name: string;
   email: string;
