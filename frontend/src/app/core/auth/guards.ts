@@ -45,6 +45,14 @@ export const superadminGuard: CanActivateFn = () => {
   return session.isSuperadmin() ? true : inject(Router).parseUrl(homeFor(session));
 };
 
+/** Route data `platformRoles`: the PointQR team roles allowed (EF-49); others go home. */
+export const platformRoleGuard: CanActivateFn = (route) => {
+  const session = inject(Session);
+  const roles = (route.data['platformRoles'] ?? []) as string[];
+  if (roles.length === 0 || roles.includes(session.platformRole())) return true;
+  return inject(Router).parseUrl('/plateforme');
+};
+
 /** EF-04: the main administrator of a new company starts with the setup assistant. */
 export const setupGuard: CanActivateFn = async () => {
   const session = inject(Session);
