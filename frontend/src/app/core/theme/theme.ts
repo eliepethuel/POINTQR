@@ -25,7 +25,12 @@ export class ThemeService {
   }
 
   toggle(origin?: { x: number; y: number }): void {
-    const next: ThemeMode = this.mode() === 'dark' ? 'light' : 'dark';
+    this.set(this.mode() === 'dark' ? 'light' : 'dark', origin);
+  }
+
+  /** Switches to the given theme (kept on this device), revealed from the clicked control. */
+  set(next: ThemeMode, origin?: { x: number; y: number }): void {
+    if (next === this.mode()) return;
     const apply = () => {
       this.mode.set(next);
       this.document.documentElement.dataset['theme'] = next;

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { meExport } from '../../api/fn/me/me-export';
 import { meHistory } from '../../api/fn/me/me-history';
+import { duration } from '../../agent/history';
 import { RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
 import { STATUS_LABELS } from '../agents/agent-detail-page';
@@ -41,7 +42,7 @@ import { STATUS_LABELS } from '../agents/agent-detail-page';
               <td>{{ labels[d.status] }}</td>
               <td class="pq-mono">{{ (d.first_in | date: 'HH:mm') ?? '—' }}</td>
               <td class="pq-mono">{{ (d.last_out | date: 'HH:mm') ?? '—' }}</td>
-              <td class="pq-mono">{{ d.late_minutes ? d.late_minutes + ' min' : '—' }}</td>
+              <td class="pq-mono">{{ d.late_minutes ? span(d.late_minutes) : '—' }}</td>
             </tr>
           }
         </tbody>
@@ -52,6 +53,7 @@ import { STATUS_LABELS } from '../agents/agent-detail-page';
 export class MyHistoryPage {
   private readonly api = inject(Api);
   protected readonly labels = STATUS_LABELS;
+  protected readonly span = duration;
   protected readonly history = resource({ loader: () => this.api.invoke(meHistory) });
 
   protected async download(): Promise<void> {

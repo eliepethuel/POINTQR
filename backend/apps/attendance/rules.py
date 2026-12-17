@@ -236,15 +236,23 @@ def compute_day(
 # --- Confirmation message for the agent (EF-20) ---------------------------------------------------
 
 
+def minutes_label(minutes: int) -> str:
+    """A delay as people say it: « 22 min », « 1 h », « 1 h 27 min »."""
+    hours, rest = divmod(max(minutes, 0), 60)
+    if not hours:
+        return f"{rest} min"
+    return f"{hours} h {rest:02d} min" if rest else f"{hours} h"
+
+
 def arrival_message(
     schedule: DaySchedule | None, moment: datetime, direction: str
 ) -> tuple[str, int]:
-    """Short status shown right after a check-in: (« À l'heure » | « Retard de X min », minutes)."""
+    """Short status shown right after a check-in: (« À l'heure » | « Retard de 1 h 27 min », minutes)."""
     if direction != "in" or schedule is None or not schedule.works:
         return ("Sortie enregistrée" if direction == "out" else "Pointage enregistré"), 0
     minutes = late_minutes(schedule, moment)
     if minutes:
-        return f"Retard de {minutes} min", minutes
+        return f"Retard de {minutes_label(minutes)}", minutes
     return "À l'heure", 0
 
 
