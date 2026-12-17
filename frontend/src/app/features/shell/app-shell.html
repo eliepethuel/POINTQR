@@ -89,12 +89,12 @@
           <svg lucideMoon [size]="18"></svg>
         }
       </button>
-      <div class="user">
+      <a class="user" [routerLink]="profileLink()" title="Mon profil">
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
         <span class="user-name">{{
           session.user()?.display_name || session.user()?.username
         }}</span>
-      </div>
+      </a>
       <button
         type="button"
         class="pq-btn pq-btn-ghost pq-btn-icon"
