@@ -1,0 +1,374 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  resource,
+  signal,
+  type WritableSignal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Api } from '../../api/api';
+import { platformUsersBlock } from '../../api/fn/platform/platform-users-block';
+import { platformUsersEndSessions } from '../../api/fn/platform/platform-users-end-sessions';
+import { platformUsersList } from '../../api/fn/platform/platform-users-list';
+import { platformUsersUnblock } from '../../api/fn/platform/platform-users-unblock';
+import type { PlatformUser } from '../../api/models/platform-user';
+import { problemMessage } from '../../core/http/problem';
+import { Drawer } from '../../shared/ui/drawer';
+import { PageHeader } from '../../shared/ui/page-header';
+import { ToastService } from '../../shared/ui/toast';
+
+type Act = 'block' | 'unblock' | 'sessions';
+const PAGE = 50;
+const ROLE_LABELS: Record<string, string> = {
+  owner: 'Administrateur principal',
+  admin: 'Administrateur',
+  agent: 'Agent',
+};
+const ACT_LABELS: Record<Act, string> = {
+  block: 'Bloquer le compte',
+  unblock: 'Débloquer le compte',
+  sessions: 'Déconnecter partout',
+};
+
+/**
+ * Every account of every client company (Support): search, filters, last sign-in, two-factor,
+ * block / unblock and sign out everywhere — always with a reason, written to the audit trail.
+ */
+@Component({
+  selector: 'pq-platform-users-page',
+  imports: [DatePipe, FormsModule, PageHeader, Drawer],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <pq-page-header title="Utilisateurs & accès" eyebrow="Console PointQR" />
+
+    <div class="toolbar">
+      <input
+        class="pq-input search"
+        type="search"
+        placeholder="Nom, identifiant, e-mail, téléphone, entreprise…"
+        aria-label="Rechercher un compte"
+        [ngModel]="query()"
+        (ngModelChange)="typed($event)"
+      />
+      <select
+        class="pq-input"
+        aria-label="Rôle"
+        [ngModel]="role()"
+        (ngModelChange)="set(role, $event)"
+      >
+        <option value="">Tous les rôles</option>
+        <option value="owner">Administrateur principal</option>
+        <option value="admin">Administrateur</option>
+        <option value="agent">Agent</option>
+      </select>
+      <select
+        class="pq-input"
+        aria-label="État"
+        [ngModel]="status()"
+        (ngModelChange)="set(status, $event)"
+      >
+        <option value="">Tous les états</option>
+        <option value="active">Actifs</option>
+        <option value="blocked">Bloqués</option>
+        <option value="never">Jamais connectés</option>
+      </select>
+      <span class="muted">{{ users.value()?.count ?? 0 }} compte(s)</span>
+    </div>
+
+    <section class="pq-card wrap">
+      @if (users.isLoading() && !users.hasValue()) {
+        <p class="muted">Chargement…</p>
+      } @else if (users.error() && !users.hasValue()) {
+        <p class="pq-error-text" role="alert">Liste indisponible.</p>
+      } @else if ((users.value()?.results ?? []).length === 0) {
+        <p class="muted">Aucun compte ne correspond.</p>
+      } @else {
+        <table class="pq-table">
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th>Entreprise</th>
+              <th>Rôle</th>
+              <th>Dernière connexion</th>
+              <th>Sécurité</th>
+              <th>État</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of users.value()?.results ?? []; track u.id) {
+              <tr>
+                <td>
+                  <strong>{{ u.display_name || u.username }}</strong>
+                  <small class="muted block"
+                    >{{ u.username }}{{ u.email ? ' · ' + u.email : '' }}</small
+                  >
+                  @if (u.phone) {
+                    <small class="muted block">{{ u.phone }}</small>
+                  }
+                </td>
+                <td>
+                  {{ u.company }} <small class="pq-mono muted">{{ u.company_code }}</small>
+                </td>
+                <td>{{ roleLabel(u) }}</td>
+                <td>
+                  @if (u.last_login) {
+                    {{ u.last_login | date: 'dd/MM/yyyy HH:mm' }}
+                  } @else {
+                    <span class="muted">Jamais</span>
+                  }
+                </td>
+                <td>
+                  <span class="pq-badge" [class.pq-badge-success]="u.mfa_enabled">{{
+                    u.mfa_enabled ? 'Double authentification' : 'Mot de passe seul'
+                  }}</span>
+                </td>
+                <td>
+                  <span
+                    class="pq-badge"
+                    [class.pq-badge-success]="u.is_active"
+                    [class.pq-badge-danger]="!u.is_active"
+                    >{{ u.is_active ? 'Actif' : 'Bloqué' }}</span
+                  >
+                </td>
+                <td class="actions">
+                  @if (u.is_active) {
+                    <button
+                      type="button"
+                      class="pq-btn pq-btn-ghost pq-btn-sm"
+                      (click)="ask(u, 'sessions')"
+                    >
+                      Déconnecter
+                    </button>
+                    <button
+                      type="button"
+                      class="pq-btn pq-btn-ghost pq-btn-sm danger"
+                      (click)="ask(u, 'block')"
+                    >
+                      Bloquer
+                    </button>
+                  } @else {
+                    <button type="button" class="pq-btn pq-btn-sm" (click)="ask(u, 'unblock')">
+                      Débloquer
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    @if (pages() > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button
+          type="button"
+          class="pq-btn pq-btn-sm"
+          [disabled]="page() === 0"
+          (click)="page.set(page() - 1)"
+        >
+          Précédent
+        </button>
+        <span class="muted">Page {{ page() + 1 }} / {{ pages() }}</span>
+        <button
+          type="button"
+          class="pq-btn pq-btn-sm"
+          [disabled]="page() + 1 >= pages()"
+          (click)="page.set(page() + 1)"
+        >
+          Suivant
+        </button>
+      </nav>
+    }
+
+    <p class="muted note">
+      Les mots de passe ne sont jamais visibles. Un mot de passe oublié se réinitialise par
+      l'entreprise ou par « Mot de passe oublié ». Chaque intervention est inscrite au journal
+      d'audit de l'entreprise, avec son motif.
+    </p>
+
+    <pq-drawer [open]="!!pending()" [title]="pendingTitle()" (closed)="pending.set(null)">
+      @if (pending(); as p) {
+        <form class="confirm" (ngSubmit)="confirm()">
+          <p>
+            <strong>{{ p.user.display_name || p.user.username }}</strong> —
+            {{ p.user.company }}
+          </p>
+          <p class="muted">
+            @switch (p.act) {
+              @case ('block') {
+                Le compte ne pourra plus se connecter et toutes ses sessions sont fermées
+                immédiatement.
+              }
+              @case ('unblock') {
+                Le compte pourra de nouveau se connecter avec son mot de passe actuel.
+              }
+              @default {
+                Toutes les sessions ouvertes sont fermées : il faudra se reconnecter.
+              }
+            }
+          </p>
+          <label class="pq-field">
+            <span class="pq-label">Motif de l'intervention (obligatoire)</span>
+            <textarea
+              class="pq-input"
+              name="reason"
+              rows="3"
+              minlength="5"
+              required
+              [(ngModel)]="reason"
+            ></textarea>
+          </label>
+          <button
+            type="submit"
+            class="pq-btn"
+            [class.pq-btn-primary]="p.act !== 'block'"
+            [class.pq-btn-danger]="p.act === 'block'"
+            [disabled]="busy() || reason.trim().length < 5"
+          >
+            {{ busy() ? 'En cours…' : pendingTitle() }}
+          </button>
+        </form>
+      }
+    </pq-drawer>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 16px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .toolbar .search {
+      flex: 1 1 260px;
+    }
+    .toolbar select {
+      flex: 0 1 200px;
+    }
+    .wrap {
+      overflow-x: auto;
+    }
+    .block {
+      display: block;
+    }
+    .muted {
+      color: var(--pq-text-muted);
+    }
+    .actions {
+      white-space: nowrap;
+      text-align: right;
+    }
+    .danger {
+      color: var(--pq-danger);
+    }
+    .pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+    .note {
+      margin: 0;
+      font-size: 0.8125rem;
+    }
+    .confirm {
+      display: grid;
+      gap: 14px;
+    }
+    .confirm p {
+      margin: 0;
+    }
+  `,
+})
+export class PlatformUsersPage {
+  private readonly api = inject(Api);
+  private readonly toast = inject(ToastService);
+
+  protected readonly query = signal('');
+  private readonly search = signal('');
+  protected readonly role = signal('');
+  protected readonly status = signal('');
+  protected readonly page = signal(0);
+  protected readonly pending = signal<{ user: PlatformUser; act: Act } | null>(null);
+  protected readonly busy = signal(false);
+  protected reason = '';
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly users = resource({
+    params: () => ({
+      search: this.search() || undefined,
+      role: (this.role() || undefined) as 'owner' | 'admin' | 'agent' | undefined,
+      status: (this.status() || undefined) as 'active' | 'blocked' | 'never' | undefined,
+      limit: PAGE,
+      offset: this.page() * PAGE,
+    }),
+    loader: ({ params }) => this.api.invoke(platformUsersList, params),
+  });
+  protected readonly pages = computed(() => Math.ceil((this.users.value()?.count ?? 0) / PAGE));
+  protected readonly pendingTitle = computed(() => {
+    const p = this.pending();
+    return p ? ACT_LABELS[p.act] : '';
+  });
+
+  constructor() {
+    // A new filter starts again from the first page.
+    effect(() => {
+      this.search();
+      this.role();
+      this.status();
+      this.page.set(0);
+    });
+  }
+
+  protected typed(value: string): void {
+    this.query.set(value);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.search.set(value.trim()), 300);
+  }
+
+  protected set(target: WritableSignal<string>, value: string): void {
+    target.set(value);
+  }
+
+  protected roleLabel(user: PlatformUser): string {
+    return user.roles.map((r) => ROLE_LABELS[r] ?? r).join(', ') || '—';
+  }
+
+  protected ask(user: PlatformUser, act: Act): void {
+    this.reason = '';
+    this.pending.set({ user, act });
+  }
+
+  protected async confirm(): Promise<void> {
+    const p = this.pending();
+    if (!p) return;
+    this.busy.set(true);
+    const body = { reason: this.reason.trim() };
+    try {
+      if (p.act === 'sessions') {
+        const res = await this.api.invoke(platformUsersEndSessions, { id: p.user.id, body });
+        this.toast.success(`${res.sessions_ended} session(s) fermée(s).`);
+      } else {
+        const fn = p.act === 'block' ? platformUsersBlock : platformUsersUnblock;
+        await this.api.invoke(fn, { id: p.user.id, body });
+        this.toast.success(p.act === 'block' ? 'Compte bloqué.' : 'Compte débloqué.');
+        this.users.reload();
+      }
+      this.pending.set(null);
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

@@ -59,10 +59,18 @@ export class AppShell {
   protected readonly home = computed(() => (this.session.user() ? homeFor(this.session) : '/'));
 
   protected readonly sections = computed(() => {
+    const role = this.session.platformRole();
     const items: readonly NavItem[] = this.session.isSuperadmin()
-      ? PLATFORM_NAV
+      ? PLATFORM_NAV.filter((i) => !i.platformRoles || i.platformRoles.includes(role))
       : NAV.filter((i) => i.roles.length === 0 || this.session.hasRole(...i.roles));
-    const order: NavItem['section'][] = ['suivi', 'organisation', 'administration'];
+    const order: NavItem['section'][] = [
+      'pilotage',
+      'commercial',
+      'finance',
+      'suivi',
+      'organisation',
+      'administration',
+    ];
     return order
       .map((s) => ({ label: SECTION_LABELS[s], items: items.filter((i) => i.section === s) }))
       .filter((s) => s.items.length > 0);

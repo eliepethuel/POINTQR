@@ -2436,6 +2436,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/Period'
           description: ''
+  /api/v1/platform/audit/:
+    get:
+      operationId: platform_audit_list
+      description: |-
+        Super-administrator: the audit trail of the whole platform (read only, append only).
+
+        ``scope=platform`` keeps the PointQR team's own actions (no company, or ``platform.*``).
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - in: query
+        name: company
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: La valeur du curseur de pagination.
+        schema:
+          type: string
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - platform
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformAuditLogList'
+          description: ''
   /api/v1/platform/companies/:
     get:
       operationId: platform_companies_list
@@ -2919,6 +2973,87 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/invoices/:
+    get:
+      operationId: platform_invoices_list
+      description: Every invoice issued by PointQR (Finance), newest first, with its
+        PDF.
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformInvoiceList'
+          description: ''
+  /api/v1/platform/invoices/{id}/pdf/:
+    get:
+      operationId: platform_invoice_pdf
+      description: Every invoice issued by PointQR (Finance), newest first, with its
+        PDF.
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/platform/offers/:
     get:
       operationId: platform_offers_list
@@ -3056,6 +3191,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/platform/overview/:
+    get:
+      operationId: platform_overview
+      description: 'PointQR Control Center: the whole platform at a glance (money
+        for Finance only).'
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlOverview'
           description: ''
   /api/v1/platform/payments/:
     get:
@@ -3377,6 +3528,150 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamMember'
+          description: ''
+  /api/v1/platform/users/:
+    get:
+      operationId: platform_users_list
+      parameters:
+      - in: query
+        name: company
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - admin
+          - agent
+          - owner
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - blocked
+          - never
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformUserList'
+          description: ''
+  /api/v1/platform/users/{id}/block/:
+    post:
+      operationId: platform_users_block
+      description: Blocks the account and signs it out everywhere (compromise, departure).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformUser'
+          description: ''
+  /api/v1/platform/users/{id}/end-sessions/:
+    post:
+      operationId: platform_users_end_sessions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionsEnded'
+          description: ''
+  /api/v1/platform/users/{id}/unblock/:
+    post:
+      operationId: platform_users_unblock
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformUser'
           description: ''
   /api/v1/report-schedules/:
     get:
@@ -5941,6 +6236,222 @@ components:
       - message
       - name
       - topic
+    ControlAlert:
+      type: object
+      properties:
+        key:
+          type: string
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        title:
+          type: string
+        detail:
+          type: string
+        link:
+          type: string
+      required:
+      - detail
+      - key
+      - level
+      - link
+      - title
+    ControlEvent:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/ControlEventKindEnum'
+        label:
+          type: string
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        company_id:
+          type: string
+          format: uuid
+          nullable: true
+        company:
+          type: string
+      required:
+      - at
+      - company
+      - company_id
+      - kind
+      - label
+      - level
+    ControlEventKindEnum:
+      enum:
+      - company
+      - subscription
+      - payment
+      type: string
+      description: |-
+        * `company` - company
+        * `subscription` - subscription
+        * `payment` - payment
+    ControlFinance:
+      type: object
+      properties:
+        revenue_month_ht:
+          type: integer
+        revenue_month_ttc:
+          type: integer
+        revenue_growth_pct:
+          type: number
+          format: double
+          nullable: true
+        revenue_year_ht:
+          type: integer
+        pending_payments:
+          type: integer
+        pending_amount_ttc:
+          type: integer
+        paid_last_30_days:
+          type: integer
+        failed_last_30_days:
+          type: integer
+        success_rate_pct:
+          type: number
+          format: double
+          nullable: true
+        revenue_by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlMonthRevenue'
+      required:
+      - failed_last_30_days
+      - paid_last_30_days
+      - pending_amount_ttc
+      - pending_payments
+      - revenue_by_month
+      - revenue_growth_pct
+      - revenue_month_ht
+      - revenue_month_ttc
+      - revenue_year_ht
+      - success_rate_pct
+    ControlHealth:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        ok:
+          type: boolean
+      required:
+      - key
+      - name
+      - ok
+    ControlKpis:
+      type: object
+      properties:
+        companies:
+          type: integer
+        active_companies:
+          type: integer
+        pending_companies:
+          type: integer
+        suspended_companies:
+          type: integer
+        archived_companies:
+          type: integer
+        users:
+          type: integer
+        active_users:
+          type: integer
+        agents:
+          type: integer
+        paying_subscriptions:
+          type: integer
+        trials:
+          type: integer
+        expired_subscriptions:
+          type: integer
+        checkins_today:
+          type: integer
+      required:
+      - active_companies
+      - active_users
+      - agents
+      - archived_companies
+      - checkins_today
+      - companies
+      - expired_subscriptions
+      - paying_subscriptions
+      - pending_companies
+      - suspended_companies
+      - trials
+      - users
+    ControlMonthRevenue:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        amount_ht:
+          type: integer
+        amount_ttc:
+          type: integer
+        payments:
+          type: integer
+      required:
+      - amount_ht
+      - amount_ttc
+      - month
+      - payments
+    ControlMonthSignups:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        companies:
+          type: integer
+      required:
+      - companies
+      - month
+    ControlOverview:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        kpis:
+          $ref: '#/components/schemas/ControlKpis'
+        signups_by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlMonthSignups'
+        subscriptions_by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Count'
+        health:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlHealth'
+        finance:
+          allOf:
+          - $ref: '#/components/schemas/ControlFinance'
+          nullable: true
+        activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlEvent'
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlAlert'
+      required:
+      - activity
+      - alerts
+      - finance
+      - generated_at
+      - health
+      - kpis
+      - signups_by_month
+      - subscriptions_by_status
     CorrectionRequest:
       type: object
       properties:
@@ -6872,6 +7383,16 @@ components:
       - signup_enabled
       - terms_version
       - trial_days
+    LevelEnum:
+      enum:
+      - info
+      - warning
+      - danger
+      type: string
+      description: |-
+        * `info` - info
+        * `warning` - warning
+        * `danger` - danger
     LoginRequest:
       type: object
       properties:
@@ -7835,6 +8356,71 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Period'
+    PaginatedPlatformAuditLogList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformAuditLog'
+    PaginatedPlatformInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformInvoice'
+    PaginatedPlatformUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformUser'
     PaginatedReportJobList:
       type: object
       required:
@@ -8876,6 +9462,147 @@ components:
       - confirm_on_phone
       - payment
       - transfer_details
+    PlatformAuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor_label:
+          type: string
+          readOnly: true
+          title: Acteur
+        action:
+          type: string
+          readOnly: true
+        object_type:
+          type: string
+          readOnly: true
+        object_id:
+          type: string
+          readOnly: true
+        object_label:
+          type: string
+          readOnly: true
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+        user_agent:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        company_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        company:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - actor_label
+      - after
+      - before
+      - company
+      - company_id
+      - created_at
+      - id
+      - ip
+      - object_id
+      - object_label
+      - object_type
+      - user_agent
+    PlatformInvoice:
+      type: object
+      description: 'An invoice in the Finance team''s list: which client, paid how.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Numéro
+        reference:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+          title: Désignation
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+        period_end:
+          type: string
+          format: date
+          readOnly: true
+        amount_ht:
+          type: integer
+          readOnly: true
+        discount:
+          type: integer
+          readOnly: true
+        vat_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+        vat:
+          type: integer
+          readOnly: true
+        amount_ttc:
+          type: integer
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+        company_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        method:
+          type: string
+          readOnly: true
+        provider_reference:
+          type: string
+          readOnly: true
+      required:
+      - amount_ht
+      - amount_ttc
+      - company_id
+      - customer_name
+      - discount
+      - id
+      - issued_at
+      - label
+      - method
+      - number
+      - period_end
+      - period_start
+      - provider_reference
+      - reference
+      - vat
+      - vat_rate
     PlatformRoleEnum:
       enum:
       - superadmin
@@ -8919,6 +9646,77 @@ components:
       - companies
       - pending_companies
       - signups_last_7_days
+    PlatformUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          title: Identifiant
+        display_name:
+          type: string
+          readOnly: true
+          title: Nom affiché
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: E-mail
+        phone:
+          type: string
+          readOnly: true
+        company_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        company:
+          type: string
+          readOnly: true
+          default: ''
+        company_code:
+          type: string
+          readOnly: true
+          default: ''
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Dernière connexion
+      required:
+      - company
+      - company_code
+      - company_id
+      - created_at
+      - display_name
+      - email
+      - id
+      - is_active
+      - last_login
+      - mfa_enabled
+      - phone
+      - roles
+      - username
     PrintedToken:
       type: object
       properties:
@@ -9064,6 +9862,15 @@ components:
       description: |-
         * `general` - Générale
         * `education` - Éducation
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+      - reason
     RecomputeRequest:
       type: object
       properties:
@@ -9618,6 +10425,13 @@ components:
           title: Seuil d'heures supplémentaires (min)
       required:
       - name
+    SessionsEnded:
+      type: object
+      properties:
+        sessions_ended:
+          type: integer
+      required:
+      - sessions_ended
     SignupConfirmRequest:
       type: object
       properties:

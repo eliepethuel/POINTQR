@@ -1,4 +1,4 @@
-<pq-page-header title="Entreprises clientes" [eyebrow]="'Console PointQR · ' + roleLabel()">
+<pq-page-header [title]="title()" [eyebrow]="'Console PointQR · ' + roleLabel()">
   @if (isAdmin() && tab() === 'companies') {
     <button type="button" class="pq-btn pq-btn-highlight" (click)="openWizard()">
       Nouvelle entreprise
@@ -9,58 +9,6 @@
     </button>
   }
 </pq-page-header>
-
-@if (stats.value(); as s) {
-  <div class="kpis">
-    <div class="pq-card kpi">
-      <span class="pq-mono" [pqCountUp]="s.companies"></span>
-      <p>entreprises</p>
-    </div>
-    <div class="pq-card kpi">
-      <span class="pq-mono ok" [pqCountUp]="s.active_companies"></span>
-      <p>actives</p>
-    </div>
-    <div class="pq-card kpi">
-      <span class="pq-mono" [pqCountUp]="s.agents"></span>
-      <p>agents</p>
-    </div>
-    <div class="pq-card kpi">
-      <span class="pq-mono" [pqCountUp]="s.checkins_today"></span>
-      <p>pointages aujourd'hui</p>
-    </div>
-    <div class="pq-card kpi">
-      <span class="pq-mono" [pqCountUp]="s.signups_last_7_days"></span>
-      <p>inscriptions sur 7 jours · {{ s.pending_companies }} à confirmer</p>
-    </div>
-  </div>
-  <div class="breakdown">
-    @for (row of s.by_status; track row.key) {
-      <span
-        class="pq-badge"
-        [class.pq-badge-success]="row.key === 'active'"
-        [class.pq-badge-highlight]="row.key === 'grace' || row.key === 'trial'"
-        [class.pq-badge-danger]="row.key === 'read_only' || row.key === 'none'"
-        >{{ row.name }} : {{ row.companies }}</span
-      >
-    }
-    @for (row of s.by_offer; track row.key) {
-      <span class="pq-badge">{{ row.name }} : {{ row.companies }}</span>
-    }
-  </div>
-}
-
-<div class="tabs" role="tablist" aria-label="Console">
-  @for (t of tabs(); track t.key) {
-    <button
-      type="button"
-      role="tab"
-      [attr.aria-selected]="tab() === t.key"
-      (click)="tab.set(t.key)"
-    >
-      {{ t.label }}
-    </button>
-  }
-</div>
 
 @if (tab() === 'companies') {
   <div class="pq-toolbar company-filters">

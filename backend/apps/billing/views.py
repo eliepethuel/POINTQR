@@ -30,6 +30,7 @@ from .serializers import (
     OrderSerializer,
     PaymentSerializer,
     PlacedOrderSerializer,
+    PlatformInvoiceSerializer,
     QuoteSerializer,
 )
 
@@ -208,3 +209,39 @@ class PlatformPaymentViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Paym
     @action(detail=True, methods=["post"])
     def reject(self, request: Request, pk: Any = None) -> Response:
         return Response(PaymentSerializer(services.fail(self.get_object())).data)
+
+
+class PlatformInvoiceViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Invoice]):
+    """Every invoice issued by PointQR (Finance), newest first, with its PDF."""
+
+    serializer_class = PlatformInvoiceSerializer
+    permission_classes = [IsPlatformFinance]
+    queryset = Invoice.objects.none()
+    search_fields = ["number", "payment__reference", "payment__provider_reference", "label"]
+
+    def get_queryset(self) -> QuerySet[Invoice]:
+        qs = Invoice.objects.select_related("payment")
+        p = self.request.query_params
+        if p.get("company"):
+            qs = qs.filter(company_id=p["company"])
+        if p.get("year"):
+            qs = qs.filter(issued_at__year=p["year"])
+        return qs
+
+    @extend_schema(
+        operation_id="platform_invoices_list",
+        parameters=[
+            OpenApiParameter("company", str, required=False),
+            OpenApiParameter("year", int, required=False),
+        ],
+    )
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(operation_id="platform_invoice_pdf", responses={(200, "application/pdf"): bytes})
+    @action(detail=True, methods=["get"], renderer_classes=[PdfRenderer, JSONRenderer])
+    def pdf(self, request: Request, pk: Any = None) -> HttpResponse:
+        invoice = self.get_object()
+        response = HttpResponse(invoice_pdf(invoice), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="facture-{invoice.number}.pdf"'
+        return response

@@ -123,6 +123,29 @@ class InvoiceSerializer(serializers.ModelSerializer[Invoice]):
         read_only_fields = fields
 
 
+class PlatformInvoiceSerializer(InvoiceSerializer):
+    """An invoice in the Finance team's list: which client, paid how."""
+
+    company_id = serializers.UUIDField(read_only=True, allow_null=True)
+    customer_name = serializers.SerializerMethodField()
+    method = serializers.CharField(source="payment.method", read_only=True)
+    provider_reference = serializers.CharField(source="payment.provider_reference", read_only=True)
+
+    class Meta(InvoiceSerializer.Meta):
+        fields = [
+            *InvoiceSerializer.Meta.fields,
+            "company_id",
+            "customer_name",
+            "method",
+            "provider_reference",
+        ]
+        read_only_fields = fields
+
+    def get_customer_name(self, invoice: Invoice) -> str:
+        customer = invoice.customer or {}
+        return str(customer.get("legal_name") or customer.get("name") or "")
+
+
 class AddOnSerializer(serializers.ModelSerializer[AddOn]):
     class Meta:
         model = AddOn

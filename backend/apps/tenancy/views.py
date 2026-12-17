@@ -23,7 +23,7 @@ from apps.accounts.serializers import ResetSecondFactorSerializer
 from apps.audit.services import record
 from common.exceptions import DomainError
 
-from . import lifecycle, platform, purge, services, signup, support
+from . import control, lifecycle, platform, purge, services, signup, support
 from .context import tenant_context
 from .models import Company, Feature, Offer, Signup, Subscription
 from .serializers import (
@@ -36,6 +36,7 @@ from .serializers import (
     CompanyOverviewSerializer,
     CompanySerializer,
     CompanySettingsSerializer,
+    ControlOverviewSerializer,
     GrantSerializer,
     LegalVersionsSerializer,
     OfferSerializer,
@@ -395,6 +396,16 @@ class PlatformStatsView(APIView):
             {"key": s, "name": lifecycle.LABELS[s], "companies": n} for s, n in states.items()
         ]
         return Response(stats)
+
+
+class PlatformOverviewView(APIView):
+    """PointQR Control Center: the whole platform at a glance (money for Finance only)."""
+
+    permission_classes = [IsPlatformStaff]
+
+    @extend_schema(operation_id="platform_overview", responses=ControlOverviewSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(ControlOverviewSerializer(control.overview(request.user)).data)
 
 
 class CompanySettingsView(APIView):

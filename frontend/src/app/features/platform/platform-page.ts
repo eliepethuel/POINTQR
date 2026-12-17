@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { platformCompaniesChangeOffer } from '../../api/fn/platform/platform-companies-change-offer';
@@ -22,7 +23,6 @@ import { platformCompaniesSuspend } from '../../api/fn/platform/platform-compani
 import { platformOffersCreate } from '../../api/fn/platform/platform-offers-create';
 import { platformOffersList } from '../../api/fn/platform/platform-offers-list';
 import { platformOffersPartialUpdate } from '../../api/fn/platform/platform-offers-partial-update';
-import { platformStats } from '../../api/fn/platform/platform-stats';
 import type { AssignOfferRequest } from '../../api/models/assign-offer-request';
 import type { Company } from '../../api/models/company';
 import type { CompanyDeletionPreview } from '../../api/models/company-deletion-preview';
@@ -34,7 +34,7 @@ import type { PatchedCompanyRequest } from '../../api/models/patched-company-req
 import type { SubscriptionEvent } from '../../api/models/subscription-event';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
-import { CountUp, RevealOnScroll } from '../../shared/motion';
+import { RevealOnScroll } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { FEATURE_LABELS, limitOf, priceOf } from '../../shared/offers';
@@ -48,6 +48,13 @@ import { RevealPassword } from '../../shared/ui/reveal-password';
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
 
 type Tab = 'companies' | 'offers' | 'team' | 'renewals' | 'payments';
+const TITLES: Record<Tab, string> = {
+  companies: 'Entreprises clientes',
+  offers: 'Catalogue des offres',
+  team: 'Équipe PointQR',
+  renewals: 'Renouvellements',
+  payments: 'Paiements & transactions',
+};
 
 const COMPANY_STATUS: Record<string, string> = {
   pending: 'en attente',
@@ -82,7 +89,6 @@ const EVENT_LABELS: Record<string, string> = {
     FormsModule,
     PageHeader,
     Drawer,
-    CountUp,
     RevealOnScroll,
     CompanyFile,
     TeamPanel,
@@ -104,7 +110,6 @@ export class PlatformPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly steps = STEPS;
-  protected readonly stats = resource({ loader: () => this.api.invoke(platformStats) });
   protected readonly companies = resource({
     loader: () => this.api.invoke(platformCompaniesList, { limit: 200 }),
   });
@@ -144,7 +149,11 @@ export class PlatformPage {
     ];
     return all.filter((t) => t.roles.includes(this.role()));
   });
-  protected readonly tab = signal<Tab>('companies');
+  /** Each section of the Control Center menu opens this page on its own tab. */
+  protected readonly tab = signal<Tab>(
+    (inject(ActivatedRoute).snapshot.data['tab'] as Tab | undefined) ?? 'companies',
+  );
+  protected readonly title = computed(() => TITLES[this.tab()]);
   protected readonly fileOf = signal<Company | null>(null);
 
   protected readonly wizardOpen = signal(false);
@@ -191,7 +200,6 @@ export class PlatformPage {
       this.toast.success(`${this.form.legal_name} est prête : l'administrateur peut se connecter.`);
       this.wizardOpen.set(false);
       this.companies.reload();
-      this.stats.reload();
     } catch (err) {
       this.toast.error(problemMessage(err));
     } finally {
@@ -313,7 +321,6 @@ export class PlatformPage {
       this.toast.success(`${company.legal_name} a été supprimée.`);
       this.deleting.set(null);
       this.companies.reload();
-      this.stats.reload();
     } catch (err) {
       this.toast.error(problemMessage(err));
     } finally {
@@ -365,7 +372,6 @@ export class PlatformPage {
       this.toast.success(`Offre de ${company.legal_name} mise à jour.`);
       this.changing.set(null);
       this.companies.reload();
-      this.stats.reload();
     } catch (err) {
       this.toast.error(problemMessage(err));
     } finally {

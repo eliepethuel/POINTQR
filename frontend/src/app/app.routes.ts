@@ -1,8 +1,19 @@
 import type { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, roleGuard, setupGuard, superadminGuard } from './core/auth/guards';
+import {
+  authGuard,
+  guestGuard,
+  platformRoleGuard,
+  roleGuard,
+  setupGuard,
+  superadminGuard,
+} from './core/auth/guards';
 
 const STAFF = ['owner', 'admin'];
+const PLATFORM_ALL = ['superadmin', 'support', 'finance'];
+const PLATFORM_ADMIN = ['superadmin'];
+const PLATFORM_SUPPORT = ['superadmin', 'support'];
+const PLATFORM_FINANCE = ['superadmin', 'finance'];
 
 export const routes: Routes = [
   {
@@ -103,9 +114,74 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Console · PointQR',
+        pathMatch: 'full',
+        title: "Vue d'ensemble · Console PointQR",
+        loadComponent: () =>
+          import('./features/platform/control-overview-page').then((m) => m.ControlOverviewPage),
+      },
+      {
+        path: 'entreprises',
+        title: 'Entreprises · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { tab: 'companies', platformRoles: PLATFORM_ALL },
         loadComponent: () =>
           import('./features/platform/platform-page').then((m) => m.PlatformPage),
+      },
+      {
+        path: 'offres',
+        title: 'Offres · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { tab: 'offers', platformRoles: PLATFORM_ADMIN },
+        loadComponent: () =>
+          import('./features/platform/platform-page').then((m) => m.PlatformPage),
+      },
+      {
+        path: 'paiements',
+        title: 'Paiements · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { tab: 'payments', platformRoles: PLATFORM_FINANCE },
+        loadComponent: () =>
+          import('./features/platform/platform-page').then((m) => m.PlatformPage),
+      },
+      {
+        path: 'renouvellements',
+        title: 'Renouvellements · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { tab: 'renewals', platformRoles: PLATFORM_FINANCE },
+        loadComponent: () =>
+          import('./features/platform/platform-page').then((m) => m.PlatformPage),
+      },
+      {
+        path: 'equipe',
+        title: 'Équipe PointQR · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { tab: 'team', platformRoles: PLATFORM_ADMIN },
+        loadComponent: () =>
+          import('./features/platform/platform-page').then((m) => m.PlatformPage),
+      },
+      {
+        path: 'utilisateurs',
+        title: 'Utilisateurs & accès · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: PLATFORM_SUPPORT },
+        loadComponent: () =>
+          import('./features/platform/platform-users-page').then((m) => m.PlatformUsersPage),
+      },
+      {
+        path: 'factures',
+        title: 'Facturation · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: PLATFORM_FINANCE },
+        loadComponent: () =>
+          import('./features/platform/platform-invoices-page').then((m) => m.PlatformInvoicesPage),
+      },
+      {
+        path: 'journal',
+        title: 'Sécurité & audit · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: PLATFORM_ADMIN },
+        loadComponent: () =>
+          import('./features/platform/platform-audit-page').then((m) => m.PlatformAuditPage),
       },
     ],
   },
