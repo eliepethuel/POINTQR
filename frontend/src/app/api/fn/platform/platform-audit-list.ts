@@ -11,6 +11,12 @@ import { PaginatedPlatformAuditLogList } from '../../models/paginated-platform-a
 
 export interface PlatformAuditList$Params {
   action?: string;
+
+  /**
+   * Identifiant d'un compte, ou « me ».
+   */
+  actor?: string;
+  actor_kind?: 'company' | 'system' | 'team';
   company?: string;
 
   /**
@@ -18,6 +24,8 @@ export interface PlatformAuditList$Params {
    */
   cursor?: string;
   date?: string;
+  date_from?: string;
+  date_to?: string;
 
   /**
    * Nombre de résultats à retourner par page.
@@ -36,9 +44,13 @@ export function platformAuditList(
   const rb = new RequestBuilder(rootUrl, platformAuditList.PATH, 'get');
   if (params) {
     rb.query('action', params.action, {});
+    rb.query('actor', params.actor, {});
+    rb.query('actor_kind', params.actor_kind, {});
     rb.query('company', params.company, {});
     rb.query('cursor', params.cursor, {});
     rb.query('date', params.date, {});
+    rb.query('date_from', params.date_from, {});
+    rb.query('date_to', params.date_to, {});
     rb.query('page_size', params.page_size, {});
     rb.query('q', params.q, {});
     rb.query('scope', params.scope, {});
