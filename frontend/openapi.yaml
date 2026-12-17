@@ -13719,8 +13719,7 @@ components:
         messages:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/TicketMessage'
           readOnly: true
       required:
       - assigned_to
@@ -13740,6 +13739,40 @@ components:
       - status
       - subject
       - updated_at
+    TicketMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_label:
+          type: string
+          readOnly: true
+        from_team:
+          type: boolean
+          readOnly: true
+        internal:
+          type: boolean
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        attachment_url:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attachment_url
+      - author_label
+      - body
+      - created_at
+      - from_team
+      - id
+      - internal
     TicketReplyRequest:
       type: object
       properties:

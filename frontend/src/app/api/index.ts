@@ -296,6 +296,7 @@ export type { TestResult } from './models/test-result';
 export type { Ticket } from './models/ticket';
 export type { TicketCreateRequest } from './models/ticket-create-request';
 export type { TicketDetail } from './models/ticket-detail';
+export type { TicketMessage } from './models/ticket-message';
 export type { TicketReplyRequest } from './models/ticket-reply-request';
 export type { TopicEnum } from './models/topic-enum';
 export type { TrustEnum } from './models/trust-enum';

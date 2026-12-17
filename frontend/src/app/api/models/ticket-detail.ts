@@ -4,6 +4,7 @@
 import { Category22AEnum } from '../models/category-22-a-enum';
 import { PriorityEnum } from '../models/priority-enum';
 import { StatusD30Enum } from '../models/status-d-30-enum';
+import { TicketMessage } from '../models/ticket-message';
 export interface TicketDetail {
   assigned_to: string | null;
   assigned_to_label: string;
@@ -13,9 +14,7 @@ export interface TicketDetail {
   created_at: string;
   first_response_at: string | null;
   id: string;
-  messages: Array<{
-    [key: string]: any;
-  }>;
+  messages: Array<TicketMessage>;
   messages_count: number;
   priority: PriorityEnum;
   reference: string;
