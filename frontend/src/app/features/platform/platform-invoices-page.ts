@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { platformInvoicePdf } from '../../api/fn/platform/platform-invoice-pdf';
@@ -193,7 +194,7 @@ export class PlatformInvoicesPage {
   private readonly thisYear = new Date().getFullYear();
   protected readonly years = [0, 1, 2, 3].map((n) => this.thisYear - n);
   protected readonly year = signal(this.thisYear);
-  protected readonly search = signal('');
+  protected readonly search = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
 
   protected readonly invoices = resource({
     params: () => ({ year: this.year(), search: this.search().trim() || undefined }),

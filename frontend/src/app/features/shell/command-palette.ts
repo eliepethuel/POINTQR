@@ -1,10 +1,28 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 
+import { Api } from '../../api/api';
+import { platformSearch } from '../../api/fn/platform/platform-search';
 import { Session } from '../../core/auth/session';
 import { ThemeService } from '../../core/theme/theme';
 import type { NavItem } from './nav';
+
+const KINDS: Record<string, string> = {
+  company: 'Entreprise',
+  user: 'Compte',
+  invoice: 'Facture',
+  payment: 'Paiement',
+  ticket: 'Ticket',
+};
 
 interface Command {
   readonly label: string;
@@ -31,13 +49,17 @@ interface Command {
       >
         <input
           class="search"
-          placeholder="Aller à… (agents, rapports, thème)"
+          [placeholder]="
+            session.isSuperadmin()
+              ? 'Entreprise, compte, facture, paiement, ticket, page…'
+              : 'Aller à… (agents, rapports, thème)'
+          "
           aria-label="Rechercher une commande"
           [value]="query()"
           (input)="query.set($any($event.target).value); active.set(0)"
         />
         <ul role="listbox" aria-label="Commandes">
-          @for (cmd of results(); track cmd.label; let i = $index) {
+          @for (cmd of results(); track $index; let i = $index) {
             <li
               role="option"
               [attr.aria-selected]="i === active()"
@@ -161,7 +183,11 @@ interface Command {
 export class CommandPalette {
   readonly items = input.required<readonly NavItem[]>();
   private readonly router = inject(Router);
-  private readonly session = inject(Session);
+  protected readonly session = inject(Session);
+  private readonly api = inject(Api);
+  /** PointQR team: one field for every company, account, invoice, payment and ticket. */
+  private readonly found = signal<Command[]>([]);
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly theme = inject(ThemeService);
 
   protected readonly open = signal(false);
@@ -187,10 +213,36 @@ export class CommandPalette {
     const q = this.query().trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const all = this.commands();
     if (!q) return all;
-    return all.filter((c) =>
+    const pages = all.filter((c) =>
       c.label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q),
     );
+    return [...this.found(), ...pages];
   });
+
+  constructor() {
+    effect(() => {
+      const term = this.query().trim();
+      clearTimeout(this.searchTimer);
+      if (!this.session.isSuperadmin() || term.length < 2) {
+        this.found.set([]);
+        return;
+      }
+      this.searchTimer = setTimeout(() => {
+        void this.api
+          .invoke(platformSearch, { q: term })
+          .then((rows) =>
+            this.found.set(
+              rows.map((r) => ({
+                label: r.label,
+                hint: `${KINDS[r.kind] ?? r.kind} · ${r.detail}`,
+                run: () => void this.router.navigateByUrl(r.link),
+              })),
+            ),
+          )
+          .catch(() => this.found.set([]));
+      }, 250);
+    });
+  }
 
   toggle(): void {
     this.open.update((v) => !v);

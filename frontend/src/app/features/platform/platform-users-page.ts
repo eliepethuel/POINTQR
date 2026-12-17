@@ -10,6 +10,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { platformCompaniesList } from '../../api/fn/platform/platform-companies-list';
@@ -342,8 +343,9 @@ export class PlatformUsersPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
 
-  protected readonly query = signal('');
-  private readonly search = signal('');
+  private readonly initial = inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '';
+  protected readonly query = signal(this.initial);
+  private readonly search = signal(this.initial);
   protected readonly role = signal('');
   protected readonly company = signal('');
   protected readonly ordering = signal('company__legal_name');

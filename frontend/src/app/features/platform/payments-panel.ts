@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@a
 import { FormsModule } from '@angular/forms';
 
 import { Api } from '../../api/api';
+import { platformPaymentRecheck } from '../../api/fn/platform/platform-payment-recheck';
 import { platformPaymentsConfirm } from '../../api/fn/platform/platform-payments-confirm';
 import { platformPaymentsList } from '../../api/fn/platform/platform-payments-list';
 import { platformPaymentsReject } from '../../api/fn/platform/platform-payments-reject';
@@ -81,6 +82,16 @@ import { ToastService } from '../../shared/ui/toast';
                     >
                       Reçu
                     </button>
+                    @if (p.method !== 'transfer') {
+                      <button
+                        type="button"
+                        class="pq-btn pq-btn-sm"
+                        title="Demander le statut au prestataire de paiement"
+                        (click)="recheck(p)"
+                      >
+                        Revérifier
+                      </button>
+                    }
                     <button type="button" class="pq-btn pq-btn-sm pq-btn-ghost" (click)="reject(p)">
                       Rejeter
                     </button>
@@ -143,6 +154,18 @@ export class PaymentsPanel {
         body: { provider_reference: this.refs[payment.id] ?? '' },
       });
       this.toast.success(`Activé : facture ${invoice.number}.`);
+      this.payments.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
+  }
+
+  /** Never concludes « failed » by itself: asks the aggregator what became of the payment. */
+  protected async recheck(payment: Payment): Promise<void> {
+    try {
+      const r = await this.api.invoke(platformPaymentRecheck, { id: payment.id });
+      if (r.ok) this.toast.success(r.message);
+      else this.toast.error(r.message);
       this.payments.reload();
     } catch (err) {
       this.toast.error(problemMessage(err));
