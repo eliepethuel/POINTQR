@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.accounts.models import User
+from apps.accounts.models import PlatformRole, User
 from apps.audit.services import record
 from apps.tenancy.context import tenant_context
 
@@ -20,7 +20,7 @@ class Command(BaseCommand):
         parser.add_argument("--username", help="Identifiant ; demandé s'il est absent.")
         parser.add_argument(
             "--role",
-            choices=["superadmin", "support", "finance"],
+            choices=PlatformRole.values,
             default="superadmin",
             help="Rôle dans l'équipe PointQR (EF-49) ; super-administrateur par défaut.",
         )
