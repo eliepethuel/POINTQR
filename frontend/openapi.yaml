@@ -406,6 +406,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/InviteAll'
           description: ''
+  /api/v1/announcements/banners/:
+    get:
+      operationId: announcements_banners
+      description: Announcements shown as a banner in the company's application.
+      tags:
+      - announcements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Banner'
+          description: ''
   /api/v1/audit-logs/:
     get:
       operationId: audit_logs_list
@@ -2454,6 +2471,212 @@ paths:
               schema:
                 $ref: '#/components/schemas/Period'
           description: ''
+  /api/v1/platform-status/:
+    get:
+      operationId: platform_public_status
+      description: 'Sign-up open, maintenance in progress: read by the public pages
+        and the application.'
+      tags:
+      - platform-status
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_Status'
+          description: ''
+  /api/v1/platform/alerts/history/:
+    get:
+      operationId: platform_alert_history
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertEvent'
+          description: ''
+  /api/v1/platform/alerts/status/:
+    post:
+      operationId: platform_alert_status
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertStatusRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/announcements/:
+    get:
+      operationId: platform_announcements_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnnouncementList'
+          description: ''
+    post:
+      operationId: platform_announcements_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/v1/platform/announcements/{id}/:
+    put:
+      operationId: platform_announcements_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) annonce.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+    patch:
+      operationId: platform_announcements_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) annonce.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnnouncementRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/v1/platform/announcements/{id}/send/:
+    post:
+      operationId: platform_announcements_send
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) annonce.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/v1/platform/announcements/audience/:
+    get:
+      operationId: platform_announcements_audience
+      parameters:
+      - in: query
+        name: audience
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: value
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AudienceCount'
+          description: ''
   /api/v1/platform/audit/:
     get:
       operationId: platform_audit_list
@@ -2601,6 +2824,20 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/v1/platform/backups/:
+    get:
+      operationId: platform_backups
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Backups'
           description: ''
   /api/v1/platform/companies/:
     get:
@@ -3085,6 +3322,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/platform/financial-report/:
+    get:
+      operationId: platform_financial_report
+      description: The year's paid payments as an Excel workbook, for the accountant
+        (traced).
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - bin
+          - json
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/platform/integrations/:
+    get:
+      operationId: platform_integrations
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Integration'
+          description: ''
+  /api/v1/platform/integrations/{key}/test/:
+    post:
+      operationId: platform_integrations_test
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestResult'
+          description: ''
   /api/v1/platform/invoices/:
     get:
       operationId: platform_invoices_list
@@ -3165,6 +3467,20 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/v1/platform/monitoring/:
+    get:
+      operationId: platform_monitoring
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoring'
           description: ''
   /api/v1/platform/offers/:
     get:
@@ -3320,6 +3636,180 @@ paths:
               schema:
                 $ref: '#/components/schemas/ControlOverview'
           description: ''
+  /api/v1/platform/partners/:
+    get:
+      operationId: platform_partners_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPartnerList'
+          description: ''
+    post:
+      operationId: platform_partners_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Partner'
+          description: ''
+  /api/v1/platform/partners/{id}/:
+    put:
+      operationId: platform_partners_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) partenaire.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Partner'
+          description: ''
+    patch:
+      operationId: platform_partners_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) partenaire.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPartnerRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Partner'
+          description: ''
+  /api/v1/platform/partners/report/:
+    get:
+      operationId: platform_partners_report
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPartnerReportList'
+          description: ''
+  /api/v1/platform/payment-stats/:
+    get:
+      operationId: platform_payment_stats
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStats'
+          description: ''
   /api/v1/platform/payments/:
     get:
       operationId: platform_payments_list
@@ -3392,6 +3882,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Invoice'
           description: ''
+  /api/v1/platform/payments/{id}/recheck/:
+    post:
+      operationId: platform_payment_recheck
+      description: Asks the aggregator again for a pending payment (never decides
+        « failed » by itself).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestResult'
+          description: ''
   /api/v1/platform/payments/{id}/reject/:
     post:
       operationId: platform_payments_reject
@@ -3414,6 +3927,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/Payment'
           description: ''
+  /api/v1/platform/promo-codes/:
+    get:
+      operationId: platform_promo_codes_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPromoCodeList'
+          description: ''
+    post:
+      operationId: platform_promo_codes_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoCodeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoCode'
+          description: ''
+  /api/v1/platform/promo-codes/{id}/:
+    put:
+      operationId: platform_promo_codes_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) code promotionnel.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoCodeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoCode'
+          description: ''
+    patch:
+      operationId: platform_promo_codes_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) code promotionnel.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPromoCodeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoCode'
+          description: ''
   /api/v1/platform/renewals/:
     get:
       operationId: platform_renewals
@@ -3431,6 +4056,185 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Renewal'
+          description: ''
+  /api/v1/platform/retention/:
+    get:
+      operationId: platform_retention
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Retention'
+          description: ''
+  /api/v1/platform/search/:
+    get:
+      operationId: platform_search
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchResult'
+          description: ''
+  /api/v1/platform/settings/:
+    get:
+      operationId: platform_settings
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+          description: ''
+    patch:
+      operationId: platform_settings_update
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformSettingsRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+          description: ''
+  /api/v1/platform/site-content/:
+    get:
+      operationId: platform_site_content_list
+      description: 'Blocks of the public site: edit the draft, then publish (CMS).'
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSiteContentList'
+          description: ''
+  /api/v1/platform/site-content/{key}/:
+    get:
+      operationId: platform_site_content_retrieve
+      description: 'Blocks of the public site: edit the draft, then publish (CMS).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        description: Un(une) valeur unique identifiant ce(cette) contenu du site.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteContent'
+          description: ''
+  /api/v1/platform/site-content/{key}/draft/:
+    put:
+      operationId: platform_site_content_save
+      description: 'Blocks of the public site: edit the draft, then publish (CMS).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        description: Un(une) valeur unique identifiant ce(cette) contenu du site.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteContentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteContent'
+          description: ''
+  /api/v1/platform/site-content/{key}/publish/:
+    post:
+      operationId: platform_site_content_publish
+      description: 'Blocks of the public site: edit the draft, then publish (CMS).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        description: Un(une) valeur unique identifiant ce(cette) contenu du site.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteContent'
           description: ''
   /api/v1/platform/stats/:
     get:
@@ -3641,6 +4445,150 @@ paths:
               schema:
                 $ref: '#/components/schemas/TeamMember'
           description: ''
+  /api/v1/platform/tickets/:
+    get:
+      operationId: platform_tickets_list
+      parameters:
+      - in: query
+        name: assigned
+        schema:
+          type: string
+          enum:
+          - me
+          - none
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: company
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - in: query
+        name: priority
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketList'
+          description: ''
+  /api/v1/platform/tickets/{id}/:
+    get:
+      operationId: platform_tickets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ticket de support.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+    patch:
+      operationId: platform_tickets_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ticket de support.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/platform/tickets/{id}/reply/:
+    post:
+      operationId: platform_tickets_reply
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ticket de support.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
   /api/v1/platform/users/:
     get:
       operationId: platform_users_list
@@ -3784,6 +4732,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformUser'
+          description: ''
+  /api/v1/platform/webhooks/:
+    get:
+      operationId: platform_webhooks_list
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - in: query
+        name: outcome
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWebhookEventList'
           description: ''
   /api/v1/report-schedules/:
     get:
@@ -4694,6 +5685,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/LegalVersions'
           description: ''
+  /api/v1/site-content/:
+    get:
+      operationId: site_content
+      description: 'What the public site shows: the published blocks only.'
+      tags:
+      - site-content
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicSiteContent'
+          description: ''
   /api/v1/sites/:
     get:
       operationId: sites_list
@@ -4940,6 +5948,122 @@ paths:
       responses:
         '202':
           description: No response body
+  /api/v1/support/tickets/:
+    get:
+      operationId: support_tickets_list
+      description: '« Assistance PointQR » of a company: its administrators write
+        to the PointQR team.'
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: L'index initial depuis lequel retourner les résultats.
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - support
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketList'
+          description: ''
+    post:
+      operationId: support_tickets_create
+      description: '« Assistance PointQR » of a company: its administrators write
+        to the PointQR team.'
+      tags:
+      - support
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/support/tickets/{id}/:
+    get:
+      operationId: support_tickets_retrieve
+      description: '« Assistance PointQR » of a company: its administrators write
+        to the PointQR team.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ticket de support.
+        required: true
+      tags:
+      - support
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/support/tickets/{id}/reply/:
+    post:
+      operationId: support_tickets_reply
+      description: '« Assistance PointQR » of a company: its administrators write
+        to the PointQR team.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ticket de support.
+        required: true
+      tags:
+      - support
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
   /api/v1/users/:
     get:
       operationId: users_list
@@ -5495,6 +6619,150 @@ components:
         * `inactive` - Inactif
         * `pending` - En attente
         * `deleted` - Supprimé
+    AlertEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        key:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status643Enum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        actor_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor_label
+      - created_at
+      - id
+      - key
+      - note
+      - status
+      - title
+    AlertStatusRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 64
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        status:
+          $ref: '#/components/schemas/Status643Enum'
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - key
+      - status
+      - title
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          title: Titre
+          maxLength: 200
+        body:
+          type: string
+          title: Message
+          maxLength: 4000
+        level:
+          $ref: '#/components/schemas/Level0b6Enum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        audience_value:
+          type: string
+          maxLength: 120
+        in_app:
+          type: boolean
+        by_email:
+          type: boolean
+        banner:
+          type: boolean
+        banner_until:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        companies_reached:
+          type: integer
+          readOnly: true
+        recipients:
+          type: integer
+          readOnly: true
+      required:
+      - body
+      - companies_reached
+      - created_at
+      - id
+      - recipients
+      - sent_at
+      - title
+    AnnouncementRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          title: Titre
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          title: Message
+          maxLength: 4000
+        level:
+          $ref: '#/components/schemas/Level0b6Enum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        audience_value:
+          type: string
+          maxLength: 120
+        in_app:
+          type: boolean
+        by_email:
+          type: boolean
+        banner:
+          type: boolean
+        banner_until:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - body
+      - title
     ApproveJoinRequest:
       type: object
       description: What the administrator gives a member who joined with a collective
@@ -5591,6 +6859,29 @@ components:
       - end_date
       - schedule
       - start_date
+    AudienceCount:
+      type: object
+      properties:
+        companies:
+          type: integer
+      required:
+      - companies
+    AudienceEnum:
+      enum:
+      - all
+      - free
+      - paying
+      - offer
+      - sector
+      - expiring
+      type: string
+      description: |-
+        * `all` - Toutes les entreprises
+        * `free` - Entreprises gratuites
+        * `paying` - Entreprises payantes
+        * `offer` - Une offre
+        * `sector` - Un secteur
+        * `expiring` - Abonnement expirant sous 30 jours
     AuditLog:
       type: object
       properties:
@@ -5664,6 +6955,54 @@ components:
           format: date-time
       required:
       - step
+    BackupFile:
+      type: object
+      properties:
+        name:
+          type: string
+        size_bytes:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - name
+      - size_bytes
+    Backups:
+      type: object
+      properties:
+        folder_visible:
+          type: boolean
+        location:
+          type: string
+        keep_days:
+          type: integer
+        last:
+          allOf:
+          - $ref: '#/components/schemas/BackupFile'
+          nullable: true
+        fresh:
+          type: boolean
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/BackupFile'
+        last_restore_test_at:
+          type: string
+          format: date
+          nullable: true
+        last_restore_test_note:
+          type: string
+      required:
+      - files
+      - folder_visible
+      - fresh
+      - keep_days
+      - last
+      - last_restore_test_at
+      - last_restore_test_note
+      - location
     BadgeBatchRequestRequest:
       type: object
       properties:
@@ -5693,6 +7032,36 @@ components:
           default: false
       required:
       - token
+    Banner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          title: Titre
+        body:
+          type: string
+          readOnly: true
+          title: Message
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Level0b6Enum'
+          readOnly: true
+        banner_until:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - banner_until
+      - body
+      - id
+      - level
+      - title
     BatchItemResult:
       type: object
       properties:
@@ -5736,6 +7105,26 @@ components:
     BlankEnum:
       enum:
       - ''
+    Category22aEnum:
+      enum:
+      - login
+      - checkin
+      - billing
+      - payment
+      - setup
+      - plan
+      - technical
+      - suggestion
+      type: string
+      description: |-
+        * `login` - Problème de connexion
+        * `checkin` - Problème de pointage QR
+        * `billing` - Erreur de facturation
+        * `payment` - Problème de paiement
+        * `setup` - Problème de configuration
+        * `plan` - Changement d'abonnement
+        * `technical` - Problème technique
+        * `suggestion` - Suggestion d'amélioration
     ChangeOwnerRequest:
       type: object
       properties:
@@ -6369,19 +7758,40 @@ components:
         key:
           type: string
         level:
-          $ref: '#/components/schemas/LevelEnum'
+          $ref: '#/components/schemas/Level725Enum'
         title:
           type: string
         detail:
           type: string
         link:
           type: string
+        status:
+          $ref: '#/components/schemas/ControlAlertStatusEnum'
+        note:
+          type: string
+        handled_by:
+          type: string
       required:
       - detail
+      - handled_by
       - key
       - level
       - link
+      - note
+      - status
       - title
+    ControlAlertStatusEnum:
+      enum:
+      - new
+      - in_progress
+      - resolved
+      - ignored
+      type: string
+      description: |-
+        * `new` - new
+        * `in_progress` - in_progress
+        * `resolved` - resolved
+        * `ignored` - ignored
     ControlEvent:
       type: object
       properties:
@@ -6393,7 +7803,7 @@ components:
         label:
           type: string
         level:
-          $ref: '#/components/schemas/LevelEnum'
+          $ref: '#/components/schemas/Level725Enum'
         company_id:
           type: string
           format: uuid
@@ -6683,6 +8093,19 @@ components:
       - todo
       - trend
       - units
+    Database:
+      type: object
+      properties:
+        size_bytes:
+          type: integer
+        connections:
+          type: integer
+        active:
+          type: integer
+      required:
+      - active
+      - connections
+      - size_bytes
     DecideRequest:
       type: object
       properties:
@@ -6827,6 +8250,23 @@ components:
         * `out` - Sortie
         * `break_out` - Début de pause
         * `break_in` - Fin de pause
+    Disk:
+      type: object
+      properties:
+        total_bytes:
+          type: integer
+        used_bytes:
+          type: integer
+        free_bytes:
+          type: integer
+        used_pct:
+          type: number
+          format: double
+      required:
+      - free_bytes
+      - total_bytes
+      - used_bytes
+      - used_pct
     Exception:
       type: object
       properties:
@@ -7115,6 +8555,44 @@ components:
           default: false
       required:
       - file
+    Integration:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+        mode:
+          type: string
+        configured:
+          type: boolean
+        detail:
+          type: string
+        webhook_url:
+          type: string
+        webhooks_30_days:
+          type: object
+          additionalProperties:
+            type: integer
+        last_event_at:
+          type: string
+          format: date-time
+          nullable: true
+        testable:
+          type: boolean
+      required:
+      - configured
+      - detail
+      - key
+      - last_event_at
+      - mode
+      - name
+      - provider
+      - testable
+      - webhook_url
+      - webhooks_30_days
     Invitation:
       type: object
       properties:
@@ -7510,7 +8988,23 @@ components:
       - signup_enabled
       - terms_version
       - trial_days
-    LevelEnum:
+    Level0b6Enum:
+      enum:
+      - info
+      - maintenance
+      - update
+      - commercial
+      - billing
+      - security
+      type: string
+      description: |-
+        * `info` - Information
+        * `maintenance` - Maintenance
+        * `update` - Mise à jour
+        * `commercial` - Annonce commerciale
+        * `billing` - Rappel de facturation
+        * `security` - Alerte de sécurité
+    Level725Enum:
       enum:
       - info
       - warning
@@ -7612,6 +9106,36 @@ components:
       - roles
       - support_ends_at
       - username
+    MethodStats:
+      type: object
+      properties:
+        method:
+          type: string
+        label:
+          type: string
+        attempts:
+          type: integer
+        paid:
+          type: integer
+        failed:
+          type: integer
+        pending:
+          type: integer
+        amount_ttc:
+          type: integer
+        success_rate_pct:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - amount_ttc
+      - attempts
+      - failed
+      - label
+      - method
+      - paid
+      - pending
+      - success_rate_pct
     MfaSkipRequest:
       type: object
       properties:
@@ -7633,6 +9157,25 @@ components:
       required:
       - code
       - mfa_token
+    Minute:
+      type: object
+      properties:
+        minute:
+          type: integer
+        requests:
+          type: integer
+        errors_4xx:
+          type: integer
+        errors_5xx:
+          type: integer
+        mean_ms:
+          type: integer
+      required:
+      - errors_4xx
+      - errors_5xx
+      - mean_ms
+      - minute
+      - requests
     MobileStatus:
       type: object
       properties:
@@ -7689,6 +9232,34 @@ components:
         * `B` - QR personnel scanné par la borne
         * `C` - Badge imprimé
         * `D` - QR du site sans borne
+    Monitoring:
+      type: object
+      properties:
+        checked_at:
+          type: string
+          format: date-time
+        version:
+          type: string
+        requests:
+          $ref: '#/components/schemas/Requests'
+        database:
+          $ref: '#/components/schemas/Database'
+        queue:
+          $ref: '#/components/schemas/Queue'
+        disk:
+          $ref: '#/components/schemas/Disk'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskRun'
+      required:
+      - checked_at
+      - database
+      - disk
+      - queue
+      - requests
+      - tasks
+      - version
     MyHistory:
       type: object
       properties:
@@ -7754,6 +9325,8 @@ components:
       - checkin
       - late
       - device
+      - announcement
+      - support
       type: string
       description: |-
         * `missing_exit` - Oubli de sortie
@@ -7767,6 +9340,8 @@ components:
         * `checkin` - Pointage
         * `late` - Retard
         * `device` - Téléphone
+        * `announcement` - Annonce PointQR
+        * `support` - Assistance PointQR
     NullEnum:
       enum:
       - null
@@ -8050,6 +9625,9 @@ components:
           allOf:
           - $ref: '#/components/schemas/PaymentMethodEnum'
           default: transfer
+        promo_code:
+          type: string
+          maxLength: 32
         phone:
           type: string
           writeOnly: true
@@ -8146,6 +9724,20 @@ components:
           nullable: true
       required:
       - name
+    OutcomeEnum:
+      enum:
+      - processed
+      - ignored
+      - rejected
+      - unknown
+      - error
+      type: string
+      description: |-
+        * `processed` - Traité
+        * `ignored` - Ignoré
+        * `rejected` - Refusé (signature ou contenu)
+        * `unknown` - Paiement inconnu
+        * `error` - Erreur
     PaginatedAgentList:
       type: object
       required:
@@ -8169,6 +9761,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Agent'
+    PaginatedAnnouncementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Announcement'
     PaginatedAssignmentList:
       type: object
       required:
@@ -8437,6 +10052,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrgUnit'
+    PaginatedPartnerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Partner'
+    PaginatedPartnerReportList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartnerReport'
     PaginatedPaymentList:
       type: object
       required:
@@ -8548,6 +10209,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlatformUser'
+    PaginatedPromoCodeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromoCode'
     PaginatedReportJobList:
       type: object
       required:
@@ -8640,6 +10324,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Schedule'
+    PaginatedSiteContentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteContent'
     PaginatedSiteList:
       type: object
       required:
@@ -8709,6 +10416,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TeamMember'
+    PaginatedTicketList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
     PaginatedUserList:
       type: object
       required:
@@ -8732,6 +10462,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PaginatedWebhookEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
     PaginatedWorkDayList:
       type: object
       required:
@@ -8820,6 +10573,108 @@ components:
       required:
       - name
       - site
+    Partner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Nom
+          maxLength: 150
+        contact_name:
+          type: string
+          title: Contact
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 32
+        commission_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Commission (%)
+        is_active:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 500
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+    PartnerReport:
+      type: object
+      properties:
+        partner_id:
+          type: string
+          format: uuid
+        partner:
+          type: string
+        commission_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        payments:
+          type: integer
+        amount_ht:
+          type: integer
+        commission:
+          type: integer
+      required:
+      - amount_ht
+      - commission
+      - commission_percent
+      - partner
+      - partner_id
+      - payments
+    PartnerRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 150
+        contact_name:
+          type: string
+          title: Contact
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 32
+        commission_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Commission (%)
+        is_active:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 500
+      required:
+      - name
     PatchedAgentRequest:
       type: object
       properties:
@@ -8869,6 +10724,36 @@ components:
           title: Horaire
         status:
           $ref: '#/components/schemas/AgentStatusEnum'
+    PatchedAnnouncementRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          title: Titre
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          title: Message
+          maxLength: 4000
+        level:
+          $ref: '#/components/schemas/Level0b6Enum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        audience_value:
+          type: string
+          maxLength: 120
+        in_app:
+          type: boolean
+        by_email:
+          type: boolean
+        banner:
+          type: boolean
+        banner_until:
+          type: string
+          format: date-time
+          nullable: true
     PatchedAssignmentRequest:
       type: object
       properties:
@@ -9131,6 +11016,70 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedPartnerRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 150
+        contact_name:
+          type: string
+          title: Contact
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 32
+        commission_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Commission (%)
+        is_active:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 500
+    PatchedPlatformSettingsRequest:
+      type: object
+      properties:
+        signup_open:
+          type: boolean
+          title: Inscriptions ouvertes
+        maintenance_mode:
+          type: boolean
+          title: Mode maintenance
+        maintenance_message:
+          type: string
+          maxLength: 300
+        renewal_reminder_days:
+          type: array
+          items:
+            type: integer
+            maximum: 365
+            minimum: 1
+          maxItems: 6
+        grace_days:
+          type: integer
+          maximum: 90
+          minimum: 0
+        failed_payment_reminder:
+          type: boolean
+        last_restore_test_at:
+          type: string
+          format: date
+          nullable: true
+        last_restore_test_note:
+          type: string
+          maxLength: 300
     PatchedProfileRequest:
       type: object
       properties:
@@ -9154,6 +11103,47 @@ components:
             format: email
           - type: string
             maxLength: 0
+    PatchedPromoCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        description:
+          type: string
+          maxLength: 200
+        percent:
+          type: integer
+          maximum: 100
+          minimum: 1
+          title: Remise (%)
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        max_uses:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Utilisations maximum
+        offers:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        partner:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
     PatchedReportScheduleRequest:
       type: object
       properties:
@@ -9270,6 +11260,17 @@ components:
           type: string
           writeOnly: true
           minLength: 12
+    PatchedTicketUpdateRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusD30Enum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        assigned_to:
+          type: string
+          format: uuid
+          nullable: true
     PatchedUserRequest:
       type: object
       description: Company accounts and their roles (EF-40, ADR-0016).
@@ -9437,6 +11438,44 @@ components:
         * `mtn_momo` - MTN MoMo
         * `moov_money` - Moov Money
         * `djamo` - Djamo
+    PaymentStats:
+      type: object
+      properties:
+        days:
+          type: integer
+        attempts:
+          type: integer
+        paid:
+          type: integer
+        failed:
+          type: integer
+        pending:
+          type: integer
+        amount_ttc:
+          type: integer
+        amount_ht:
+          type: integer
+        vat:
+          type: integer
+        mean_confirmation_minutes:
+          type: number
+          format: double
+          nullable: true
+        by_method:
+          type: array
+          items:
+            $ref: '#/components/schemas/MethodStats'
+      required:
+      - amount_ht
+      - amount_ttc
+      - attempts
+      - by_method
+      - days
+      - failed
+      - mean_confirmation_minutes
+      - paid
+      - pending
+      - vat
     PaymentStatusEnum:
       enum:
       - pending
@@ -9735,11 +11774,54 @@ components:
       - superadmin
       - support
       - finance
+      - tech
+      - auditor
       type: string
       description: |-
         * `superadmin` - Super-administrateur
         * `support` - Support
         * `finance` - Finance
+        * `tech` - Technique
+        * `auditor` - Auditeur
+    PlatformSettings:
+      type: object
+      properties:
+        signup_open:
+          type: boolean
+          title: Inscriptions ouvertes
+        maintenance_mode:
+          type: boolean
+          title: Mode maintenance
+        maintenance_message:
+          type: string
+          maxLength: 300
+        renewal_reminder_days:
+          type: array
+          items:
+            type: integer
+            maximum: 365
+            minimum: 1
+          maxItems: 6
+        grace_days:
+          type: integer
+          maximum: 90
+          minimum: 0
+        failed_payment_reminder:
+          type: boolean
+        last_restore_test_at:
+          type: string
+          format: date
+          nullable: true
+        last_restore_test_note:
+          type: string
+          maxLength: 300
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - renewal_reminder_days
+      - updated_at
     PlatformStats:
       type: object
       properties:
@@ -9854,6 +11936,16 @@ components:
       required:
       - caption
       - token
+    PriorityEnum:
+      enum:
+      - normal
+      - high
+      - critical
+      type: string
+      description: |-
+        * `normal` - Normale
+        * `high` - Élevée
+        * `critical` - Critique
     Profile:
       type: object
       properties:
@@ -9922,6 +12014,121 @@ components:
       - platform_role
       - site_name
       - username
+    PromoCode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 32
+        description:
+          type: string
+          maxLength: 200
+        percent:
+          type: integer
+          maximum: 100
+          minimum: 1
+          title: Remise (%)
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        max_uses:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Utilisations maximum
+        uses:
+          type: integer
+          readOnly: true
+          title: Utilisations
+        offers:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        partner:
+          type: string
+          format: uuid
+          nullable: true
+        partner_name:
+          type: string
+          readOnly: true
+          default: ''
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - partner_name
+      - percent
+      - uses
+    PromoCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        description:
+          type: string
+          maxLength: 200
+        percent:
+          type: integer
+          maximum: 100
+          minimum: 1
+          title: Remise (%)
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        max_uses:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Utilisations maximum
+        offers:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        partner:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - code
+      - percent
+    PublicSiteContent:
+      type: object
+      properties:
+        key:
+          type: string
+        content: {}
+      required:
+      - content
+      - key
     PushEndpointRequest:
       type: object
       properties:
@@ -9959,6 +12166,17 @@ components:
       - auth
       - endpoint
       - p256dh
+    Queue:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        waiting:
+          type: integer
+          nullable: true
+      required:
+      - ok
+      - waiting
     Quote:
       type: object
       properties:
@@ -9984,6 +12202,10 @@ components:
           type: integer
         amount_ttc:
           type: integer
+        promo_code:
+          type: string
+          readOnly: true
+          default: ''
       required:
       - amount_ht
       - amount_ttc
@@ -9992,6 +12214,7 @@ components:
       - discount
       - kind
       - months
+      - promo_code
       - quantity
       - vat
       - vat_rate
@@ -10407,6 +12630,31 @@ components:
         * `approved` - Validée
         * `rejected` - Refusée
         * `cancelled` - Annulée
+    Requests:
+      type: object
+      properties:
+        requests:
+          type: integer
+        requests_per_minute:
+          type: number
+          format: double
+        errors_4xx:
+          type: integer
+        errors_5xx:
+          type: integer
+        mean_ms:
+          type: integer
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/Minute'
+      required:
+      - errors_4xx
+      - errors_5xx
+      - mean_ms
+      - requests
+      - requests_per_minute
+      - series
     ResetLink:
       type: object
       properties:
@@ -10454,6 +12702,59 @@ components:
         * `accepted` - Accepté
         * `refused` - Refusé
         * `ignored` - Ignoré (doublon)
+    Retention:
+      type: object
+      properties:
+        paying_now:
+          type: integer
+        lost_now:
+          type: integer
+        payers_ever:
+          type: integer
+        renewal_rate_pct:
+          type: number
+          format: double
+          nullable: true
+        mean_paid_months:
+          type: number
+          format: double
+          nullable: true
+        free_to_paid:
+          type: integer
+        by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionMonth'
+        sectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sector'
+      required:
+      - by_month
+      - free_to_paid
+      - lost_now
+      - mean_paid_months
+      - payers_ever
+      - paying_now
+      - renewal_rate_pct
+      - sectors
+    RetentionMonth:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        new_companies:
+          type: integer
+        lost:
+          type: integer
+        new_paying:
+          type: integer
+      required:
+      - lost
+      - month
+      - new_companies
+      - new_paying
     RoleEnum:
       enum:
       - owner
@@ -10566,6 +12867,49 @@ components:
           title: Seuil d'heures supplémentaires (min)
       required:
       - name
+    SearchResult:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/SearchResultKindEnum'
+        id:
+          type: string
+        label:
+          type: string
+        detail:
+          type: string
+        link:
+          type: string
+      required:
+      - detail
+      - id
+      - kind
+      - label
+      - link
+    SearchResultKindEnum:
+      enum:
+      - company
+      - user
+      - invoice
+      - payment
+      - ticket
+      type: string
+      description: |-
+        * `company` - company
+        * `user` - user
+        * `invoice` - invoice
+        * `payment` - payment
+        * `ticket` - ticket
+    Sector:
+      type: object
+      properties:
+        sector:
+          type: string
+        companies:
+          type: integer
+      required:
+      - companies
+      - sector
     SessionsEnded:
       type: object
       properties:
@@ -10706,6 +13050,37 @@ components:
       - latitude
       - longitude
       - name
+    SiteContent:
+      type: object
+      properties:
+        key:
+          type: string
+          readOnly: true
+        draft: {}
+        published:
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        has_unpublished_changes:
+          type: boolean
+          readOnly: true
+      required:
+      - has_unpublished_changes
+      - key
+      - published
+      - published_at
+      - updated_at
+    SiteContentRequest:
+      type: object
+      properties:
+        draft: {}
     SiteRequest:
       type: object
       properties:
@@ -10762,6 +13137,32 @@ components:
       description: |-
         * `pending` - pending
         * `confirm_email` - confirm_email
+    Status643Enum:
+      enum:
+      - new
+      - in_progress
+      - resolved
+      - ignored
+      type: string
+      description: |-
+        * `new` - Nouvelle
+        * `in_progress` - En cours de traitement
+        * `resolved` - Résolue
+        * `ignored` - Ignorée
+    StatusD30Enum:
+      enum:
+      - open
+      - in_progress
+      - waiting
+      - resolved
+      - closed
+      type: string
+      description: |-
+        * `open` - Ouvert
+        * `in_progress` - En cours
+        * `waiting` - En attente du client
+        * `resolved` - Résolu
+        * `closed` - Fermé
     StepEnum:
       enum:
       - authenticated
@@ -11036,6 +13437,24 @@ components:
       - category
       - message
       - subject
+    TaskRun:
+      type: object
+      properties:
+        name:
+          type: string
+        task:
+          type: string
+        last_run_at:
+          type: string
+          format: date-time
+          nullable: true
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - last_run_at
+      - name
+      - task
     TeamMember:
       type: object
       description: 'An account of the PointQR team (EF-49): super-administrator, support
@@ -11113,6 +13532,230 @@ components:
       required:
       - platform_role
       - username
+    TestResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+      required:
+      - message
+      - ok
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        company_id:
+          type: string
+          format: uuid
+          readOnly: true
+        company_name:
+          type: string
+          readOnly: true
+        requester_label:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+          title: Sujet
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Category22aEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusD30Enum'
+          readOnly: true
+        assigned_to:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        assigned_to_label:
+          type: string
+          readOnly: true
+        messages_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        first_response_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - assigned_to
+      - assigned_to_label
+      - category
+      - company_id
+      - company_name
+      - created_at
+      - first_response_at
+      - id
+      - messages_count
+      - priority
+      - reference
+      - requester_label
+      - resolved_at
+      - status
+      - subject
+      - updated_at
+    TicketCreateRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 5
+          maxLength: 200
+        category:
+          $ref: '#/components/schemas/Category22aEnum'
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          default: normal
+        body:
+          type: string
+          minLength: 10
+          maxLength: 5000
+        attachment:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - body
+      - category
+      - subject
+    TicketDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        company_id:
+          type: string
+          format: uuid
+          readOnly: true
+        company_name:
+          type: string
+          readOnly: true
+        requester_label:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+          title: Sujet
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Category22aEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusD30Enum'
+          readOnly: true
+        assigned_to:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        assigned_to_label:
+          type: string
+          readOnly: true
+        messages_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        first_response_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - assigned_to
+      - assigned_to_label
+      - category
+      - company_id
+      - company_name
+      - created_at
+      - first_response_at
+      - id
+      - messages
+      - messages_count
+      - priority
+      - reference
+      - requester_label
+      - resolved_at
+      - status
+      - subject
+      - updated_at
+    TicketReplyRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 2
+          maxLength: 5000
+        internal:
+          type: boolean
+          default: false
+        attachment:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - body
     TopicEnum:
       enum:
       - demo
@@ -11230,6 +13873,47 @@ components:
       required:
       - roles
       - username
+    WebhookEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        outcome:
+          allOf:
+          - $ref: '#/components/schemas/OutcomeEnum'
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+          title: Statut annoncé
+        reference:
+          type: string
+          readOnly: true
+        payment_reference:
+          type: string
+          readOnly: true
+          default: ''
+        detail:
+          type: string
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - detail
+      - id
+      - outcome
+      - payment_reference
+      - provider
+      - received_at
+      - reference
+      - status
     WorkDay:
       type: object
       properties:
@@ -11663,6 +14347,19 @@ components:
       - name
       - present
       - radius_m
+    _Status:
+      type: object
+      properties:
+        signup_open:
+          type: boolean
+        maintenance_mode:
+          type: boolean
+        maintenance_message:
+          type: string
+      required:
+      - maintenance_message
+      - maintenance_mode
+      - signup_open
     _Todo:
       type: object
       properties:

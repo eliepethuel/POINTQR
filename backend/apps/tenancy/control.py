@@ -39,13 +39,22 @@ class Viewer:
 
     finance: bool
     support: bool
+    tech: bool = False
 
 
 def viewer_for(user: Any) -> Viewer:
     role = getattr(user, "platform_role", "")
     return Viewer(
-        finance=role in {"superadmin", "finance"}, support=role in {"superadmin", "support"}
+        finance=role in {"superadmin", "finance", "auditor"},
+        support=role in {"superadmin", "support"},
+        tech=role in {"superadmin", "tech"},
     )
+
+
+def _follow(alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    from apps.control.services import with_follow_up
+
+    return with_follow_up(alerts)
 
 
 def overview(user: Any, today: date | None = None) -> dict[str, Any]:
@@ -63,7 +72,7 @@ def overview(user: Any, today: date | None = None) -> dict[str, Any]:
         "health": _health(),
         "finance": None,
         "activity": _activity(viewer),
-        "alerts": _alerts(viewer, today),
+        "alerts": _follow(_alerts(viewer, today)),
     }
     if viewer.finance:
         data["finance"] = _finance(today)
@@ -150,13 +159,13 @@ def _finance(today: date) -> dict[str, Any]:
         .values("month")
         .annotate(ht=Sum("amount_ht"), ttc=Sum("amount_ttc"), n=Count("id"))
     )
-    by_month = {_as_date(r["month"]): r for r in rows}
-    series = [
+    by_month: dict[date, dict[str, Any]] = {_as_date(r["month"]): dict(r) for r in rows}
+    series: list[dict[str, Any]] = [
         {
             "month": m,
-            "amount_ht": (by_month.get(m) or {}).get("ht") or 0,
-            "amount_ttc": (by_month.get(m) or {}).get("ttc") or 0,
-            "payments": (by_month.get(m) or {}).get("n") or 0,
+            "amount_ht": int(by_month.get(m, {}).get("ht") or 0),
+            "amount_ttc": int(by_month.get(m, {}).get("ttc") or 0),
+            "payments": int(by_month.get(m, {}).get("n") or 0),
         }
         for m in months
     ]
@@ -235,11 +244,12 @@ def _activity(viewer: Viewer, limit: int = 20) -> list[dict[str, Any]]:
             .exclude(status=Payment.Status.PENDING)
             .order_by("-created_at")[:limit]
         ):
-            label = {
-                Payment.Status.PAID: "Paiement confirmé",
-                Payment.Status.FAILED: "Paiement échoué",
-                Payment.Status.CANCELLED: "Paiement annulé",
-            }.get(p.status, "Paiement")
+            labels: dict[str, str] = {
+                Payment.Status.PAID.value: "Paiement confirmé",
+                Payment.Status.FAILED.value: "Paiement échoué",
+                Payment.Status.CANCELLED.value: "Paiement annulé",
+            }
+            label = labels.get(str(p.status), "Paiement")
             events.append(
                 _event(
                     p.paid_at or p.created_at,
@@ -321,6 +331,55 @@ def _alerts(viewer: Viewer, today: date) -> list[dict[str, Any]]:
                     "detail": ", ".join(r["company"] for r in expiring[:3])
                     + ("…" if len(expiring) > 3 else ""),
                     "link": "renouvellements",
+                }
+            )
+    if viewer.support:
+        from apps.control.models import SupportTicket
+
+        waiting = SupportTicket.objects.filter(status=SupportTicket.Status.OPEN).count()
+        critical = SupportTicket.objects.filter(
+            priority=SupportTicket.Priority.CRITICAL,
+            status__in=[SupportTicket.Status.OPEN, SupportTicket.Status.IN_PROGRESS],
+        ).count()
+        if waiting:
+            alerts.append(
+                {
+                    "key": "tickets_open",
+                    "level": "danger" if critical else "warning",
+                    "title": f"{waiting} ticket(s) de support sans réponse",
+                    "detail": f"dont {critical} critique(s)" if critical else "À traiter.",
+                    "link": "support",
+                }
+            )
+    if viewer.finance or viewer.tech:
+        from apps.billing.models import WebhookEvent
+
+        bad = WebhookEvent.objects.filter(
+            outcome__in=[WebhookEvent.Outcome.ERROR, WebhookEvent.Outcome.REJECTED],
+            received_at__gte=timezone.now() - timedelta(days=1),
+        ).count()
+        if bad:
+            alerts.append(
+                {
+                    "key": "webhooks",
+                    "level": "danger",
+                    "title": f"{bad} notification(s) du prestataire en échec (24 h)",
+                    "detail": "Signature refusée ou paiement introuvable : à vérifier.",
+                    "link": "integrations",
+                }
+            )
+    if viewer.tech:
+        from apps.control.ops import backups
+
+        state = backups()
+        if state["folder_visible"] and not state["fresh"]:
+            alerts.append(
+                {
+                    "key": "backup_stale",
+                    "level": "danger",
+                    "title": "Aucune sauvegarde récente de la base",
+                    "detail": "La dernière date de plus de 26 h.",
+                    "link": "technique",
                 }
             )
     for check in _health():

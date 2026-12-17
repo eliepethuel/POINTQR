@@ -22,6 +22,7 @@ class OrderSerializer(serializers.Serializer[Any]):
     method = serializers.ChoiceField(
         choices=Payment.Method.choices, default=Payment.Method.TRANSFER
     )
+    promo_code = serializers.CharField(required=False, allow_blank=True, max_length=32)
     phone = serializers.CharField(
         required=False,
         allow_blank=True,
@@ -42,6 +43,7 @@ class QuoteSerializer(serializers.Serializer[Any]):
     vat_rate = serializers.DecimalField(max_digits=4, decimal_places=2)
     vat = serializers.IntegerField()
     amount_ttc = serializers.IntegerField()
+    promo_code = serializers.CharField(source="promo.code", default="", read_only=True)
 
 
 class PaymentSerializer(serializers.ModelSerializer[Payment]):

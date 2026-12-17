@@ -557,6 +557,14 @@ class SignupView(APIView):
 
     @extend_schema(operation_id="signup_create", request=SignupSerializer, responses={202: None})
     def post(self, request: Request) -> Response:
+        from apps.control.services import platform_settings
+
+        if not platform_settings().signup_open:
+            raise DomainError(
+                "Les inscriptions sont momentanément fermées : contactez l'équipe PointQR.",
+                code="signup_closed",
+                status_code=403,
+            )
         payload = SignupSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         if not payload.validated_data.get("website"):  # a filled honeypot is silently ignored

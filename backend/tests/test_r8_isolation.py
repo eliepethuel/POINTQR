@@ -13,6 +13,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
+from apps.billing.models import Partner, PromoCode, WebhookEvent
+from apps.control.models import Announcement, SiteContent
 from apps.tenancy.models import Company, Offer, Subscription
 from tests import factories
 
@@ -22,7 +24,18 @@ PRIVILEGED_ROLES = (Role.OWNER, Role.AGENT)
 
 #: Platform tables (no company column): the companies, their contracts and the shared offer
 #: catalogue (ADR-0017), served by console or public routes.
-PLATFORM_MODELS = {Company, Subscription, Offer}
+
+PLATFORM_MODELS = {
+    Company,
+    Subscription,
+    Offer,
+    # Control Center: PointQR team only (test_platform_routes_refuse_company_users).
+    Announcement,
+    Partner,
+    PromoCode,
+    SiteContent,
+    WebhookEvent,
+}
 
 
 def _factories() -> dict[type, Callable[[Company], Any]]:

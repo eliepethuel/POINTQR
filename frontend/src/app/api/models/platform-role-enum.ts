@@ -5,5 +5,7 @@
  * * `superadmin` - Super-administrateur
  * * `support` - Support
  * * `finance` - Finance
+ * * `tech` - Technique
+ * * `auditor` - Auditeur
  */
-export type PlatformRoleEnum = 'superadmin' | 'support' | 'finance';
+export type PlatformRoleEnum = 'superadmin' | 'support' | 'finance' | 'tech' | 'auditor';

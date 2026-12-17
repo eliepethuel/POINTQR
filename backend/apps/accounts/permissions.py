@@ -100,5 +100,9 @@ IsPlatformAdmin = platform_permission(PlatformRole.SUPERADMIN)
 IsPlatformSupport = platform_permission(PlatformRole.SUPERADMIN, PlatformRole.SUPPORT)
 #: Payments, invoices, renewals; no client data.
 IsPlatformFinance = platform_permission(PlatformRole.SUPERADMIN, PlatformRole.FINANCE)
+#: Infrastructure, health, integrations, backups, incidents.
+IsPlatformTech = platform_permission(PlatformRole.SUPERADMIN, PlatformRole.TECH)
+#: Reads the audit trail and the reports, changes nothing.
+IsPlatformAudit = platform_permission(PlatformRole.SUPERADMIN, PlatformRole.AUDITOR)
 #: Any team member: the list of companies and the global figures.
 IsPlatformStaff = platform_permission(*PlatformRole.values)

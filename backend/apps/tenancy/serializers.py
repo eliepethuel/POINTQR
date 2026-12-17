@@ -503,7 +503,7 @@ class ControlHealthSerializer(serializers.Serializer[Any]):
 class ControlEventSerializer(serializers.Serializer[Any]):
     at = serializers.DateTimeField()
     kind = serializers.ChoiceField(choices=["company", "subscription", "payment"])
-    label = serializers.CharField()
+    label = serializers.CharField()  # type: ignore[assignment]
     level = serializers.ChoiceField(choices=["info", "warning", "danger"])
     company_id = serializers.UUIDField(allow_null=True)
     company = serializers.CharField()
@@ -515,6 +515,9 @@ class ControlAlertSerializer(serializers.Serializer[Any]):
     title = serializers.CharField()
     detail = serializers.CharField()
     link = serializers.CharField(allow_blank=True)
+    status = serializers.ChoiceField(choices=["new", "in_progress", "resolved", "ignored"])
+    note = serializers.CharField(allow_blank=True)
+    handled_by = serializers.CharField(allow_blank=True)
 
 
 class ControlOverviewSerializer(serializers.Serializer[Any]):
