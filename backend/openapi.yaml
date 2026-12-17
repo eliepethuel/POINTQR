@@ -688,6 +688,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
           description: ''
+  /api/v1/auth/password/change/:
+    post:
+      operationId: auth_password_change
+      description: The signed-in person changes their password; every session ends,
+        so sign in again.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/auth/password/forgot/:
     post:
       operationId: auth_forgot_password
@@ -5637,6 +5655,21 @@ components:
       required:
       - reason
       - user
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+      required:
+      - current_password
+      - new_password
     CheckIn:
       type: object
       properties:
@@ -9773,12 +9806,26 @@ components:
           type: string
           readOnly: true
           nullable: true
+        platform_role:
+          type: string
+          readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
       required:
       - employee_number
       - initials
       - is_agent
       - job_title
+      - last_login
+      - mfa_enabled
       - org_unit_name
+      - platform_role
       - site_name
       - username
     PushEndpointRequest:

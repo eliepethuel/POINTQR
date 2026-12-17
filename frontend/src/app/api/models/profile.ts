@@ -9,9 +9,12 @@ export interface Profile {
   initials: string;
   is_agent: boolean;
   job_title: string | null;
+  last_login: string | null;
   last_name?: string;
+  mfa_enabled: boolean;
   org_unit_name: string | null;
   phone?: string;
+  platform_role: string;
   site_name: string | null;
   username: string;
 }

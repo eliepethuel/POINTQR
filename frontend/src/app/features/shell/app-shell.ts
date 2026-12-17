@@ -76,6 +76,11 @@ export class AppShell {
       .filter((s) => s.items.length > 0);
   });
 
+  /** The name in the top bar opens one's own profile (team) or settings (company). */
+  protected readonly profileLink = computed(() =>
+    this.session.isSuperadmin() ? '/plateforme/profil' : '/app/parametres',
+  );
+
   protected readonly flatItems = computed(() => this.sections().flatMap((s) => s.items));
 
   protected readonly initials = computed(() => {

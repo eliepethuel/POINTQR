@@ -176,6 +176,12 @@ export const routes: Routes = [
           import('./features/platform/platform-invoices-page').then((m) => m.PlatformInvoicesPage),
       },
       {
+        path: 'profil',
+        title: 'Mon profil · Console PointQR',
+        loadComponent: () =>
+          import('./features/platform/platform-profile-page').then((m) => m.PlatformProfilePage),
+      },
+      {
         path: 'journal',
         title: 'Sécurité & audit · Console PointQR',
         canActivate: [platformRoleGuard],

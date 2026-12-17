@@ -45,6 +45,7 @@ export type { BatchResult } from './models/batch-result';
 export type { BillingEnum } from './models/billing-enum';
 export type { BlankEnum } from './models/blank-enum';
 export type { ChangeOwnerRequest } from './models/change-owner-request';
+export type { ChangePasswordRequest } from './models/change-password-request';
 export type { CheckIn } from './models/check-in';
 export type { CheckInOutcome } from './models/check-in-outcome';
 export type { Company } from './models/company';
@@ -306,6 +307,8 @@ export type { AuthMfaSkip$Params as AuthMfaSkip$Params } from './fn/auth/auth-mf
 export { authMfaSkip as authMfaSkip } from './fn/auth/auth-mfa-skip';
 export type { AuthMfaVerify$Params as AuthMfaVerify$Params } from './fn/auth/auth-mfa-verify';
 export { authMfaVerify as authMfaVerify } from './fn/auth/auth-mfa-verify';
+export type { AuthPasswordChange$Params as AuthPasswordChange$Params } from './fn/auth/auth-password-change';
+export { authPasswordChange as authPasswordChange } from './fn/auth/auth-password-change';
 export type { AuthForgotPassword$Params as AuthForgotPassword$Params } from './fn/auth/auth-forgot-password';
 export { authForgotPassword as authForgotPassword } from './fn/auth/auth-forgot-password';
 export type { AuthProfile$Params as AuthProfile$Params } from './fn/auth/auth-profile';
