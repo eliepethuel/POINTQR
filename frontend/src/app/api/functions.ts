@@ -207,6 +207,8 @@ export type { PeriodsClose$Params as PeriodsClose$Params } from './fn/periods/pe
 export { periodsClose as periodsClose } from './fn/periods/periods-close';
 export type { PeriodsReopen$Params as PeriodsReopen$Params } from './fn/periods/periods-reopen';
 export { periodsReopen as periodsReopen } from './fn/periods/periods-reopen';
+export type { PlatformAuditList$Params as PlatformAuditList$Params } from './fn/platform/platform-audit-list';
+export { platformAuditList as platformAuditList } from './fn/platform/platform-audit-list';
 export type { PlatformCompaniesList$Params as PlatformCompaniesList$Params } from './fn/platform/platform-companies-list';
 export { platformCompaniesList as platformCompaniesList } from './fn/platform/platform-companies-list';
 export type { PlatformCompaniesRetrieve$Params as PlatformCompaniesRetrieve$Params } from './fn/platform/platform-companies-retrieve';
@@ -243,6 +245,10 @@ export type { PlatformCompaniesUnlock$Params as PlatformCompaniesUnlock$Params }
 export { platformCompaniesUnlock as platformCompaniesUnlock } from './fn/platform/platform-companies-unlock';
 export type { PlatformCompaniesOnboard$Params as PlatformCompaniesOnboard$Params } from './fn/platform/platform-companies-onboard';
 export { platformCompaniesOnboard as platformCompaniesOnboard } from './fn/platform/platform-companies-onboard';
+export type { PlatformInvoicesList$Params as PlatformInvoicesList$Params } from './fn/platform/platform-invoices-list';
+export { platformInvoicesList as platformInvoicesList } from './fn/platform/platform-invoices-list';
+export type { PlatformInvoicePdf$Params as PlatformInvoicePdf$Params } from './fn/platform/platform-invoice-pdf';
+export { platformInvoicePdf as platformInvoicePdf } from './fn/platform/platform-invoice-pdf';
 export type { PlatformOffersList$Params as PlatformOffersList$Params } from './fn/platform/platform-offers-list';
 export { platformOffersList as platformOffersList } from './fn/platform/platform-offers-list';
 export type { PlatformOffersCreate$Params as PlatformOffersCreate$Params } from './fn/platform/platform-offers-create';
@@ -253,6 +259,8 @@ export type { PlatformOffersUpdate$Params as PlatformOffersUpdate$Params } from 
 export { platformOffersUpdate as platformOffersUpdate } from './fn/platform/platform-offers-update';
 export type { PlatformOffersPartialUpdate$Params as PlatformOffersPartialUpdate$Params } from './fn/platform/platform-offers-partial-update';
 export { platformOffersPartialUpdate as platformOffersPartialUpdate } from './fn/platform/platform-offers-partial-update';
+export type { PlatformOverview$Params as PlatformOverview$Params } from './fn/platform/platform-overview';
+export { platformOverview as platformOverview } from './fn/platform/platform-overview';
 export type { PlatformPaymentsList$Params as PlatformPaymentsList$Params } from './fn/platform/platform-payments-list';
 export { platformPaymentsList as platformPaymentsList } from './fn/platform/platform-payments-list';
 export type { PlatformPaymentsConfirm$Params as PlatformPaymentsConfirm$Params } from './fn/platform/platform-payments-confirm';
@@ -275,6 +283,14 @@ export type { PlatformTeamUpdate$Params as PlatformTeamUpdate$Params } from './f
 export { platformTeamUpdate as platformTeamUpdate } from './fn/platform/platform-team-update';
 export type { PlatformTeamPartialUpdate$Params as PlatformTeamPartialUpdate$Params } from './fn/platform/platform-team-partial-update';
 export { platformTeamPartialUpdate as platformTeamPartialUpdate } from './fn/platform/platform-team-partial-update';
+export type { PlatformUsersList$Params as PlatformUsersList$Params } from './fn/platform/platform-users-list';
+export { platformUsersList as platformUsersList } from './fn/platform/platform-users-list';
+export type { PlatformUsersBlock$Params as PlatformUsersBlock$Params } from './fn/platform/platform-users-block';
+export { platformUsersBlock as platformUsersBlock } from './fn/platform/platform-users-block';
+export type { PlatformUsersEndSessions$Params as PlatformUsersEndSessions$Params } from './fn/platform/platform-users-end-sessions';
+export { platformUsersEndSessions as platformUsersEndSessions } from './fn/platform/platform-users-end-sessions';
+export type { PlatformUsersUnblock$Params as PlatformUsersUnblock$Params } from './fn/platform/platform-users-unblock';
+export { platformUsersUnblock as platformUsersUnblock } from './fn/platform/platform-users-unblock';
 export type { ReportSchedulesList$Params as ReportSchedulesList$Params } from './fn/report-schedules/report-schedules-list';
 export { reportSchedulesList as reportSchedulesList } from './fn/report-schedules/report-schedules-list';
 export type { ReportSchedulesCreate$Params as ReportSchedulesCreate$Params } from './fn/report-schedules/report-schedules-create';
