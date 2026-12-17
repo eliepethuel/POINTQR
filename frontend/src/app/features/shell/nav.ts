@@ -1,6 +1,7 @@
 import {
   LucideBookOpen,
   LucideBuilding2,
+  LucideCircleUser,
   LucideCalendarClock,
   LucideChartColumn,
   LucideClipboardCheck,
@@ -229,6 +230,13 @@ export const PLATFORM_NAV: readonly NavItem[] = [
     roles: [],
     section: 'administration',
     platformRoles: SUPERADMIN,
+  },
+  {
+    label: 'Mon profil',
+    path: '/plateforme/profil',
+    icon: LucideCircleUser,
+    roles: [],
+    section: 'administration',
   },
 ];
 
