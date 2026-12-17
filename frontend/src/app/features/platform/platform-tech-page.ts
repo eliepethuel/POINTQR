@@ -1,0 +1,441 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  resource,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import type { EChartsCoreOption } from 'echarts/core';
+
+import { Api } from '../../api/api';
+import { platformBackups } from '../../api/fn/platform/platform-backups';
+import { platformIntegrations } from '../../api/fn/platform/platform-integrations';
+import { platformIntegrationsTest } from '../../api/fn/platform/platform-integrations-test';
+import { platformMonitoring } from '../../api/fn/platform/platform-monitoring';
+import { platformSettingsUpdate } from '../../api/fn/platform/platform-settings-update';
+import { platformWebhooksList } from '../../api/fn/platform/platform-webhooks-list';
+import type { Integration } from '../../api/models/integration';
+import { Session } from '../../core/auth/session';
+import { problemMessage } from '../../core/http/problem';
+import { EChart } from '../../shared/charts/echart';
+import { PageHeader } from '../../shared/ui/page-header';
+import { ToastService } from '../../shared/ui/toast';
+
+const OUTCOMES: Record<string, string> = {
+  processed: 'Traité',
+  ignored: 'Ignoré',
+  rejected: 'Refusé',
+  unknown: 'Paiement inconnu',
+  error: 'Erreur',
+};
+
+/** Technical monitoring: requests, errors, database, queue, disk, backups and integrations. */
+@Component({
+  selector: 'pq-platform-tech-page',
+  imports: [DatePipe, DecimalPipe, FormsModule, PageHeader, EChart],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <pq-page-header title="Surveillance technique" eyebrow="Console PointQR · Technique">
+      <button type="button" class="pq-btn" (click)="refresh()">Actualiser</button>
+    </pq-page-header>
+
+    @if (monitoring.value(); as m) {
+      <section class="kpis">
+        <div class="pq-card kpi">
+          <span class="v pq-mono">{{ m.requests.requests_per_minute }}</span>
+          <span class="l">requêtes / minute (1 h)</span>
+        </div>
+        <div class="pq-card kpi">
+          <span class="v pq-mono">{{ m.requests.mean_ms }} ms</span>
+          <span class="l">temps de réponse moyen</span>
+        </div>
+        <div class="pq-card kpi">
+          <span class="v pq-mono" [class.bad]="m.requests.errors_5xx > 0">{{
+            m.requests.errors_5xx
+          }}</span>
+          <span class="l">erreurs serveur (5xx, 1 h)</span>
+        </div>
+        <div class="pq-card kpi">
+          <span class="v pq-mono">{{ m.requests.errors_4xx }}</span>
+          <span class="l">refus et erreurs client (4xx)</span>
+        </div>
+        <div class="pq-card kpi">
+          <span class="v pq-mono" [class.warn]="(m.queue.waiting ?? 0) > 50">{{
+            m.queue.ok ? m.queue.waiting : '—'
+          }}</span>
+          <span class="l">tâches en attente</span>
+        </div>
+        <div class="pq-card kpi">
+          <span class="v pq-mono" [class.bad]="m.disk.used_pct > 85">{{ m.disk.used_pct }} %</span>
+          <span class="l">disque utilisé · {{ size(m.disk.free_bytes) }} libres</span>
+        </div>
+      </section>
+
+      <section class="pq-card">
+        <h2>Requêtes de la dernière heure</h2>
+        <div class="chart">
+          <pq-echart [options]="chart()" label="Requêtes et erreurs par minute" />
+        </div>
+        <p class="muted">
+          Version {{ m.version || '—' }} · base de données {{ size(m.database.size_bytes) }},
+          {{ m.database.connections }} connexion(s) dont {{ m.database.active }} active(s) · mesuré
+          à {{ m.checked_at | date: 'HH:mm:ss' }}
+        </p>
+      </section>
+
+      <section class="pq-card wrap">
+        <h2>Tâches planifiées</h2>
+        <table class="pq-table">
+          <thead>
+            <tr>
+              <th>Tâche</th>
+              <th>Dernière exécution</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of m.tasks; track t.name) {
+              <tr>
+                <td>
+                  {{ t.name }}<small class="muted block pq-mono">{{ t.task }}</small>
+                </td>
+                <td>{{ t.last_run_at ? (t.last_run_at | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</td>
+                <td>{{ t.enabled ? 'Active' : 'Désactivée' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="muted">Aucune tâche enregistrée.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    @if (backups.value(); as b) {
+      <section class="pq-card">
+        <h2>Sauvegardes</h2>
+        <div class="backup">
+          <span class="dot" [class.down]="!b.fresh" aria-hidden="true"></span>
+          @if (b.last) {
+            <div>
+              <strong
+                >Dernière sauvegarde : {{ b.last.created_at | date: 'dd/MM/yyyy HH:mm' }}</strong
+              >
+              <span class="muted block"
+                >{{ b.last.name }} · {{ size(b.last.size_bytes) }} · conservées
+                {{ b.keep_days }} jours · {{ b.location }}</span
+              >
+            </div>
+          } @else {
+            <strong>{{
+              b.folder_visible
+                ? 'Aucune sauvegarde trouvée'
+                : 'Dossier des sauvegardes non visible ici'
+            }}</strong>
+          }
+        </div>
+        <form class="restore" (ngSubmit)="saveRestore()">
+          <span>Dernier test de restauration :</span>
+          <input
+            class="pq-input"
+            type="date"
+            name="date"
+            [(ngModel)]="restoreDate"
+            [disabled]="!isAdmin()"
+          />
+          <input
+            class="pq-input note"
+            name="note"
+            placeholder="Ex. : restauration complète sur un serveur de test, 4 min"
+            [(ngModel)]="restoreNote"
+            [disabled]="!isAdmin()"
+          />
+          @if (isAdmin()) {
+            <button type="submit" class="pq-btn pq-btn-sm">Enregistrer</button>
+          }
+        </form>
+        <p class="muted">
+          Une sauvegarde jamais restaurée n'est pas une garantie : testez une restauration au moins
+          une fois par trimestre.
+        </p>
+      </section>
+    }
+
+    <section class="pq-card wrap">
+      <h2>Intégrations</h2>
+      <table class="pq-table">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Prestataire</th>
+            <th>Mode</th>
+            <th>État</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of integrations.value() ?? []; track i.key) {
+            <tr>
+              <td>
+                <strong>{{ i.name }}</strong><small class="muted block">{{ i.detail }}</small>
+                @if (i.webhook_url) {
+                  <small class="muted block pq-mono">{{ i.webhook_url }}</small>
+                }
+              </td>
+              <td>{{ i.provider }}</td>
+              <td>{{ i.mode }}</td>
+              <td>
+                <span
+                  class="pq-badge"
+                  [class.pq-badge-success]="i.configured"
+                  [class.pq-badge-danger]="!i.configured"
+                  >{{ i.configured ? 'Configuré' : 'Non configuré' }}</span
+                >
+                @if (tests()[i.key]; as r) {
+                  <small class="block" [class.ok]="r.ok" [class.bad]="!r.ok">{{ r.message }}</small>
+                }
+              </td>
+              <td>
+                @if (i.testable) {
+                  <button type="button" class="pq-btn pq-btn-sm" (click)="test(i)">Tester</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="muted">
+        Les clés et mots de passe ne sont jamais affichés ; ils restent dans la configuration du
+        serveur.
+      </p>
+    </section>
+
+    <section class="pq-card wrap">
+      <h2>Notifications du prestataire de paiement (webhooks)</h2>
+      @if ((webhooks.value()?.results ?? []).length === 0) {
+        <p class="muted">Aucun appel reçu.</p>
+      } @else {
+        <table class="pq-table">
+          <thead>
+            <tr>
+              <th>Reçu</th>
+              <th>Résultat</th>
+              <th>Statut annoncé</th>
+              <th>Paiement</th>
+              <th>Détail</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of webhooks.value()?.results ?? []; track w.id) {
+              <tr>
+                <td class="nowrap">{{ w.received_at | date: 'dd/MM HH:mm:ss' }}</td>
+                <td>
+                  <span
+                    class="pq-badge"
+                    [class.pq-badge-success]="w.outcome === 'processed'"
+                    [class.pq-badge-danger]="w.outcome === 'error' || w.outcome === 'rejected'"
+                    >{{ outcome(w.outcome) }}</span
+                  >
+                </td>
+                <td>{{ w.status || '—' }}</td>
+                <td class="pq-mono">{{ w.payment_reference || w.reference || '—' }}</td>
+                <td class="muted">{{ w.detail }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 16px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      display: grid;
+      gap: 4px;
+    }
+    .v {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .l,
+    .muted {
+      color: var(--pq-text-muted);
+      font-size: 0.8125rem;
+    }
+    p.muted {
+      margin: 8px 0 0;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font: 600 1.05rem var(--pq-font-display);
+    }
+    .chart {
+      height: 240px;
+    }
+    .wrap {
+      overflow-x: auto;
+    }
+    .wrap table {
+      font-size: 0.875rem;
+    }
+    .block {
+      display: block;
+    }
+    .nowrap {
+      white-space: nowrap;
+    }
+    .ok {
+      color: var(--pq-success);
+    }
+    .bad {
+      color: var(--pq-danger);
+    }
+    .warn {
+      color: var(--pq-highlight);
+    }
+    .backup {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--pq-success);
+      flex: none;
+    }
+    .dot.down {
+      background: var(--pq-danger);
+    }
+    .restore {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.875rem;
+    }
+    .restore .note {
+      flex: 1 1 260px;
+    }
+  `,
+})
+export class PlatformTechPage {
+  private readonly api = inject(Api);
+  private readonly toast = inject(ToastService);
+  private readonly session = inject(Session);
+  protected readonly isAdmin = computed(() => this.session.platformRole() === 'superadmin');
+  protected readonly monitoring = resource({ loader: () => this.api.invoke(platformMonitoring) });
+  protected readonly backups = resource({
+    loader: async () => {
+      const b = await this.api.invoke(platformBackups);
+      this.restoreDate = b.last_restore_test_at ?? '';
+      this.restoreNote = b.last_restore_test_note ?? '';
+      return b;
+    },
+  });
+  protected readonly integrations = resource({
+    loader: () => this.api.invoke(platformIntegrations),
+  });
+  protected readonly webhooks = resource({
+    loader: () => this.api.invoke(platformWebhooksList, { limit: 30 }),
+  });
+  protected readonly tests = signal<Record<string, { ok: boolean; message: string }>>({});
+  protected restoreDate = '';
+  protected restoreNote = '';
+  protected readonly chart = computed<EChartsCoreOption>(() => {
+    const series = this.monitoring.value()?.requests.series ?? [];
+    const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const axis = { axisLine: { lineStyle: { color: '#9A9CB0' } }, axisLabel: { color: '#9A9CB0' } };
+    return {
+      grid: { left: 8, right: 8, top: 16, bottom: 8, containLabel: true },
+      tooltip: { trigger: 'axis' },
+      xAxis: { type: 'category', data: series.map((s) => time.format(s.minute * 1000)), ...axis },
+      yAxis: {
+        type: 'value',
+        minInterval: 1,
+        ...axis,
+        splitLine: { lineStyle: { color: 'rgba(154,156,176,0.15)' } },
+      },
+      series: [
+        {
+          name: 'Requêtes',
+          type: 'bar',
+          data: series.map((s) => s.requests),
+          itemStyle: { color: '#7C5CFF' },
+        },
+        {
+          name: 'Erreurs 5xx',
+          type: 'line',
+          data: series.map((s) => s.errors_5xx),
+          itemStyle: { color: '#FF6B4A' },
+        },
+      ],
+    };
+  });
+
+  constructor() {
+    const timer = setInterval(() => this.monitoring.reload(), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected refresh(): void {
+    this.monitoring.reload();
+    this.backups.reload();
+    this.integrations.reload();
+    this.webhooks.reload();
+  }
+
+  protected outcome(key: string): string {
+    return OUTCOMES[key] ?? key;
+  }
+
+  protected size(bytes: number): string {
+    const units = ['o', 'Ko', 'Mo', 'Go', 'To'];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit++;
+    }
+    return `${new DecimalPipe('fr-FR').transform(value, '1.0-1')} ${units[unit]}`;
+  }
+
+  protected async test(i: Integration): Promise<void> {
+    try {
+      const r = await this.api.invoke(platformIntegrationsTest, { key: i.key });
+      this.tests.update((t) => ({ ...t, [i.key]: r }));
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
+  }
+
+  protected async saveRestore(): Promise<void> {
+    try {
+      await this.api.invoke(platformSettingsUpdate, {
+        body: {
+          last_restore_test_at: this.restoreDate || null,
+          last_restore_test_note: this.restoreNote,
+        },
+      });
+      this.toast.success('Test de restauration enregistré.');
+      this.backups.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
+  }
+}
