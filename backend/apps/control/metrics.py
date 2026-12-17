@@ -46,12 +46,26 @@ def _count(status: int, elapsed_ms: int) -> None:
             cache.set(key, value, KEEP_SECONDS)
 
 
+def _read(keys: list[str]) -> dict[str, Any]:
+    """All the counters at once; key by key if the cache server refuses the batch (Garnet)."""
+    try:
+        return {k: int(v) for k, v in cache.get_many(keys).items()}
+    except Exception:
+        values: dict[str, Any] = {}
+        for key in keys:
+            with contextlib.suppress(Exception):
+                value = cache.get(key)
+                if value is not None:
+                    values[key] = int(value)
+        return values
+
+
 def last_hour() -> dict[str, Any]:
     """Per-minute series of the last 60 minutes and their totals."""
     now = int(time.time() // 60)
     minutes = list(range(now - 59, now + 1))
     keys = [f"{PREFIX}:{n}:{m}" for m in minutes for n in ("req", "ms", "4xx", "5xx")]
-    values = cache.get_many(keys)
+    values = _read(keys)
     series = []
     for m in minutes:
         req = int(values.get(f"{PREFIX}:req:{m}", 0))

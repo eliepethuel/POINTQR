@@ -10,6 +10,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { platformCompaniesList } from '../../api/fn/platform/platform-companies-list';
@@ -99,7 +100,9 @@ const ACT_LABELS: Record<Act, string> = {
           <option [value]="o.value">Trier : {{ o.label }}</option>
         }
       </select>
-      <span class="muted">{{ users.value()?.count ?? 0 }} compte(s)</span>
+      <span class="muted"
+        >{{ (users.hasValue() ? users.value() : undefined)?.count ?? 0 }} compte(s)</span
+      >
     </div>
 
     <section class="pq-card wrap">
@@ -107,7 +110,7 @@ const ACT_LABELS: Record<Act, string> = {
         <p class="muted">Chargement…</p>
       } @else if (users.error() && !users.hasValue()) {
         <p class="pq-error-text" role="alert">Liste indisponible.</p>
-      } @else if ((users.value()?.results ?? []).length === 0) {
+      } @else if (((users.hasValue() ? users.value() : undefined)?.results ?? []).length === 0) {
         <p class="muted">Aucun compte ne correspond.</p>
       } @else {
         <table class="pq-table">
@@ -125,9 +128,16 @@ const ACT_LABELS: Record<Act, string> = {
             </tr>
           </thead>
           <tbody>
-            @for (u of users.value()?.results ?? []; track u.id; let i = $index) {
+            @for (
+              u of (users.hasValue() ? users.value() : undefined)?.results ?? [];
+              track u.id;
+              let i = $index
+            ) {
               @if (
-                grouped() && (i === 0 || users.value()!.results[i - 1].company_id !== u.company_id)
+                grouped() &&
+                (i === 0 ||
+                  (users.hasValue() ? users.value() : undefined)!.results[i - 1].company_id !==
+                    u.company_id)
               ) {
                 <tr class="group">
                   <th [attr.colspan]="6" scope="rowgroup">
@@ -342,8 +352,9 @@ export class PlatformUsersPage {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
 
-  protected readonly query = signal('');
-  private readonly search = signal('');
+  private readonly initial = inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '';
+  protected readonly query = signal(this.initial);
+  private readonly search = signal(this.initial);
   protected readonly role = signal('');
   protected readonly company = signal('');
   protected readonly ordering = signal('company__legal_name');
@@ -358,8 +369,8 @@ export class PlatformUsersPage {
     () => this.ordering() === 'company__legal_name' && !this.company(),
   );
   protected readonly companies = computed(() =>
-    [...(this.companyList.value()?.results ?? [])].sort((a, b) =>
-      a.legal_name.localeCompare(b.legal_name, 'fr'),
+    [...((this.companyList.hasValue() ? this.companyList.value() : undefined)?.results ?? [])].sort(
+      (a, b) => a.legal_name.localeCompare(b.legal_name, 'fr'),
     ),
   );
   private readonly companyList = resource({
@@ -384,7 +395,9 @@ export class PlatformUsersPage {
     }),
     loader: ({ params }) => this.api.invoke(platformUsersList, params),
   });
-  protected readonly pages = computed(() => Math.ceil((this.users.value()?.count ?? 0) / PAGE));
+  protected readonly pages = computed(() =>
+    Math.ceil(((this.users.hasValue() ? this.users.value() : undefined)?.count ?? 0) / PAGE),
+  );
   protected readonly pendingTitle = computed(() => {
     const p = this.pending();
     return p ? ACT_LABELS[p.act] : '';

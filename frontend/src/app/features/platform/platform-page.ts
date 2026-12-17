@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   resource,
   signal,
@@ -155,6 +156,13 @@ export class PlatformPage {
   );
   protected readonly title = computed(() => TITLES[this.tab()]);
   protected readonly fileOf = signal<Company | null>(null);
+  /** « ?fiche=<id> » (global search): open that company's record once the list is loaded. */
+  private readonly wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('fiche');
+  private readonly openWanted = effect(() => {
+    const id = this.wanted;
+    const found = id ? this.companies.value()?.results.find((c) => c.id === id) : undefined;
+    if (found && !this.fileOf()) this.fileOf.set(found);
+  });
 
   protected readonly wizardOpen = signal(false);
   protected readonly step = signal(0);

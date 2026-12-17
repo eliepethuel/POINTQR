@@ -381,7 +381,32 @@ def fail(payment: Payment, *, provider_reference: str = "") -> Payment:
         payment.status = Payment.Status.FAILED
         payment.provider_reference = provider_reference or payment.provider_reference
         payment.save(update_fields=["status", "provider_reference"])
+        _remind_failed(payment)
     return payment
+
+
+def _remind_failed(payment: Payment) -> None:
+    """Tells the company its payment did not go through (Control Center setting)."""
+    from apps.control.services import platform_settings
+    from apps.notifications.models import Notification
+    from apps.notifications.services import notify
+    from apps.tenancy.context import tenant_context
+
+    if payment.company_id is None or not platform_settings().failed_payment_reminder:
+        return
+    from apps.accounts.models import Role, User
+
+    with tenant_context(payment.company_id):
+        owners = User.objects.filter(roles__contains=[Role.OWNER], is_active=True)
+        notify(
+            owners,
+            Notification.Kind.SUBSCRIPTION,
+            f"Paiement {payment.reference} non abouti",
+            f"Le paiement de {payment.amount_ttc} FCFA n'a pas abouti. Vous pouvez réessayer "
+            "depuis la page Abonnement, ou choisir un autre moyen de paiement.",
+            "/app/abonnement",
+            email=True,
+        )
 
 
 def extra_sites(company_id: Any, today: date) -> int:

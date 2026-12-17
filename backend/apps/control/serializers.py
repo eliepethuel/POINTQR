@@ -1,5 +1,6 @@
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.billing.models import Partner, PromoCode, WebhookEvent
@@ -101,6 +102,7 @@ class TicketDetailSerializer(TicketSerializer):
         fields = [*TicketSerializer.Meta.fields, "messages"]
         read_only_fields = fields
 
+    @extend_schema_field(TicketMessageSerializer(many=True))
     def get_messages(self, ticket: SupportTicket) -> list[dict[str, Any]]:
         messages = ticket.messages.all()
         if not self.context.get("team"):

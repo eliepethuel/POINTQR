@@ -8,11 +8,16 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { EChartsCoreOption } from 'echarts/core';
 
 import { Api } from '../../api/api';
+import { platformAlertStatus } from '../../api/fn/platform/platform-alert-status';
 import { platformOverview } from '../../api/fn/platform/platform-overview';
+import type { ControlAlert } from '../../api/models/control-alert';
+import { problemMessage } from '../../core/http/problem';
+import { ToastService } from '../../shared/ui/toast';
 import type { ControlMonthRevenue } from '../../api/models/control-month-revenue';
 import type { ControlMonthSignups } from '../../api/models/control-month-signups';
 import { Session } from '../../core/auth/session';
@@ -22,6 +27,12 @@ import { PageHeader } from '../../shared/ui/page-header';
 
 type Range = 6 | 12;
 const REFRESH_MS = 60_000;
+const ALERT_STATUS: Record<string, string> = {
+  new: 'Nouvelle',
+  in_progress: 'En cours de traitement',
+  resolved: 'Résolue',
+  ignored: 'Ignorée',
+};
 const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 
 /**
@@ -30,7 +41,16 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
  */
 @Component({
   selector: 'pq-control-overview-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, PageHeader, EChart, CountUp, RevealOnScroll],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    PageHeader,
+    EChart,
+    CountUp,
+    RevealOnScroll,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header [title]="'Bonjour ' + firstName()" eyebrow="PointQR Control Center">
@@ -154,17 +174,40 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
           } @else {
             <ul class="alerts">
               @for (a of d.alerts; track a.key) {
-                <li [class]="'alert ' + a.level">
+                <li
+                  [class]="'alert ' + a.level"
+                  [class.done]="a.status === 'resolved' || a.status === 'ignored'"
+                >
                   <span class="bar" aria-hidden="true"></span>
                   <div>
                     <strong>{{ a.title }}</strong>
                     <span class="muted">{{ a.detail }}</span>
+                    @if (a.status !== 'new') {
+                      <span class="muted follow"
+                        >{{ statusLabel(a.status) }}{{ a.handled_by ? ' · ' + a.handled_by : ''
+                        }}{{ a.note ? ' — ' + a.note : '' }}</span
+                      >
+                    }
                   </div>
-                  @if (a.link) {
-                    <a class="pq-btn pq-btn-ghost pq-btn-sm" [routerLink]="'/plateforme/' + a.link"
-                      >Voir</a
+                  <div class="alert-actions">
+                    <select
+                      class="pq-input mini"
+                      [attr.aria-label]="'Suivi : ' + a.title"
+                      [ngModel]="a.status"
+                      (ngModelChange)="follow(a, $event)"
                     >
-                  }
+                      @for (s of alertStatuses; track s[0]) {
+                        <option [value]="s[0]">{{ s[1] }}</option>
+                      }
+                    </select>
+                    @if (a.link) {
+                      <a
+                        class="pq-btn pq-btn-ghost pq-btn-sm"
+                        [routerLink]="'/plateforme/' + a.link"
+                        >Voir</a
+                      >
+                    }
+                  </div>
                 </li>
               }
             </ul>
@@ -374,6 +417,23 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       display: grid;
       gap: 2px;
     }
+    .alert.done {
+      opacity: 0.55;
+    }
+    .alert .follow {
+      font-style: italic;
+    }
+    .alert-actions {
+      display: flex !important;
+      gap: 6px;
+      align-items: center;
+    }
+    .mini {
+      width: auto;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      min-height: 0;
+    }
     .alert .bar {
       align-self: stretch;
       border-radius: 0 4px 4px 0;
@@ -462,6 +522,8 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 export class ControlOverviewPage {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
+  private readonly toast = inject(ToastService);
+  protected readonly alertStatuses = Object.entries(ALERT_STATUS);
   protected readonly ranges: readonly Range[] = [6, 12];
   protected readonly range = signal<Range>(12);
   protected readonly data = resource({ loader: () => this.api.invoke(platformOverview) });
@@ -550,6 +612,24 @@ export class ControlOverviewPage {
     // Live enough for a control room, light on the server: one read a minute.
     const timer = setInterval(() => this.data.reload(), REFRESH_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected statusLabel(key: string): string {
+    return ALERT_STATUS[key] ?? key;
+  }
+
+  /** New, being handled, resolved or ignored: kept with a note in the alert history. */
+  protected async follow(alert: ControlAlert, status: string): Promise<void> {
+    const note =
+      status === 'new' ? '' : (prompt('Note (facultatif) :', alert.note ?? '') ?? alert.note ?? '');
+    try {
+      await this.api.invoke(platformAlertStatus, {
+        body: { key: alert.key, title: alert.title, status: status as never, note },
+      });
+      this.data.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    }
   }
 
   protected share(n: number): number {

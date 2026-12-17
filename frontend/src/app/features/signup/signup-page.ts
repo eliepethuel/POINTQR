@@ -17,6 +17,7 @@ import type { CountryEnum } from '../../api/models/country-enum';
 import type { Offer } from '../../api/models/offer';
 import type { OfferRangeEnum } from '../../api/models/offer-range-enum';
 import type { SignupRequest } from '../../api/models/signup-request';
+import { platformPublicStatus } from '../../api/fn/platform-status/platform-public-status';
 import { problemMessage } from '../../core/http/problem';
 import { capacityOf, priceOf } from '../../shared/offers';
 import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
@@ -88,6 +89,10 @@ export class SignupPage {
   protected readonly countries = COUNTRIES;
   protected readonly legal = resource({ loader: () => this.api.invoke(signupLegal) });
   protected readonly offers = resource({ loader: () => this.api.invoke(offersPublic) });
+  /** Sign-up may be closed by the PointQR team (Control Center → Paramètres). */
+  protected readonly status = resource({
+    loader: () => this.api.invoke(platformPublicStatus).catch(() => null),
+  });
   protected readonly priceOf = priceOf;
   protected readonly capacityOf = capacityOf;
 
