@@ -90,7 +90,12 @@
         }
       </button>
       <a class="user" [routerLink]="profileLink()" title="Mon profil">
-        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <pq-avatar
+          class="avatar"
+          [url]="session.user()?.avatar_url"
+          [name]="session.user()?.display_name || session.user()?.username || ''"
+          [size]="32"
+        />
         <span class="user-name">{{
           session.user()?.display_name || session.user()?.username
         }}</span>

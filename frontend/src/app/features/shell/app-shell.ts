@@ -23,6 +23,7 @@ import { Toaster } from '../../shared/ui/toast';
 import { CommandPalette } from './command-palette';
 import { NAV, type NavItem, PLATFORM_NAV, SECTION_LABELS } from './nav';
 import { PlatformNotices } from './platform-notices';
+import { Avatar } from '../../shared/profile/avatar';
 import { MfaBanner } from './mfa-banner';
 import { SubscriptionBanner } from './subscription-banner';
 
@@ -31,6 +32,7 @@ const COLLAPSE_KEY = 'pq.sidebar';
 @Component({
   selector: 'pq-app-shell',
   imports: [
+    Avatar,
     PlatformNotices,
     RouterOutlet,
     RouterLink,

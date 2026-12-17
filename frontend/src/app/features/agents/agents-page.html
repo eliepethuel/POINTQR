@@ -50,9 +50,13 @@
       >
         <span class="pq-mono">{{ agent.employee_number }}</span>
         <span class="name">
-          <span class="avatar" [style.view-transition-name]="'agent-' + agent.id"
-            >{{ agent.first_names[0] }}{{ agent.last_name[0] }}</span
-          >
+          <span class="avatar" [style.view-transition-name]="'agent-' + agent.id">
+            @if (agent.avatar_url) {
+              <img [src]="agent.avatar_url" alt="" />
+            } @else {
+              {{ agent.first_names[0] }}{{ agent.last_name[0] }}
+            }
+          </span>
           {{ agent.full_name }}
           @if (agent.status === 'inactive') {
             <span class="pq-badge hide-sm">inactif</span>
@@ -103,9 +107,13 @@
   @if (selected(); as agent) {
     <div class="detail">
       <div class="detail-head">
-        <span class="avatar big" [style.view-transition-name]="'agent-' + agent.id"
-          >{{ agent.first_names[0] }}{{ agent.last_name[0] }}</span
-        >
+        <span class="avatar big" [style.view-transition-name]="'agent-' + agent.id">
+          @if (agent.avatar_url) {
+            <img [src]="agent.avatar_url" alt="" />
+          } @else {
+            {{ agent.first_names[0] }}{{ agent.last_name[0] }}
+          }
+        </span>
         <div>
           <p class="pq-mono muted">{{ agent.employee_number }}</p>
           <p>{{ agent.job_title || 'Fonction non renseignée' }}</p>
