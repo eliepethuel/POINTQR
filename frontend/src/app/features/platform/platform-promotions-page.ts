@@ -81,7 +81,7 @@ function rows<T>(value: unknown): T[] {
           />
           <select class="pq-input" name="offer" [(ngModel)]="code.offer">
             <option value="">Toutes les offres</option>
-            @for (o of offers.value() ?? []; track o.code) {
+            @for (o of (offers.hasValue() ? offers.value() : undefined) ?? []; track o.code) {
               @if (!o.is_free) {
                 <option [value]="o.code">{{ o.name }}</option>
               }
@@ -302,8 +302,12 @@ export class PlatformPromotionsPage {
   protected readonly offers = resource({
     loader: () => (this.isAdmin() ? this.api.invoke(platformOffersList) : Promise.resolve([])),
   });
-  protected readonly codeRows = computed(() => rows<PromoCode>(this.codes.value()));
-  protected readonly partnerRows = computed(() => rows<Partner>(this.partners.value()));
+  protected readonly codeRows = computed(() =>
+    rows<PromoCode>(this.codes.hasValue() ? this.codes.value() : undefined),
+  );
+  protected readonly partnerRows = computed(() =>
+    rows<Partner>(this.partners.hasValue() ? this.partners.value() : undefined),
+  );
   protected code = this.emptyCode();
   protected partner = this.emptyPartner();
 

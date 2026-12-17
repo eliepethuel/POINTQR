@@ -103,7 +103,7 @@ const AUDIENCES: Record<string, string> = {
                 [ngModel]="value()"
                 (ngModelChange)="value.set($event)"
               >
-                @for (o of offers.value() ?? []; track o.code) {
+                @for (o of (offers.hasValue() ? offers.value() : undefined) ?? []; track o.code) {
                   <option [value]="o.code">{{ o.name }}</option>
                 }
               </select>
@@ -151,7 +151,7 @@ const AUDIENCES: Record<string, string> = {
 
     <section class="pq-card wrap">
       <h2>Historique</h2>
-      @if ((list.value() ?? []).length === 0) {
+      @if (((list.hasValue() ? list.value() : undefined) ?? []).length === 0) {
         <p class="muted">Aucune annonce.</p>
       } @else {
         <table class="pq-table">
@@ -165,7 +165,7 @@ const AUDIENCES: Record<string, string> = {
             </tr>
           </thead>
           <tbody>
-            @for (a of list.value() ?? []; track a.id) {
+            @for (a of (list.hasValue() ? list.value() : undefined) ?? []; track a.id) {
               <tr>
                 <td>
                   <strong>{{ a.title }}</strong>

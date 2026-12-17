@@ -70,13 +70,17 @@ import { ToastService } from '../../shared/ui/toast';
         <option value="me">Assignés à moi</option>
         <option value="none">Non assignés</option>
       </select>
-      <span class="muted">{{ tickets.value()?.count ?? 0 }} ticket(s)</span>
+      <span class="muted"
+        >{{ (tickets.hasValue() ? tickets.value() : undefined)?.count ?? 0 }} ticket(s)</span
+      >
     </div>
 
     <section class="pq-card wrap">
       @if (tickets.isLoading() && !tickets.hasValue()) {
         <p class="muted">Chargement…</p>
-      } @else if ((tickets.value()?.results ?? []).length === 0) {
+      } @else if (
+        ((tickets.hasValue() ? tickets.value() : undefined)?.results ?? []).length === 0
+      ) {
         <p class="muted">Aucun ticket pour ces filtres.</p>
       } @else {
         <table class="pq-table">
@@ -92,7 +96,10 @@ import { ToastService } from '../../shared/ui/toast';
             </tr>
           </thead>
           <tbody>
-            @for (t of tickets.value()?.results ?? []; track t.id) {
+            @for (
+              t of (tickets.hasValue() ? tickets.value() : undefined)?.results ?? [];
+              track t.id
+            ) {
               <tr class="row" tabindex="0" (click)="open(t)" (keydown.enter)="open(t)">
                 <td class="pq-mono">{{ t.reference }}</td>
                 <td>
@@ -273,7 +280,7 @@ export class PlatformSupportPage {
         : Promise.resolve(null),
   });
   protected readonly team = computed(() => {
-    const value = this.teamList.value() as unknown;
+    const value = (this.teamList.hasValue() ? this.teamList.value() : undefined) as unknown;
     const rows = Array.isArray(value)
       ? value
       : ((value as { results?: unknown[] } | null)?.results ?? []);

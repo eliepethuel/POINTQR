@@ -41,7 +41,9 @@ import { ToastService } from '../../shared/ui/toast';
     <section class="pq-card wrap">
       @if (tickets.isLoading() && !tickets.hasValue()) {
         <p class="muted">Chargement…</p>
-      } @else if ((tickets.value()?.results ?? []).length === 0) {
+      } @else if (
+        ((tickets.hasValue() ? tickets.value() : undefined)?.results ?? []).length === 0
+      ) {
         <p class="muted">Aucune demande pour le moment.</p>
       } @else {
         <table class="pq-table">
@@ -54,7 +56,10 @@ import { ToastService } from '../../shared/ui/toast';
             </tr>
           </thead>
           <tbody>
-            @for (t of tickets.value()?.results ?? []; track t.id) {
+            @for (
+              t of (tickets.hasValue() ? tickets.value() : undefined)?.results ?? [];
+              track t.id
+            ) {
               <tr class="row" tabindex="0" (click)="open(t)" (keydown.enter)="open(t)">
                 <td class="pq-mono">{{ t.reference }}</td>
                 <td>

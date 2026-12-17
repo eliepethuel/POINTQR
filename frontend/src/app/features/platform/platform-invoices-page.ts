@@ -129,10 +129,11 @@ const MAX_ROWS = 500;
             }
           </tbody>
         </table>
-        @if ((invoices.value()?.count ?? 0) > rows().length) {
+        @if (((invoices.hasValue() ? invoices.value() : undefined)?.count ?? 0) > rows().length) {
           <p class="muted">
-            {{ rows().length }} premières factures affichées sur {{ invoices.value()?.count }} :
-            affinez la recherche.
+            {{ rows().length }} premières factures affichées sur
+            {{ (invoices.hasValue() ? invoices.value() : undefined)?.count }} : affinez la
+            recherche.
           </p>
         }
       }
@@ -201,7 +202,9 @@ export class PlatformInvoicesPage {
     loader: ({ params }) =>
       this.api.invoke(platformInvoicesList, { ...params, limit: MAX_ROWS, offset: 0 }),
   });
-  protected readonly rows = computed(() => this.invoices.value()?.results ?? []);
+  protected readonly rows = computed(
+    () => (this.invoices.hasValue() ? this.invoices.value() : undefined)?.results ?? [],
+  );
   protected readonly total = computed(() =>
     this.rows().reduce(
       (t, i) => ({ ht: t.ht + i.amount_ht, vat: t.vat + i.vat, ttc: t.ttc + i.amount_ttc }),

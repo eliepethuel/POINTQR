@@ -43,7 +43,7 @@ const OUTCOMES: Record<string, string> = {
       <button type="button" class="pq-btn" (click)="refresh()">Actualiser</button>
     </pq-page-header>
 
-    @if (monitoring.value(); as m) {
+    @if (monitoring.hasValue() ? monitoring.value() : undefined; as m) {
       <section class="kpis">
         <div class="pq-card kpi">
           <span class="v pq-mono">{{ m.requests.requests_per_minute }}</span>
@@ -116,7 +116,7 @@ const OUTCOMES: Record<string, string> = {
       </section>
     }
 
-    @if (backups.value(); as b) {
+    @if (backups.hasValue() ? backups.value() : undefined; as b) {
       <section class="pq-card">
         <h2>Sauvegardes</h2>
         <div class="backup">
@@ -179,7 +179,10 @@ const OUTCOMES: Record<string, string> = {
           </tr>
         </thead>
         <tbody>
-          @for (i of integrations.value() ?? []; track i.key) {
+          @for (
+            i of (integrations.hasValue() ? integrations.value() : undefined) ?? [];
+            track i.key
+          ) {
             <tr>
               <td>
                 <strong>{{ i.name }}</strong><small class="muted block">{{ i.detail }}</small>
@@ -217,7 +220,7 @@ const OUTCOMES: Record<string, string> = {
 
     <section class="pq-card wrap">
       <h2>Notifications du prestataire de paiement (webhooks)</h2>
-      @if ((webhooks.value()?.results ?? []).length === 0) {
+      @if (((webhooks.hasValue() ? webhooks.value() : undefined)?.results ?? []).length === 0) {
         <p class="muted">Aucun appel reçu.</p>
       } @else {
         <table class="pq-table">
@@ -231,7 +234,10 @@ const OUTCOMES: Record<string, string> = {
             </tr>
           </thead>
           <tbody>
-            @for (w of webhooks.value()?.results ?? []; track w.id) {
+            @for (
+              w of (webhooks.hasValue() ? webhooks.value() : undefined)?.results ?? [];
+              track w.id
+            ) {
               <tr>
                 <td class="nowrap">{{ w.received_at | date: 'dd/MM HH:mm:ss' }}</td>
                 <td>
@@ -358,7 +364,8 @@ export class PlatformTechPage {
   protected restoreDate = '';
   protected restoreNote = '';
   protected readonly chart = computed<EChartsCoreOption>(() => {
-    const series = this.monitoring.value()?.requests.series ?? [];
+    const series =
+      (this.monitoring.hasValue() ? this.monitoring.value() : undefined)?.requests.series ?? [];
     const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const axis = { axisLine: { lineStyle: { color: '#9A9CB0' } }, axisLabel: { color: '#9A9CB0' } };
     return {

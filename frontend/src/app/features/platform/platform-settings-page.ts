@@ -26,7 +26,7 @@ import { ToastService } from '../../shared/ui/toast';
   template: `
     <pq-page-header title="Paramètres de la plateforme" eyebrow="Console PointQR" />
 
-    @if (current.value(); as s) {
+    @if (current.hasValue() ? current.value() : undefined; as s) {
       <form class="grid" (ngSubmit)="save()">
         <section class="pq-card block">
           <h2>Inscriptions</h2>
@@ -183,7 +183,10 @@ export class PlatformSettingsPage {
   });
 
   protected async save(): Promise<void> {
-    if (this.form.maintenance_mode && !this.current.value()?.maintenance_mode) {
+    if (
+      this.form.maintenance_mode &&
+      !(this.current.hasValue() ? this.current.value() : undefined)?.maintenance_mode
+    ) {
       if (!confirm('Activer la maintenance ? Les entreprises ne pourront plus rien modifier.'))
         return;
     }

@@ -22,11 +22,11 @@ const DISMISSED = 'pq.banners.dismissed';
   selector: 'pq-platform-notices',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (status.value()?.maintenance_mode) {
+    @if ((status.hasValue() ? status.value() : undefined)?.maintenance_mode) {
       <p class="notice maintenance" role="status">
         <strong>Maintenance en cours.</strong>
         {{
-          status.value()?.maintenance_message ||
+          (status.hasValue() ? status.value() : undefined)?.maintenance_message ||
             'Les modifications sont momentanément suspendues ; les pointages continuent.'
         }}
       </p>
@@ -96,7 +96,9 @@ export class PlatformNotices {
         : Promise.resolve([]),
   });
   protected readonly visible = computed(() =>
-    (this.banners.value() ?? []).filter((b) => !this.dismissed().includes(b.id)),
+    ((this.banners.hasValue() ? this.banners.value() : undefined) ?? []).filter(
+      (b) => !this.dismissed().includes(b.id),
+    ),
   );
 
   protected dismiss(id: string): void {

@@ -45,7 +45,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
       </button>
     </pq-page-header>
 
-    @if (retention.value(); as r) {
+    @if (retention.hasValue() ? retention.value() : undefined; as r) {
       <section class="kpis">
         <div class="pq-card kpi">
           <span class="v pq-mono">{{ r.paying_now }}</span><span class="l"
@@ -97,7 +97,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
       </section>
     }
 
-    @if (payments.value(); as p) {
+    @if (payments.hasValue() ? payments.value() : undefined; as p) {
       <section class="pq-card wrap">
         <h2>Paiements des {{ p.days }} derniers jours</h2>
         <p class="muted">
@@ -146,7 +146,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
 
     <section class="pq-card wrap">
       <h2>Partenaires {{ year() }}</h2>
-      @if ((partners.value() ?? []).length === 0) {
+      @if (((partners.hasValue() ? partners.value() : undefined) ?? []).length === 0) {
         <p class="muted">Aucun partenaire.</p>
       } @else {
         <table class="pq-table">
@@ -160,7 +160,10 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
             </tr>
           </thead>
           <tbody>
-            @for (r of partners.value() ?? []; track r.partner_id) {
+            @for (
+              r of (partners.hasValue() ? partners.value() : undefined) ?? [];
+              track r.partner_id
+            ) {
               <tr>
                 <td>{{ r.partner }}</td>
                 <td>{{ r.commission_percent }} %</td>
@@ -271,7 +274,7 @@ export class PlatformAnalyticsPage {
     },
   });
   protected readonly retentionChart = computed<EChartsCoreOption>(() => {
-    const rows = this.retention.value()?.by_month ?? [];
+    const rows = (this.retention.hasValue() ? this.retention.value() : undefined)?.by_month ?? [];
     const axis = { axisLine: { lineStyle: { color: '#9A9CB0' } }, axisLabel: { color: '#9A9CB0' } };
     return {
       grid: { left: 8, right: 8, top: 24, bottom: 8, containLabel: true },

@@ -42,7 +42,7 @@ const LABELS: Record<Key, string> = {
       viennent du catalogue des offres.
     </p>
 
-    @if (state.value(); as st) {
+    @if (state.hasValue() ? state.value() : undefined; as st) {
       @for (key of keys; track key) {
         <section class="pq-card block">
           <header>
