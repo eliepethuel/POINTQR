@@ -115,6 +115,22 @@ def is_due(schedule: ReportSchedule, now: datetime) -> bool:
     return True
 
 
+def next_send(schedule: ReportSchedule, now: datetime) -> datetime | None:
+    """When the schedule will send next (company time), within the coming two months."""
+    probe = schedule.last_sent_at
+    for offset in range(0, 63):
+        day = now.date() + timedelta(days=offset)
+        moment = datetime.combine(day, datetime.min.time(), tzinfo=now.tzinfo).replace(
+            hour=schedule.hour
+        )
+        if moment < now.replace(minute=0, second=0, microsecond=0):
+            continue
+        schedule.last_sent_at = probe
+        if is_due(schedule, moment):
+            return moment
+    return None
+
+
 def send(schedule: ReportSchedule, company: Company, today: date) -> bool:
     """Builds the report and e-mails it to the recipients; True when sent."""
     start, end = period_for(schedule, today)

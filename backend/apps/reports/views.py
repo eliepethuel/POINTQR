@@ -129,13 +129,26 @@ class ReportScheduleSerializer(serializers.ModelSerializer[ReportSchedule]):
     next_period = serializers.SerializerMethodField()
 
     def get_next_period(self, obj: ReportSchedule) -> str:
-        """What the next e-mail will cover, as read by the administrator."""
+        """The next e-mail, as read by the administrator: its date and the period it covers."""
+        from zoneinfo import ZoneInfo
+
         from django.utils import timezone
 
-        from .tasks import period_for
+        from common.request import company_of
 
-        start, end = period_for(obj, timezone.localdate())
-        return f"du {start:%d/%m/%Y} au {end:%d/%m/%Y}" if start != end else f"le {start:%d/%m/%Y}"
+        from .tasks import next_send, period_for
+
+        tz = ZoneInfo(company_of(self.context["request"]).timezone or "Africa/Abidjan")
+        moment = next_send(obj, timezone.now().astimezone(tz))
+        if moment is None:
+            return "aucun envoi prévu (en pause)" if not obj.is_active else "date à venir"
+        start, end = period_for(obj, moment.date())
+        covered = (
+            f"du {start:%d/%m/%Y} au {end:%d/%m/%Y}"
+            if start != end
+            else f"la journée du {start:%d/%m/%Y}"
+        )
+        return f"le {moment:%d/%m/%Y à %H} h, {covered}"
 
     def validate_kind(self, value: str) -> str:
         if value in (ReportJob.Kind.FULL_EXPORT, ReportJob.Kind.BADGES):
