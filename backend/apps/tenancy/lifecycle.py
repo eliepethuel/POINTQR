@@ -65,6 +65,13 @@ class State:
         return feature in self.features
 
 
+def _grace_days() -> int:
+    """RG-25, set by the PointQR team in the platform settings (15 days by default)."""
+    from apps.control.services import grace_days
+
+    return grace_days()
+
+
 def free_offer() -> Offer | None:
     return Offer.objects.filter(code=FREE_CODE).first()
 
@@ -142,7 +149,7 @@ def state(company: Company, today: date | None = None) -> State:
                 trial_ends_on=sub.trial_ends_on,
             )
     status = Status.TRIAL if sub.status == Subscription.Status.TRIAL else Status.ACTIVE
-    grace_ends = sub.end_date + timedelta(days=GRACE_DAYS) if sub.end_date else None
+    grace_ends = sub.end_date + timedelta(days=_grace_days()) if sub.end_date else None
     if grace_ends and sub.grace_until and sub.grace_until > grace_ends:
         grace_ends = sub.grace_until  # EF-47: grace granted by the PointQR team
     if sub.end_date and today > sub.end_date:

@@ -13,6 +13,8 @@
  * * `checkin` - Pointage
  * * `late` - Retard
  * * `device` - Téléphone
+ * * `announcement` - Annonce PointQR
+ * * `support` - Assistance PointQR
  */
 export type NotificationKindEnum =
   | 'missing_exit'
@@ -25,4 +27,6 @@ export type NotificationKindEnum =
   | 'join'
   | 'checkin'
   | 'late'
-  | 'device';
+  | 'device'
+  | 'announcement'
+  | 'support';

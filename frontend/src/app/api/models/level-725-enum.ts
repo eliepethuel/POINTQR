@@ -6,4 +6,4 @@
  * * `warning` - warning
  * * `danger` - danger
  */
-export type LevelEnum = 'info' | 'warning' | 'danger';
+export type Level725Enum = 'info' | 'warning' | 'danger';

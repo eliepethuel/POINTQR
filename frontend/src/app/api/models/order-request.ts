@@ -19,5 +19,6 @@ export interface OrderRequest {
    * Numéro Mobile Money du payeur, par exemple 07 00 00 00 00.
    */
   phone?: string;
+  promo_code?: string;
   quantity?: number;
 }

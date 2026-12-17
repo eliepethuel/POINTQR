@@ -59,6 +59,9 @@ class Payment(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
+    promo_code = models.ForeignKey(
+        "PromoCode", on_delete=models.PROTECT, null=True, blank=True, related_name="payments"
+    )
 
     class Meta:
         verbose_name = "paiement"
@@ -132,3 +135,82 @@ class AddOn(models.Model):
 
     def __str__(self) -> str:
         return f"{self.quantity} × {self.get_kind_display()} jusqu'au {self.end_date}"
+
+
+class Partner(models.Model):
+    """A business partner who brings clients, paid a commission on what they pay."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("nom", max_length=150)
+    contact_name = models.CharField("contact", max_length=120, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+    commission_percent = models.DecimalField(
+        "commission (%)", max_digits=5, decimal_places=2, default=0
+    )
+    is_active = models.BooleanField(default=True)
+    notes = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "partenaire"
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class PromoCode(models.Model):
+    """A discount code on subscriptions, possibly a partner's (commission on its payments)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=32, unique=True)
+    description = models.CharField(max_length=200, blank=True)
+    percent = models.PositiveSmallIntegerField("remise (%)")
+    valid_from = models.DateField(null=True, blank=True)
+    valid_until = models.DateField(null=True, blank=True)
+    max_uses = models.PositiveIntegerField("utilisations maximum", null=True, blank=True)
+    uses = models.PositiveIntegerField("utilisations", default=0)
+    #: Offer codes it applies to; empty = every paid offer.
+    offers = models.JSONField(default=list, blank=True)
+    partner = models.ForeignKey(
+        Partner, on_delete=models.PROTECT, null=True, blank=True, related_name="codes"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "code promotionnel"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class WebhookEvent(models.Model):
+    """Every call received from the payment aggregator, whatever became of it."""
+
+    class Outcome(models.TextChoices):
+        PROCESSED = "processed", "Traité"
+        IGNORED = "ignored", "Ignoré"
+        REJECTED = "rejected", "Refusé (signature ou contenu)"
+        UNKNOWN = "unknown", "Paiement inconnu"
+        ERROR = "error", "Erreur"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    provider = models.CharField(max_length=20)
+    outcome = models.CharField(max_length=10, choices=Outcome.choices)
+    status = models.CharField("statut annoncé", max_length=20, blank=True)
+    reference = models.CharField(max_length=120, blank=True)
+    payment = models.ForeignKey(
+        Payment, on_delete=models.SET_NULL, null=True, blank=True, related_name="webhooks"
+    )
+    detail = models.CharField(max_length=300, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "appel du prestataire"
+        ordering = ["-received_at"]
+
+    def __str__(self) -> str:
+        return f"{self.provider} {self.outcome} {self.received_at:%Y-%m-%d %H:%M}"

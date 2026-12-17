@@ -41,6 +41,7 @@ class Quote:
     vat_rate: Decimal
     vat: int
     amount_ttc: int
+    promo: Any = None
 
 
 #: Up to the next offer: 250 agents separate Business Plus from Enterprise.
@@ -73,7 +74,9 @@ def quote(
     billing: str = Subscription.Billing.MONTHLY,
     months: int = 1,
     quantity: int = 1,
+    promo_code: str = "",
 ) -> Quote:
+    promo = valid_promo(promo_code, offer) if promo_code else None
     if kind == Payment.Kind.SUBSCRIPTION:
         if offer is None or not offer.is_active:
             raise DomainError("Choisissez une offre du catalogue.", code="offer_required")
@@ -127,12 +130,48 @@ def quote(
         if kind == Payment.Kind.SUBSCRIPTION and _pioneer(company)
         else 0
     )
+    if promo is not None and kind == Payment.Kind.SUBSCRIPTION:
+        # The best of the two discounts, never both.
+        discount = max(discount, _round(amount * promo.percent / 100))
+    elif promo is not None:
+        promo = None  # codes apply to subscriptions only
     ht = int(amount) - discount
     rate = Decimal(str(settings.VAT_RATE))
     vat = _round(Decimal(ht) * rate / 100)
     return Quote(
-        kind, label, offer, billing, months, quantity, int(amount), discount, rate, vat, ht + vat
+        kind,
+        label,
+        offer,
+        billing,
+        months,
+        quantity,
+        int(amount),
+        discount,
+        rate,
+        vat,
+        ht + vat,
+        promo,
     )
+
+
+def valid_promo(code: str, offer: Offer | None) -> Any:
+    """The promo code if it can be used now on this offer; otherwise a clear refusal."""
+    from .models import PromoCode
+
+    promo = PromoCode.objects.filter(code__iexact=code.strip(), is_active=True).first()
+    today = timezone.localdate()
+    if (
+        promo is None
+        or (promo.valid_from and today < promo.valid_from)
+        or (promo.valid_until and today > promo.valid_until)
+        or (promo.max_uses is not None and promo.uses >= promo.max_uses)
+    ):
+        raise DomainError("Ce code promotionnel n'est pas valable.", code="invalid_promo")
+    if promo.offers and (offer is None or offer.code not in promo.offers):
+        raise DomainError(
+            "Ce code promotionnel ne s'applique pas à cette offre.", code="promo_not_for_offer"
+        )
+    return promo
 
 
 def _reference() -> str:
@@ -181,6 +220,7 @@ def place_order(company: Company, q: Quote, *, method: str, author: Any) -> Paym
         amount_ttc=q.amount_ttc,
         method=method,
         created_by=author if getattr(author, "is_authenticated", False) else None,
+        promo_code=q.promo,
     )
 
 
@@ -224,6 +264,12 @@ def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "")
     payment = Payment.objects.select_related("company", "offer").get(id=payment.id)
     if payment.status == Payment.Status.PAID:
         return payment.invoice  # idempotent: a repeated callback changes nothing
+    if payment.promo_code_id and payment.status == Payment.Status.PENDING:
+        from django.db.models import F
+
+        from .models import PromoCode
+
+        PromoCode.objects.filter(id=payment.promo_code_id).update(uses=F("uses") + 1)
     if payment.status != Payment.Status.PENDING:
         raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
     company = payment.company
@@ -335,7 +381,32 @@ def fail(payment: Payment, *, provider_reference: str = "") -> Payment:
         payment.status = Payment.Status.FAILED
         payment.provider_reference = provider_reference or payment.provider_reference
         payment.save(update_fields=["status", "provider_reference"])
+        _remind_failed(payment)
     return payment
+
+
+def _remind_failed(payment: Payment) -> None:
+    """Tells the company its payment did not go through (Control Center setting)."""
+    from apps.control.services import platform_settings
+    from apps.notifications.models import Notification
+    from apps.notifications.services import notify
+    from apps.tenancy.context import tenant_context
+
+    if payment.company_id is None or not platform_settings().failed_payment_reminder:
+        return
+    from apps.accounts.models import Role, User
+
+    with tenant_context(payment.company_id):
+        owners = User.objects.filter(roles__contains=[Role.OWNER], is_active=True)
+        notify(
+            owners,
+            Notification.Kind.SUBSCRIPTION,
+            f"Paiement {payment.reference} non abouti",
+            f"Le paiement de {payment.amount_ttc} FCFA n'a pas abouti. Vous pouvez réessayer "
+            "depuis la page Abonnement, ou choisir un autre moyen de paiement.",
+            "/app/abonnement",
+            email=True,
+        )
 
 
 def extra_sites(company_id: Any, today: date) -> int:

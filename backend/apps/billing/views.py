@@ -21,7 +21,7 @@ from common.renderers import PdfRenderer
 from common.request import company_of
 
 from . import providers, services
-from .models import AddOn, Invoice, Payment
+from .models import AddOn, Invoice, Payment, WebhookEvent
 from .pdf import invoice_pdf
 from .serializers import (
     AddOnSerializer,
@@ -43,6 +43,7 @@ def _quote(request: Request, data: dict[str, Any]) -> services.Quote:
         billing=data["billing"],
         months=data["months"],
         quantity=data["quantity"],
+        promo_code=data.get("promo_code", ""),
     )
 
 
@@ -159,14 +160,44 @@ class WebhookView(APIView):
         return csrf_exempt(super().as_view(**initkwargs))
 
     def post(self, request: Request) -> Response:
-        callback = providers.parse_callback(request.body, request.META)
+        """Each call is kept (Control Center → Intégrations), whatever becomes of it."""
+        provider = settings.PAYMENT_PROVIDER or "webhook"
+        try:
+            callback = providers.parse_callback(request.body, request.META)
+        except DomainError as err:
+            _webhook(provider, WebhookEvent.Outcome.REJECTED, detail=str(err.detail))
+            raise
         if callback.status == "ignored":
+            _webhook(provider, WebhookEvent.Outcome.IGNORED, callback=callback)
             return Response({"ok": True})
         payment = providers.find(callback)
         if payment is None:
+            _webhook(provider, WebhookEvent.Outcome.UNKNOWN, callback=callback)
             raise DomainError("Paiement inconnu.", code="unknown_payment", status_code=404)
-        providers.settle(payment, callback.status, callback.provider_reference)
+        try:
+            providers.settle(payment, callback.status, callback.provider_reference)
+        except DomainError as err:
+            _webhook(provider, WebhookEvent.Outcome.ERROR, callback, payment, str(err.detail))
+            raise
+        _webhook(provider, WebhookEvent.Outcome.PROCESSED, callback, payment)
         return Response({"ok": True})
+
+
+def _webhook(
+    provider: str,
+    outcome: str,
+    callback: Any = None,
+    payment: Payment | None = None,
+    detail: str = "",
+) -> None:
+    WebhookEvent.objects.create(
+        provider=provider,
+        outcome=outcome,
+        status=str(getattr(callback, "status", ""))[:20],
+        reference=str(getattr(callback, "provider_reference", "") or "")[:120],
+        payment=payment,
+        detail=detail[:300],
+    )
 
 
 # --- PointQR Finance team (EF-49) ------------------------------------------------------------

@@ -22,6 +22,12 @@
         <li [class.current]="step() === 1"><span class="pq-mono">2</span> Votre compte</li>
       </ol>
       <h1 id="signup-title">Créer mon entreprise</h1>
+      @if (status.value()?.signup_open === false) {
+        <p class="pq-error-text" role="alert">
+          Les inscriptions sont momentanément fermées. Écrivez-nous depuis la page Contact :
+          l'équipe PointQR crée votre espace.
+        </p>
+      }
       @if (legal.value(); as l) {
         <p class="lead">
           Gratuit pour toujours jusqu'à 5 agents, avec {{ l.trial_days }} jours d'essai de toutes

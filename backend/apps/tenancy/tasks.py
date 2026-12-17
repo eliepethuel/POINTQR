@@ -38,6 +38,12 @@ MESSAGES = {
 }
 
 
+def _reminder_days() -> tuple[int, ...]:
+    from apps.control.services import reminder_days
+
+    return reminder_days() or REMINDER_DAYS
+
+
 def _last_status(company: Company) -> str:
     event = (
         SubscriptionEvent.objects.filter(company=company, kind="status_changed")
@@ -89,7 +95,7 @@ def watch(company: Company) -> int:
 
     if current.end_date and current.status == lifecycle.Status.ACTIVE:
         left = (current.end_date - today).days
-        if left in REMINDER_DAYS:
+        if left in _reminder_days():
             title = f"Échéance de l'abonnement dans {left} jours"
             if _once(title, days=left):
                 body = f"L'abonnement arrive à échéance le {current.end_date:%d/%m/%Y}."

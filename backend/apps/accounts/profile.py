@@ -13,6 +13,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.audit.services import record
@@ -39,6 +40,9 @@ class ProfileSerializer(serializers.Serializer[Any]):
     job_title = serializers.CharField(read_only=True, allow_null=True)
     site_name = serializers.CharField(read_only=True, allow_null=True)
     org_unit_name = serializers.CharField(read_only=True, allow_null=True)
+    platform_role = serializers.CharField(read_only=True, allow_blank=True)
+    mfa_enabled = serializers.BooleanField(read_only=True)
+    last_login = serializers.DateTimeField(read_only=True, allow_null=True)
 
     def validate_first_names(self, value: str) -> str:
         if not value.strip():
@@ -67,7 +71,16 @@ def profile_of(user: User) -> dict[str, Any]:
         "job_title": (agent.job_title or None) if agent else None,
         "site_name": agent.site.name if agent and agent.site else None,
         "org_unit_name": agent.org_unit.name if agent and agent.org_unit else None,
+        "platform_role": user.platform_role,
+        "mfa_enabled": _has_mfa(user),
+        "last_login": user.last_login,
     }
+
+
+def _has_mfa(user: User) -> bool:
+    from django_otp.plugins.otp_totp.models import TOTPDevice
+
+    return TOTPDevice.objects.filter(user=user, confirmed=True).exists()
 
 
 def update_profile(user: User, data: dict[str, Any], *, request: Any = None) -> User:
@@ -123,3 +136,49 @@ class ProfileView(APIView):
             request=request._request,
         )
         return Response(profile_of(user))
+
+
+class ChangePasswordSerializer(serializers.Serializer[Any]):
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, min_length=12, max_length=128)
+
+
+class ChangePasswordView(APIView):
+    """The signed-in person changes their password; every session ends, so sign in again."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "recovery"
+
+    @extend_schema(
+        operation_id="auth_password_change",
+        request=ChangePasswordSerializer,
+        responses={204: None},
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        from .recovery import after_new_password
+
+        if support_access_id(request):
+            raise DomainError(
+                "Accès support en lecture seule.", code="support_read_only", status_code=403
+            )
+        data = ChangePasswordSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user: User = request.user  # type: ignore[assignment]
+        if not user.check_password(data.validated_data["current_password"]):
+            raise DomainError(
+                "Le mot de passe actuel est incorrect.", code="wrong_password", status_code=400
+            )
+        new = data.validated_data["new_password"]
+        try:
+            validate_password(new, user)
+        except ValidationError as err:
+            raise DomainError(" ".join(err.messages), code="weak_password") from err
+        user.set_password(new)
+        user.save(update_fields=["password"])
+        after_new_password(user)
+        record("auth.password_changed", user, actor=user, request=request._request)
+        return Response(status=204)

@@ -130,13 +130,26 @@
     @if (!mobileMoney()) {
       <p class="muted">Le paiement Mobile Money arrive bientôt : réglez par virement.</p>
     }
+    @if (order.kind === 'subscription') {
+      <label class="pq-field promo">
+        <span class="pq-label">Code promotionnel (facultatif)</span>
+        <input
+          class="pq-input pq-mono"
+          name="promo_code"
+          maxlength="32"
+          autocomplete="off"
+          [(ngModel)]="order.promo_code"
+          (ngModelChange)="quote.set(null)"
+        />
+      </label>
+    }
 
     @if (quote(); as q) {
       <dl class="quote">
         <dt>{{ q.designation }}</dt>
         <dd>{{ fcfa(q.amount_ht) }} HT</dd>
         @if (q.discount) {
-          <dt>Remise pionnier</dt>
+          <dt>{{ q.promo_code ? 'Remise (code ' + q.promo_code + ')' : 'Remise pionnier' }}</dt>
           <dd>− {{ fcfa(q.discount) }}</dd>
         }
         <dt>TVA {{ rate(q.vat_rate) }} %</dt>

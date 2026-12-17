@@ -16,6 +16,8 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
   superadmin: 'Super-administrateur',
   support: 'Support',
   finance: 'Finance',
+  tech: 'Technique',
+  auditor: 'Auditeur',
 };
 
 /** Accounts of the PointQR team and their role (EF-49), for a super-administrator. */

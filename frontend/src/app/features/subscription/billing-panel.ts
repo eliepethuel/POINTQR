@@ -93,6 +93,7 @@ export class BillingPanel {
     quantity: 1,
     method: 'transfer',
     phone: '',
+    promo_code: '',
   };
   protected readonly quote = signal<Quote | null>(null);
   protected readonly placed = signal<PlacedOrder | null>(null);
@@ -269,6 +270,7 @@ export class BillingPanel {
     const body: OrderRequest = { ...this.order };
     if (body.kind !== 'subscription') body.offer = null;
     if (body.method === 'transfer') delete body.phone;
+    body.promo_code = body.kind === 'subscription' ? (body.promo_code ?? '').trim() : '';
     return body;
   }
 

@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { offersPublic } from '../../api/fn/offers/offers-public';
+import { siteContent } from '../../api/fn/site-content/site-content';
 import type { Offer } from '../../api/models/offer';
 import { Session, homeFor } from '../../core/auth/session';
 import { ServerStatus } from '../../core/system/server-status';
@@ -53,7 +54,41 @@ export class LandingPage {
   protected readonly social = SOCIAL;
   protected readonly year = new Date().getFullYear();
 
-  protected readonly titleWords = ['Le', 'pointage', 'qui', 'ne', 'ment', 'pas.'];
+  /** Blocks of the site published by the PointQR team from the Control Center (CMS). */
+  private readonly content = resource({
+    loader: async () => {
+      try {
+        const rows = await this.api.invoke(siteContent);
+        return Object.fromEntries(rows.map((r) => [r.key, r.content as Record<string, unknown>]));
+      } catch {
+        return {} as Record<string, Record<string, unknown>>;
+      }
+    },
+  });
+  private readonly hero = computed(() => this.content.value()?.['hero'] ?? {});
+  protected readonly titleWords = computed(() => {
+    const title = String(this.hero()['title'] ?? '').trim();
+    return title ? title.split(/\s+/) : ['Le', 'pointage', 'qui', 'ne', 'ment', 'pas.'];
+  });
+  protected readonly lead = computed(() => String(this.hero()['subtitle'] ?? '').trim());
+  protected readonly notice = computed(() => {
+    const n = this.content.value()?.['notice'] ?? {};
+    return String(n['text'] ?? '').trim();
+  });
+  protected readonly testimonials = computed(() => {
+    const items = (this.content.value()?.['testimonials']?.['items'] ?? []) as {
+      name: string;
+      role: string;
+      text: string;
+    }[];
+    return Array.isArray(items) ? items.filter((t) => t.text) : [];
+  });
+  protected readonly faq = computed(() => {
+    const items = (this.content.value()?.['faq']?.['items'] ?? []) as { q: string; a: string }[];
+    return Array.isArray(items) && items.some((i) => i.q)
+      ? items.filter((i) => i.q)
+      : this.defaultFaq;
+  });
   /** The hero QR changes every few seconds, like on a real kiosk. */
   protected readonly heroQr = signal('PQR1.pointqr.demo.0');
   protected readonly clock = computed(() => {
@@ -201,7 +236,7 @@ export class LandingPage {
     },
   ];
 
-  protected readonly faq: readonly { q: string; a: string }[] = [
+  private readonly defaultFaq: readonly { q: string; a: string }[] = [
     {
       q: 'Faut-il acheter du matériel ?',
       a: 'Non. Le QR s’affiche sur un écran que vous avez déjà : le PC de l’accueil, une télévision connectée ou un ancien smartphone. Pour démarrer, vous pouvez même imprimer le QR du site.',

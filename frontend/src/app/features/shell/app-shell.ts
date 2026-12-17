@@ -22,6 +22,7 @@ import { NotificationBell } from '../../shared/ui/notification-bell';
 import { Toaster } from '../../shared/ui/toast';
 import { CommandPalette } from './command-palette';
 import { NAV, type NavItem, PLATFORM_NAV, SECTION_LABELS } from './nav';
+import { PlatformNotices } from './platform-notices';
 import { MfaBanner } from './mfa-banner';
 import { SubscriptionBanner } from './subscription-banner';
 
@@ -30,6 +31,7 @@ const COLLAPSE_KEY = 'pq.sidebar';
 @Component({
   selector: 'pq-app-shell',
   imports: [
+    PlatformNotices,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -67,6 +69,7 @@ export class AppShell {
       'pilotage',
       'commercial',
       'finance',
+      'plateforme',
       'suivi',
       'organisation',
       'administration',
@@ -75,6 +78,11 @@ export class AppShell {
       .map((s) => ({ label: SECTION_LABELS[s], items: items.filter((i) => i.section === s) }))
       .filter((s) => s.items.length > 0);
   });
+
+  /** The name in the top bar opens one's own profile (team) or settings (company). */
+  protected readonly profileLink = computed(() =>
+    this.session.isSuperadmin() ? '/plateforme/profil' : '/app/parametres',
+  );
 
   protected readonly flatItems = computed(() => this.sections().flatMap((s) => s.items));
 

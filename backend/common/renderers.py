@@ -20,3 +20,8 @@ class PdfRenderer(BaseRenderer):
 class OctetStreamRenderer(PdfRenderer):
     media_type = "application/octet-stream"
     format = "bin"
+
+
+class CsvRenderer(PdfRenderer):
+    media_type = "text/csv"
+    format = "csv"

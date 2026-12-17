@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.reports",
     "apps.billing",
+    "apps.control",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -56,12 +57,17 @@ AUTHENTICATION_BACKENDS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Request rate, errors and response time for the Control Center (cache counters).
+    "apps.control.metrics.MetricsMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     # Opens the request transaction and sets app.current_tenant (ADR-0004, ADR-0011).
     "apps.tenancy.middleware.TenantMiddleware",
+    # Traceability: every change made through the API is in the audit trail.
+    "apps.audit.middleware.ActivityMiddleware",
+    "apps.control.maintenance.MaintenanceMiddleware",
     "apps.tenancy.guard.SupportAccessMiddleware",
     "apps.tenancy.guard.SubscriptionGuardMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -156,6 +162,8 @@ USE_I18N = True
 USE_TZ = True
 
 MEDIA_ROOT = BASE_DIR / "media"
+#: Where the daily database dumps are (mounted read-only in production) — Control Center.
+BACKUP_DIR = env("BACKUP_MOUNT", default="/backups")
 MEDIA_URL = "/media/"
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 

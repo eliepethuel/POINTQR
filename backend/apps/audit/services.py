@@ -1,6 +1,7 @@
 """Writing the audit trail. Call ``record`` from services on every sensitive action."""
 
 import json
+from contextvars import ContextVar
 from typing import Any
 
 from django.core.serializers.json import DjangoJSONEncoder
@@ -10,6 +11,9 @@ from django.http import HttpRequest
 from apps.tenancy.context import current_company_id
 
 from .models import AuditLog
+
+#: Set when the current request already wrote a precise entry (the activity log then skips it).
+recorded_in_request: ContextVar[bool] = ContextVar("recorded_in_request", default=False)
 
 
 def _jsonable(value: Any) -> Any:
@@ -38,6 +42,7 @@ def record(
     object_type: str | None = None,
     object_id: str | None = None,
 ) -> AuditLog:
+    recorded_in_request.set(True)
     company_id = current_company_id()
     user = actor if getattr(actor, "is_authenticated", False) else None
     label = actor_label or (str(user) if user else "système")

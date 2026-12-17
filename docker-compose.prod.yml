@@ -49,6 +49,9 @@ services:
     # Every setting of .env (billing, Jèko, sign-up…); the lines below take precedence.
     env_file: [.env]
     environment: *prod-env
+    # The daily dumps, read-only: the Control Center shows the last one (Technique).
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups:ro
     logging: *logging
 
   migrate:

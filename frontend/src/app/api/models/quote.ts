@@ -9,6 +9,7 @@ export interface Quote {
   discount: number;
   kind: string;
   months: number;
+  promo_code: string;
   quantity: number;
   vat: number;
   vat_rate: string;

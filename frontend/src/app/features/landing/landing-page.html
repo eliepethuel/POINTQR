@@ -1,3 +1,6 @@
+@if (notice()) {
+  <p class="site-notice" role="status">{{ notice() }}</p>
+}
 <!-- 01 · Navigation -->
 <header class="nav">
   <a class="brand" href="/">Point<span>QR</span></a>
@@ -36,16 +39,20 @@
     <div class="hero-text">
       <p class="eyebrow">Gestion des présences par QR code</p>
       <h1 id="hero-title" class="title">
-        @for (word of titleWords; track $index) {
+        @for (word of titleWords(); track $index) {
           <span class="word"
             ><span [style.animation-delay.ms]="120 + $index * 90">{{ word }}</span></span
           >&ngsp;
         }
       </h1>
       <p class="lead">
-        Remplacez la feuille d'émargement par un pointage fiable en 5 secondes. Vos employés
-        scannent le QR affiché à l'entrée ; vous savez en direct qui est là, qui est en retard, et
-        vos rapports de paie sont prêts à la fin du mois.
+        @if (lead()) {
+          {{ lead() }}
+        } @else {
+          Remplacez la feuille d'émargement par un pointage fiable en 5 secondes. Vos employés
+          scannent le QR affiché à l'entrée ; vous savez en direct qui est là, qui est en retard, et
+          vos rapports de paie sont prêts à la fin du mois.
+        }
       </p>
       <div class="ctas">
         <a class="pq-btn pq-btn-highlight big" routerLink="/inscription" pqMagnetic
@@ -313,10 +320,29 @@
   </section>
 
   <!-- 11 · FAQ -->
+  @if (testimonials().length) {
+    <section class="faq" aria-labelledby="testimonials-title">
+      <h2 id="testimonials-title" pqRevealOnScroll>Ils utilisent PointQR</h2>
+      <div class="faq-list">
+        @for (t of testimonials(); track $index) {
+          <figure class="pq-card testimonial">
+            <blockquote>« {{ t.text }} »</blockquote>
+            <figcaption>
+              <strong>{{ t.name }}</strong>
+              @if (t.role) {
+                — {{ t.role }}
+              }
+            </figcaption>
+          </figure>
+        }
+      </div>
+    </section>
+  }
+
   <section id="faq" class="faq" aria-labelledby="faq-title">
     <h2 id="faq-title" pqRevealOnScroll>Questions fréquentes</h2>
     <div class="faq-list">
-      @for (item of faq; track item.q) {
+      @for (item of faq(); track item.q) {
         <details class="pq-card">
           <summary>{{ item.q }}</summary>
           <p>{{ item.a }}</p>

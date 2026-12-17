@@ -236,3 +236,23 @@ def _billing_registry() -> None:
 
 
 _billing_registry()
+
+
+def _control_registry() -> None:
+    from apps.control.models import SupportTicket
+
+    numbers = iter(range(1, 100_000))
+
+    def ticket(company: Company) -> Any:
+        return SupportTicket.objects.create(
+            reference=f"TKT-R8{next(numbers):05d}",
+            company=company,
+            requester_label="Test",
+            subject="Isolation",
+            category=SupportTicket.Category.TECHNICAL,
+        )
+
+    FACTORIES[SupportTicket] = ticket
+
+
+_control_registry()

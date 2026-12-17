@@ -70,6 +70,8 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
     permission_classes = [IsPlatformSupport]
     queryset = User.objects.none()
     search_fields = ["username", "display_name", "email", "agent__phone", "company__legal_name"]
+    ordering_fields = ["company__legal_name", "display_name", "last_login", "created_at"]
+    ordering = ["-created_at"]
 
     def get_queryset(self) -> QuerySet[User]:
         qs = (
@@ -88,6 +90,14 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
             qs = qs.filter(is_active=False)
         elif p.get("status") == "never":
             qs = qs.filter(last_login__isnull=True)
+        return qs
+
+    def filter_queryset(self, queryset: QuerySet[User]) -> QuerySet[User]:  # type: ignore[override]
+        qs = super().filter_queryset(queryset)
+        # Sorted by company: each company's accounts together, by name inside.
+        ordering = self.request.query_params.get("ordering", "")
+        if ordering.lstrip("-") == "company__legal_name":
+            qs = qs.order_by(ordering, "display_name", "username")
         return qs
 
     def get_serializer_context(self) -> dict[str, Any]:

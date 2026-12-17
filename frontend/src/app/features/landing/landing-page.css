@@ -690,3 +690,26 @@ article p,
   overflow: hidden;
   background: #000;
 }
+
+/* Message published by the PointQR team (Control Center → Site public). */
+.site-notice {
+  margin: 0;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 0.875rem;
+  background: var(--pq-accent);
+  color: var(--pq-accent-contrast);
+}
+.testimonial {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.testimonial blockquote {
+  margin: 0;
+  font-style: italic;
+}
+.testimonial figcaption {
+  font-size: 0.875rem;
+  color: var(--pq-text-muted);
+}

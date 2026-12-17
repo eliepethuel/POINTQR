@@ -30,6 +30,8 @@ class PlatformRole(models.TextChoices):
     SUPERADMIN = "superadmin", "Super-administrateur"
     SUPPORT = "support", "Support"
     FINANCE = "finance", "Finance"
+    TECH = "tech", "Technique"
+    AUDITOR = "auditor", "Auditeur"
 
 
 def build_login(company_slug: str | None, username: str) -> str:

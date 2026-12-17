@@ -10,7 +10,7 @@ import {
 } from './core/auth/guards';
 
 const STAFF = ['owner', 'admin'];
-const PLATFORM_ALL = ['superadmin', 'support', 'finance'];
+const PLATFORM_ALL = ['superadmin', 'support', 'finance', 'tech', 'auditor'];
 const PLATFORM_ADMIN = ['superadmin'];
 const PLATFORM_SUPPORT = ['superadmin', 'support'];
 const PLATFORM_FINANCE = ['superadmin', 'finance'];
@@ -176,10 +176,78 @@ export const routes: Routes = [
           import('./features/platform/platform-invoices-page').then((m) => m.PlatformInvoicesPage),
       },
       {
+        path: 'support',
+        title: 'Support · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: ['superadmin', 'support', 'auditor'] },
+        loadComponent: () =>
+          import('./features/platform/platform-support-page').then((m) => m.PlatformSupportPage),
+      },
+      {
+        path: 'communication',
+        title: 'Communication · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: PLATFORM_ALL },
+        loadComponent: () =>
+          import('./features/platform/platform-announcements-page').then(
+            (m) => m.PlatformAnnouncementsPage,
+          ),
+      },
+      {
+        path: 'technique',
+        title: 'Surveillance technique · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: ['superadmin', 'tech'] },
+        loadComponent: () =>
+          import('./features/platform/platform-tech-page').then((m) => m.PlatformTechPage),
+      },
+      {
+        path: 'analyses',
+        title: 'Statistiques & analyses · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: ['superadmin', 'finance', 'auditor'] },
+        loadComponent: () =>
+          import('./features/platform/platform-analytics-page').then(
+            (m) => m.PlatformAnalyticsPage,
+          ),
+      },
+      {
+        path: 'promotions',
+        title: 'Promotions & partenaires · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: ['superadmin', 'finance', 'auditor'] },
+        loadComponent: () =>
+          import('./features/platform/platform-promotions-page').then(
+            (m) => m.PlatformPromotionsPage,
+          ),
+      },
+      {
+        path: 'site',
+        title: 'Site public · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: PLATFORM_ADMIN },
+        loadComponent: () =>
+          import('./features/platform/platform-site-page').then((m) => m.PlatformSitePage),
+      },
+      {
+        path: 'parametres',
+        title: 'Paramètres de la plateforme · Console PointQR',
+        canActivate: [platformRoleGuard],
+        data: { platformRoles: PLATFORM_ALL },
+        loadComponent: () =>
+          import('./features/platform/platform-settings-page').then((m) => m.PlatformSettingsPage),
+      },
+      {
+        path: 'profil',
+        title: 'Mon profil · Console PointQR',
+        loadComponent: () =>
+          import('./features/platform/platform-profile-page').then((m) => m.PlatformProfilePage),
+      },
+      {
         path: 'journal',
         title: 'Sécurité & audit · Console PointQR',
         canActivate: [platformRoleGuard],
-        data: { platformRoles: PLATFORM_ADMIN },
+        data: { platformRoles: ['superadmin', 'auditor'] },
         loadComponent: () =>
           import('./features/platform/platform-audit-page').then((m) => m.PlatformAuditPage),
       },
@@ -312,6 +380,13 @@ export const routes: Routes = [
         title: 'Aide · PointQR',
         data: { roles: ['owner', 'admin'] },
         loadComponent: () => import('./features/help/help-page').then((m) => m.HelpPage),
+      },
+      {
+        path: 'assistance',
+        title: 'Assistance PointQR · PointQR',
+        data: { roles: ['owner', 'admin'] },
+        loadComponent: () =>
+          import('./features/help/company-support-page').then((m) => m.CompanySupportPage),
       },
       {
         path: 'parametres',
