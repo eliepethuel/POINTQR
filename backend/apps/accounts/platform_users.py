@@ -92,7 +92,7 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
             qs = qs.filter(last_login__isnull=True)
         return qs
 
-    def filter_queryset(self, queryset: QuerySet[User]) -> QuerySet[User]:
+    def filter_queryset(self, queryset: QuerySet[User]) -> QuerySet[User]:  # type: ignore[override]
         qs = super().filter_queryset(queryset)
         # Sorted by company: each company's accounts together, by name inside.
         ordering = self.request.query_params.get("ordering", "")
