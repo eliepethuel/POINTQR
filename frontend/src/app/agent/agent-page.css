@@ -125,7 +125,11 @@ h2 {
   gap: clamp(10px, 2dvh, 18px);
 }
 .scan pq-qr-scanner {
-  width: clamp(220px, calc(100dvh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 100%);
+  width: clamp(
+    220px,
+    calc(100dvh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    100%
+  );
   max-width: 100%;
 }
 .next {
