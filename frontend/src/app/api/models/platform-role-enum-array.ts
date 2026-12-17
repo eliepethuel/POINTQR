@@ -6,4 +6,10 @@ import { PlatformRoleEnum } from './platform-role-enum';
 /**
  * Each possible value of `PlatformRoleEnum`
  */
-export const PLATFORM_ROLE_ENUM: PlatformRoleEnum[] = ['superadmin', 'support', 'finance'];
+export const PLATFORM_ROLE_ENUM: PlatformRoleEnum[] = [
+  'superadmin',
+  'support',
+  'finance',
+  'tech',
+  'auditor',
+];
