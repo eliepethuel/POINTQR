@@ -23,15 +23,34 @@ BACKUP_MAX_AGE = timedelta(hours=26)
 
 
 def monitoring() -> dict[str, Any]:
+    """Each measure on its own: one failing check never hides the others."""
+    empty_requests = {
+        "requests": 0,
+        "requests_per_minute": 0,
+        "errors_4xx": 0,
+        "errors_5xx": 0,
+        "mean_ms": 0,
+        "series": [],
+    }
     return {
         "checked_at": timezone.now(),
         "version": getattr(settings, "APP_VERSION", ""),
-        "requests": metrics.last_hour(),
-        "database": _database(),
-        "queue": _queue(),
-        "disk": _disk(),
-        "tasks": _tasks(),
+        "requests": _safe(metrics.last_hour, empty_requests),
+        "database": _safe(_database, {"size_bytes": 0, "connections": 0, "active": 0}),
+        "queue": _safe(_queue, {"ok": False, "waiting": None}),
+        "disk": _safe(_disk, {"total_bytes": 0, "used_bytes": 0, "free_bytes": 0, "used_pct": 0}),
+        "tasks": _safe(_tasks, []),
     }
+
+
+def _safe(check: Any, fallback: Any) -> Any:
+    import logging
+
+    try:
+        return check()
+    except Exception:
+        logging.getLogger(__name__).exception("monitoring check failed")
+        return fallback
 
 
 def _database() -> dict[str, Any]:
