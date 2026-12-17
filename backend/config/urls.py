@@ -3,6 +3,7 @@ from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
+from apps.accounts import platform_users
 from apps.accounts import profile as accounts_profile
 from apps.accounts import views as accounts
 from apps.attendance import days_views, me_views
@@ -22,6 +23,9 @@ router = DefaultRouter(trailing_slash=True)
 router.register("users", accounts.UserViewSet, basename="user")
 router.register("join-codes", accounts.JoinCodeViewSet, basename="join-code")
 router.register("platform/team", accounts.TeamViewSet, basename="platform-team")
+router.register("platform/users", platform_users.PlatformUserViewSet, basename="platform-user")
+router.register("platform/invoices", billing.PlatformInvoiceViewSet, basename="platform-invoice")
+router.register("platform/audit", audit.PlatformAuditLogViewSet, basename="platform-audit")
 router.register("billing/payments", billing.PaymentViewSet, basename="billing-payment")
 router.register("billing/invoices", billing.InvoiceViewSet, basename="billing-invoice")
 router.register("platform/payments", billing.PlatformPaymentViewSet, basename="platform-payment")
@@ -82,6 +86,7 @@ api_v1: list[URLPattern | URLResolver] = [
         name="subscription-history",
     ),
     path("platform/stats/", tenancy.PlatformStatsView.as_view(), name="platform-stats"),
+    path("platform/overview/", tenancy.PlatformOverviewView.as_view(), name="platform-overview"),
     path("platform/renewals/", tenancy.RenewalsView.as_view(), name="platform-renewals"),
     path("billing/quote/", billing.QuoteView.as_view(), name="billing-quote"),
     path("billing/addons/", billing.AddOnView.as_view(), name="billing-addons"),
