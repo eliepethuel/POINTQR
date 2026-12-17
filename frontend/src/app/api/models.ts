@@ -39,6 +39,7 @@ export type { BatchResult } from './models/batch-result';
 export type { BillingEnum } from './models/billing-enum';
 export type { BlankEnum } from './models/blank-enum';
 export type { ChangeOwnerRequest } from './models/change-owner-request';
+export type { ChangePasswordRequest } from './models/change-password-request';
 export type { CheckIn } from './models/check-in';
 export type { CheckInOutcome } from './models/check-in-outcome';
 export type { Company } from './models/company';
