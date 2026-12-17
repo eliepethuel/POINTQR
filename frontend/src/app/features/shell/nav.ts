@@ -7,16 +7,22 @@ import {
   LucideCreditCard,
   LucideFileText,
   LucideGauge,
+  LucideLayoutDashboard,
   LucideLifeBuoy,
   LucideMapPin,
   LucideMonitorSmartphone,
   LucideNetwork,
+  LucideReceipt,
+  LucideRefreshCw,
   LucideSettings,
+  LucideShieldCheck,
   LucideSmartphone,
+  LucideTags,
   LucideTimer,
   LucideUserCog,
   LucideUserPlus,
   LucideUsers,
+  LucideWallet,
 } from '@lucide/angular';
 
 import type { Role } from '../../core/auth/session';
@@ -27,7 +33,12 @@ export interface NavItem {
   readonly icon: unknown;
   /** Empty = every authenticated company user. */
   readonly roles: readonly Role[];
-  readonly section: 'suivi' | 'organisation' | 'administration';
+  readonly section:
+    'pilotage' | 'commercial' | 'finance' | 'suivi' | 'organisation' | 'administration';
+  /** PointQR team only: the editor roles that see the entry (EF-49). Empty = every role. */
+  readonly platformRoles?: readonly string[];
+  /** Active only on this exact path (a home page whose children have their own entries). */
+  readonly exact?: boolean;
 }
 
 const STAFF: Role[] = ['owner', 'admin'];
@@ -142,17 +153,89 @@ export const NAV: readonly NavItem[] = [
   },
 ];
 
+const SUPPORT = ['superadmin', 'support'];
+const FINANCE = ['superadmin', 'finance'];
+const SUPERADMIN = ['superadmin'];
+
+/** PointQR Control Center (the PointQR team), each entry for the roles whose job it is. */
 export const PLATFORM_NAV: readonly NavItem[] = [
   {
-    label: 'Entreprises',
+    label: "Vue d'ensemble",
     path: '/plateforme',
+    icon: LucideLayoutDashboard,
+    roles: [],
+    section: 'pilotage',
+    exact: true,
+  },
+  {
+    label: 'Entreprises',
+    path: '/plateforme/entreprises',
     icon: LucideBuilding2,
     roles: [],
+    section: 'commercial',
+  },
+  {
+    label: 'Utilisateurs & accès',
+    path: '/plateforme/utilisateurs',
+    icon: LucideUserCog,
+    roles: [],
+    section: 'commercial',
+    platformRoles: SUPPORT,
+  },
+  {
+    label: 'Offres',
+    path: '/plateforme/offres',
+    icon: LucideTags,
+    roles: [],
+    section: 'commercial',
+    platformRoles: SUPERADMIN,
+  },
+  {
+    label: 'Paiements',
+    path: '/plateforme/paiements',
+    icon: LucideWallet,
+    roles: [],
+    section: 'finance',
+    platformRoles: FINANCE,
+  },
+  {
+    label: 'Facturation',
+    path: '/plateforme/factures',
+    icon: LucideReceipt,
+    roles: [],
+    section: 'finance',
+    platformRoles: FINANCE,
+  },
+  {
+    label: 'Renouvellements',
+    path: '/plateforme/renouvellements',
+    icon: LucideRefreshCw,
+    roles: [],
+    section: 'finance',
+    platformRoles: FINANCE,
+  },
+  {
+    label: 'Équipe PointQR',
+    path: '/plateforme/equipe',
+    icon: LucideUsers,
+    roles: [],
     section: 'administration',
+    platformRoles: SUPERADMIN,
+  },
+  {
+    label: 'Sécurité & audit',
+    path: '/plateforme/journal',
+    icon: LucideShieldCheck,
+    roles: [],
+    section: 'administration',
+    platformRoles: SUPERADMIN,
   },
 ];
 
 export const SECTION_LABELS: Record<NavItem['section'], string> = {
+  pilotage: 'Pilotage',
+  commercial: 'Commercial',
+  finance: 'Finance',
   suivi: 'Suivi',
   organisation: 'Organisation',
   administration: 'Administration',
