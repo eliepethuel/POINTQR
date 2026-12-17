@@ -2,7 +2,11 @@ from typing import Any
 
 from django.db import transaction
 from django.db.models import QuerySet
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
 
 from apps.accounts.permissions import IsAdmin
 from apps.tenancy import lifecycle
@@ -102,7 +106,36 @@ class ReportJobViewSet(
 class ReportScheduleSerializer(serializers.ModelSerializer[ReportSchedule]):
     class Meta:
         model = ReportSchedule
-        fields = ["id", "kind", "frequency", "recipients", "is_active"]
+        fields = [
+            "id",
+            "kind",
+            "frequency",
+            "weekday",
+            "day_of_month",
+            "hour",
+            "period",
+            "recipients",
+            "is_active",
+            "last_sent_at",
+            "next_period",
+        ]
+        read_only_fields = ["last_sent_at", "next_period"]
+        extra_kwargs = {
+            "weekday": {"min_value": 0, "max_value": 6},
+            "day_of_month": {"min_value": 0, "max_value": 28},
+            "hour": {"min_value": 0, "max_value": 23},
+        }
+
+    next_period = serializers.SerializerMethodField()
+
+    def get_next_period(self, obj: ReportSchedule) -> str:
+        """What the next e-mail will cover, as read by the administrator."""
+        from django.utils import timezone
+
+        from .tasks import period_for
+
+        start, end = period_for(obj, timezone.localdate())
+        return f"du {start:%d/%m/%Y} au {end:%d/%m/%Y}" if start != end else f"le {start:%d/%m/%Y}"
 
     def validate_kind(self, value: str) -> str:
         if value in (ReportJob.Kind.FULL_EXPORT, ReportJob.Kind.BADGES):
@@ -126,6 +159,16 @@ class ReportScheduleViewSet(viewsets.ModelViewSet[ReportSchedule]):
 
     def get_queryset(self) -> QuerySet[ReportSchedule]:
         return ReportSchedule.objects.all()
+
+    @extend_schema(operation_id="report_schedules_send_now", request=None, responses={202: None})
+    @action(detail=True, methods=["post"], url_path="send-now")
+    def send_now(self, request: Request, pk: Any = None) -> Response:
+        """Sends the report now to its recipients, to check the result before the date comes."""
+        from .tasks import send_one
+
+        schedule = self.get_object()
+        send_one.delay(str(schedule.company_id), str(schedule.id))
+        return Response(status=202)
 
     def perform_create(self, serializer: Any) -> None:
         lifecycle.require(company_of(self.request), Feature.SCHEDULED_REPORTS)  # EF-38

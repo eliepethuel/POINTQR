@@ -46,16 +46,34 @@ class ReportJob(TenantModel):
 
 
 class ReportSchedule(TenantModel):
-    """Reports e-mailed automatically, every Monday or every month end (EF-38)."""
+    """A report e-mailed automatically: every day, a chosen weekday or a chosen day of the month,
+    at a chosen hour (company time), covering the period the administrator picks (EF-38)."""
 
     class Frequency(models.TextChoices):
-        WEEKLY = "weekly", "Chaque lundi (semaine écoulée)"
-        MONTHLY = "monthly", "Chaque fin de mois"
+        DAILY = "daily", "Chaque jour"
+        WEEKLY = "weekly", "Chaque semaine"
+        MONTHLY = "monthly", "Chaque mois"
+
+    class Period(models.TextChoices):
+        PREVIOUS_DAY = "previous_day", "La veille"
+        PREVIOUS_WEEK = "previous_week", "La semaine précédente (lundi → dimanche)"
+        LAST_7_DAYS = "last_7_days", "Les 7 derniers jours"
+        PREVIOUS_MONTH = "previous_month", "Le mois précédent"
+        MONTH_TO_DATE = "month_to_date", "Le mois en cours (jusqu'à la veille)"
+        LAST_30_DAYS = "last_30_days", "Les 30 derniers jours"
 
     kind = models.CharField(max_length=20, choices=ReportJob.Kind.choices)
     frequency = models.CharField(max_length=10, choices=Frequency.choices)
+    #: Weekly: 0 = Monday … 6 = Sunday.
+    weekday = models.PositiveSmallIntegerField(default=0)
+    #: Monthly: 1 to 28, or 0 for the last day of the month.
+    day_of_month = models.PositiveSmallIntegerField(default=1)
+    #: Hour of sending, company time (0 to 23).
+    hour = models.PositiveSmallIntegerField(default=7)
+    period = models.CharField(max_length=16, choices=Period.choices, blank=True)
     recipients = models.JSONField(default=list, help_text="Adresses e-mail")
     is_active = models.BooleanField(default=True)
+    last_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "rapport programmé"
