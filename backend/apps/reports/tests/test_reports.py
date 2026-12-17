@@ -2,11 +2,12 @@
 
 import io
 import time
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from datetime import time as dtime
 from zoneinfo import ZoneInfo
 
 import pytest
+import time_machine
 from django.core import mail
 from openpyxl import load_workbook
 
@@ -126,11 +127,73 @@ def test_scheduled_monthly_report_is_emailed(company_x):
         ReportSchedule.objects.create(
             kind="punctuality", frequency="monthly", recipients=["drh@ministere-x.ci"]
         )
-    tasks.send_scheduled("monthly")
+    with time_machine.travel(datetime(2026, 12, 1, 8, 0, tzinfo=UTC), tick=False):
+        tasks.send_due()
+        tasks.send_due()  # the next hour: already sent today
     assert len(mail.outbox) == 1
     assert mail.outbox[0].attachments[0][0].endswith(".xlsx")
+    assert "du 01/11/2026 au 30/11/2026" in mail.outbox[0].body
     with tenant_context(company_x.id):
         assert ReportJob.objects.filter(status="done").count() == 1
+
+
+def _due(**fields):
+    schedule = ReportSchedule(kind="punctuality", recipients=["a@b.ci"], **fields)
+    return lambda when: tasks.is_due(schedule, when)
+
+
+def test_a_schedule_is_due_on_its_day_and_from_its_hour():
+    tz = ZoneInfo("Africa/Abidjan")
+    wednesday_18h = datetime(2026, 12, 16, 18, 0, tzinfo=tz)
+    weekly = _due(frequency="weekly", weekday=2, hour=18)
+    assert weekly(wednesday_18h)
+    assert not weekly(wednesday_18h.replace(hour=17))
+    assert not weekly(wednesday_18h + timedelta(days=1))
+    assert _due(frequency="daily", hour=6)(wednesday_18h)
+    last_day = _due(frequency="monthly", day_of_month=0, hour=0)
+    assert last_day(datetime(2026, 12, 31, 9, 0, tzinfo=tz))
+    assert not last_day(datetime(2026, 12, 30, 9, 0, tzinfo=tz))
+    assert _due(frequency="monthly", day_of_month=15, hour=7)(
+        datetime(2026, 12, 15, 7, 0, tzinfo=tz)
+    )
+
+
+def test_the_period_covered_follows_the_choice():
+    today = date(2026, 12, 17)  # a Thursday
+
+    def covered(**fields):
+        return tasks.period_for(ReportSchedule(kind="punctuality", **fields), today)
+
+    assert covered(frequency="daily") == (date(2026, 12, 16), date(2026, 12, 16))
+    assert covered(frequency="weekly") == (date(2026, 12, 7), date(2026, 12, 13))
+    assert covered(frequency="monthly") == (date(2026, 11, 1), date(2026, 11, 30))
+    assert covered(frequency="weekly", period="last_7_days") == (
+        date(2026, 12, 10),
+        date(2026, 12, 16),
+    )
+    assert covered(frequency="daily", period="month_to_date") == (
+        date(2026, 12, 1),
+        date(2026, 12, 16),
+    )
+
+
+def test_the_administrator_programs_and_sends_now(hr_x, company_x):
+    body = {
+        "kind": "punctuality",
+        "frequency": "weekly",
+        "weekday": 4,
+        "hour": 18,
+        "period": "last_7_days",
+        "recipients": ["drh@ministere-x.ci"],
+    }
+    created = hr_x.post("/api/v1/report-schedules/", body, format="json")
+    assert created.status_code == 201, created.content
+    assert created.json()["next_period"].startswith("du ")
+    bad = hr_x.post("/api/v1/report-schedules/", {**body, "hour": 25}, format="json")
+    assert bad.status_code == 400
+    res = hr_x.post(f"/api/v1/report-schedules/{created.json()['id']}/send-now/")
+    assert res.status_code == 202
+    assert len(mail.outbox) == 1
 
 
 def test_retention_purge_anonymises_gps_then_deletes(company_x):
