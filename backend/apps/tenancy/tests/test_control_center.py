@@ -25,9 +25,7 @@ def _staff(role: str) -> APIClient:
 
 
 def _order(owner: APIClient) -> dict:
-    res = owner.post(
-        "/api/v1/billing/payments/order/", {"kind": "extra_site"}, format="json"
-    )
+    res = owner.post("/api/v1/billing/payments/order/", {"kind": "extra_site"}, format="json")
     assert res.status_code == 201, res.content
     return res.json()["payment"]
 
@@ -152,3 +150,49 @@ def test_the_super_administrator_reads_the_whole_audit_trail(company_x):
     rows = admin.get(f"/api/v1/platform/audit/?company={company_x.id}").json()["results"]
     assert rows and all(r["company"] == company_x.legal_name for r in rows)
     assert _staff("support").get("/api/v1/platform/audit/").status_code == 403
+
+
+def test_accounts_sort_by_company(company_x, company_y):
+    factories.make_user(company_y, Role.ADMIN, username="tri-y")
+    factories.make_user(company_x, Role.ADMIN, username="tri-x")
+    rows = (
+        _staff("support")
+        .get("/api/v1/platform/users/?search=tri-&ordering=company__legal_name")
+        .json()["results"]
+    )
+    assert [r["company"] for r in rows] == sorted(r["company"] for r in rows)
+    assert [r["username"] for r in rows] == ["tri-x", "tri-y"]
+
+
+# --- the team member's own profile -----------------------------------------------------------
+
+
+def test_a_team_member_edits_their_profile_and_password():
+    user = factories.make_user(None, username=f"cc-profil-{uuid.uuid4().hex[:6]}")
+    with tenant_context(None, platform=True):
+        User.objects.filter(id=user.id).update(platform_role="support")
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {issue_tokens(user, mfa=True).access}")
+    res = client.patch(
+        "/api/v1/auth/profile/",
+        {"display_name": "Awa Support", "email": "awa@pointqr.tech"},
+        format="json",
+    )
+    assert res.status_code == 200, res.content
+    body = res.json()
+    assert body["display_name"] == "Awa Support" and body["platform_role"] == "support"
+    url = "/api/v1/auth/password/change/"
+    wrong = client.post(
+        url,
+        {"current_password": "mauvais", "new_password": "Nouveau-Mot-2026!"},
+        format="json",
+    )
+    assert wrong.status_code == 400
+    ok = client.post(
+        url,
+        {"current_password": factories.PASSWORD, "new_password": "Nouveau-Mot-2026!"},
+        format="json",
+    )
+    assert ok.status_code == 204, ok.content
+    with tenant_context(None, platform=True):
+        assert User.objects.get(id=user.id).check_password("Nouveau-Mot-2026!")
