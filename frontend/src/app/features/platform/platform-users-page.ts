@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 
 import { Api } from '../../api/api';
+import { platformCompaniesList } from '../../api/fn/platform/platform-companies-list';
 import { platformUsersBlock } from '../../api/fn/platform/platform-users-block';
 import { platformUsersEndSessions } from '../../api/fn/platform/platform-users-end-sessions';
 import { platformUsersList } from '../../api/fn/platform/platform-users-list';
@@ -57,6 +58,17 @@ const ACT_LABELS: Record<Act, string> = {
       />
       <select
         class="pq-input"
+        aria-label="Entreprise"
+        [ngModel]="company()"
+        (ngModelChange)="set(company, $event)"
+      >
+        <option value="">Toutes les entreprises</option>
+        @for (c of companies(); track c.id) {
+          <option [value]="c.id">{{ c.legal_name }}</option>
+        }
+      </select>
+      <select
+        class="pq-input"
         aria-label="Rôle"
         [ngModel]="role()"
         (ngModelChange)="set(role, $event)"
@@ -77,6 +89,16 @@ const ACT_LABELS: Record<Act, string> = {
         <option value="blocked">Bloqués</option>
         <option value="never">Jamais connectés</option>
       </select>
+      <select
+        class="pq-input"
+        aria-label="Trier"
+        [ngModel]="ordering()"
+        (ngModelChange)="set(ordering, $event)"
+      >
+        @for (o of orderings; track o.value) {
+          <option [value]="o.value">Trier : {{ o.label }}</option>
+        }
+      </select>
       <span class="muted">{{ users.value()?.count ?? 0 }} compte(s)</span>
     </div>
 
@@ -92,7 +114,9 @@ const ACT_LABELS: Record<Act, string> = {
           <thead>
             <tr>
               <th>Compte</th>
-              <th>Entreprise</th>
+              @if (!grouped()) {
+                <th>Entreprise</th>
+              }
               <th>Rôle</th>
               <th>Dernière connexion</th>
               <th>Sécurité</th>
@@ -101,20 +125,31 @@ const ACT_LABELS: Record<Act, string> = {
             </tr>
           </thead>
           <tbody>
-            @for (u of users.value()?.results ?? []; track u.id) {
+            @for (u of users.value()?.results ?? []; track u.id; let i = $index) {
+              @if (
+                grouped() && (i === 0 || users.value()!.results[i - 1].company_id !== u.company_id)
+              ) {
+                <tr class="group">
+                  <th [attr.colspan]="6" scope="rowgroup">
+                    {{ u.company }} <span class="pq-mono muted">{{ u.company_code }}</span>
+                  </th>
+                </tr>
+              }
               <tr>
                 <td>
                   <strong>{{ u.display_name || u.username }}</strong>
-                  <small class="muted block"
-                    >{{ u.username }}{{ u.email ? ' · ' + u.email : '' }}</small
-                  >
-                  @if (u.phone) {
-                    <small class="muted block">{{ u.phone }}</small>
+                  @for (line of contact(u); track $index) {
+                    <small class="muted block">{{ line }}</small>
+                  }
+                  @if (deleted(u)) {
+                    <small class="block danger">Compte supprimé</small>
                   }
                 </td>
-                <td>
-                  {{ u.company }} <small class="pq-mono muted">{{ u.company_code }}</small>
-                </td>
+                @if (!grouped()) {
+                  <td>
+                    {{ u.company }} <small class="pq-mono muted">{{ u.company_code }}</small>
+                  </td>
+                }
                 <td>{{ roleLabel(u) }}</td>
                 <td>
                   @if (u.last_login) {
@@ -124,9 +159,12 @@ const ACT_LABELS: Record<Act, string> = {
                   }
                 </td>
                 <td>
-                  <span class="pq-badge" [class.pq-badge-success]="u.mfa_enabled">{{
-                    u.mfa_enabled ? 'Double authentification' : 'Mot de passe seul'
-                  }}</span>
+                  <span
+                    class="pq-badge"
+                    [class.pq-badge-success]="u.mfa_enabled"
+                    [attr.title]="u.mfa_enabled ? 'Double authentification' : 'Mot de passe seul'"
+                    >{{ u.mfa_enabled ? '2FA' : 'Mot de passe' }}</span
+                  >
                 </td>
                 <td>
                   <span
@@ -258,6 +296,16 @@ const ACT_LABELS: Record<Act, string> = {
     .wrap {
       overflow-x: auto;
     }
+    .wrap table {
+      font-size: 0.875rem;
+    }
+    .group th {
+      padding-top: 18px;
+      text-align: left;
+      font: 600 0.95rem var(--pq-font-display);
+      color: var(--pq-accent);
+      border-bottom: 1px solid var(--pq-border);
+    }
     .block {
       display: block;
     }
@@ -297,6 +345,26 @@ export class PlatformUsersPage {
   protected readonly query = signal('');
   private readonly search = signal('');
   protected readonly role = signal('');
+  protected readonly company = signal('');
+  protected readonly ordering = signal('company__legal_name');
+  protected readonly orderings = [
+    { value: 'company__legal_name', label: 'par entreprise' },
+    { value: '-created_at', label: 'plus récents' },
+    { value: 'display_name', label: 'par nom' },
+    { value: '-last_login', label: 'dernière connexion' },
+  ];
+  /** Sorted by company (and not narrowed to one): a heading per company. */
+  protected readonly grouped = computed(
+    () => this.ordering() === 'company__legal_name' && !this.company(),
+  );
+  protected readonly companies = computed(() =>
+    [...(this.companyList.value()?.results ?? [])].sort((a, b) =>
+      a.legal_name.localeCompare(b.legal_name, 'fr'),
+    ),
+  );
+  private readonly companyList = resource({
+    loader: () => this.api.invoke(platformCompaniesList, { limit: 500 }),
+  });
   protected readonly status = signal('');
   protected readonly page = signal(0);
   protected readonly pending = signal<{ user: PlatformUser; act: Act } | null>(null);
@@ -307,6 +375,8 @@ export class PlatformUsersPage {
   protected readonly users = resource({
     params: () => ({
       search: this.search() || undefined,
+      company: this.company() || undefined,
+      ordering: this.ordering(),
       role: (this.role() || undefined) as 'owner' | 'admin' | 'agent' | undefined,
       status: (this.status() || undefined) as 'active' | 'blocked' | 'never' | undefined,
       limit: PAGE,
@@ -324,6 +394,8 @@ export class PlatformUsersPage {
     // A new filter starts again from the first page.
     effect(() => {
       this.search();
+      this.company();
+      this.ordering();
       this.role();
       this.status();
       this.page.set(0);
@@ -338,6 +410,20 @@ export class PlatformUsersPage {
 
   protected set(target: WritableSignal<string>, value: string): void {
     target.set(value);
+  }
+
+  /** Identifier, e-mail and phone, without repeating the e-mail used as identifier. */
+  protected contact(user: PlatformUser): string[] {
+    const login = user.username.split('~')[0];
+    const lines = [login];
+    if (user.email && user.email !== login) lines.push(user.email);
+    if (user.phone) lines.push(user.phone);
+    return lines;
+  }
+
+  /** An account removed by its company keeps a renamed identifier (« …~supprime-… »). */
+  protected deleted(user: PlatformUser): boolean {
+    return user.username.includes('~supprime');
   }
 
   protected roleLabel(user: PlatformUser): string {
