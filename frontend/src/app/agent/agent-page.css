@@ -1,11 +1,15 @@
+/* Fills the whole screen, below the status bar / notch of the phone (installed app, iOS
+   "black-translucent" status bar), whatever its size. */
 .agent {
   min-height: 100svh;
-  max-width: 520px;
+  min-height: 100dvh;
+  max-width: 560px;
   margin: 0 auto;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
-  display: grid;
-  align-content: start;
-  gap: 16px;
+  padding: calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2dvh, 22px);
 }
 .top {
   display: flex;
@@ -37,7 +41,8 @@
 }
 .hello {
   margin: 4px 0 0;
-  font: 700 1.8rem var(--pq-font-display);
+  font: 700 clamp(1.5rem, 6.5vw, 2.1rem) var(--pq-font-display);
+  line-height: 1.15;
 }
 .muted {
   color: var(--pq-text-muted);
@@ -110,9 +115,18 @@ h2 {
   color: var(--pq-accent);
   background: rgb(124 92 255 / 0.14);
 }
+/* The scanner takes the room left between the greeting and the tab bar: centred vertically,
+   square, as large as the screen allows (smaller on short phones so everything stays visible). */
 .scan {
+  flex: 1;
   display: grid;
-  gap: 12px;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(10px, 2dvh, 18px);
+}
+.scan pq-qr-scanner {
+  width: clamp(220px, calc(100dvh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 100%);
+  max-width: 100%;
 }
 .next {
   margin: 0;
@@ -153,7 +167,7 @@ h2 {
   z-index: 100;
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   background: rgb(255 107 74 / 0.18);
   backdrop-filter: blur(10px);
 }
