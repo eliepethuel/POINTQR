@@ -70,6 +70,8 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
     permission_classes = [IsPlatformSupport]
     queryset = User.objects.none()
     search_fields = ["username", "display_name", "email", "agent__phone", "company__legal_name"]
+    ordering_fields = ["company__legal_name", "display_name", "last_login", "created_at"]
+    ordering = ["-created_at"]
 
     def get_queryset(self) -> QuerySet[User]:
         qs = (
@@ -77,6 +79,9 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
             .select_related("company", "agent")
             .order_by("-created_at")
         )
+        # Sorting by company keeps each company's accounts together, newest first inside.
+        if self.request.query_params.get("ordering", "").lstrip("-") == "company__legal_name":
+            qs = qs.order_by(self.request.query_params["ordering"], "display_name")
         p = self.request.query_params
         if p.get("company"):
             qs = qs.filter(company_id=p["company"])
