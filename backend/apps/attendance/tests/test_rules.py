@@ -224,6 +224,14 @@ def test_arrival_messages():
     assert rules.arrival_message(schedule(), t(7, 35), "in") == ("À l'heure", 0)
     assert rules.arrival_message(schedule(), t(16, 40), "out")[0] == "Sortie enregistrée"
     assert rules.arrival_message(None, t(7, 52), "in")[0] == "Pointage enregistré"
+    assert rules.arrival_message(schedule(), t(8, 57), "in") == ("Retard de 1 h 27 min", 87)
+
+
+def test_minutes_label():
+    assert rules.minutes_label(5) == "5 min"
+    assert rules.minutes_label(60) == "1 h"
+    assert rules.minutes_label(87) == "1 h 27 min"
+    assert rules.minutes_label(125) == "2 h 05 min"
 
 
 def test_planned_minutes():

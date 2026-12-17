@@ -167,7 +167,7 @@ def _announce(checkin: CheckIn, agent: Agent, message: str, minutes: int, tz: Zo
         notify(
             [u for u in administrators() if u.agent_id != agent.id],
             Notification.Kind.LATE,
-            f"{agent.full_name} : retard de {minutes} min",
+            f"{agent.full_name} : retard de {rules.minutes_label(minutes)}",
             f"Arrivée à {at:%H:%M}{where}.",
             f"/app/agents/{agent.id}",
         )
