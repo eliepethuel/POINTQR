@@ -38,6 +38,7 @@
             class="nav-item"
             [routerLink]="item.path"
             routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
             (click)="mobileOpen.set(false)"
             [attr.title]="collapsed() ? item.label : null"
           >
