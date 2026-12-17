@@ -11,7 +11,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.accounts.permissions import IsAdmin, IsPlatformAdmin
+from apps.accounts.permissions import IsAdmin, IsPlatformAudit
 from common.pagination import TimelineCursorPagination
 from common.renderers import CsvRenderer
 
@@ -106,7 +106,7 @@ class PlatformAuditLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Aud
     """
 
     serializer_class = PlatformAuditLogSerializer
-    permission_classes = [IsPlatformAdmin]
+    permission_classes = [IsPlatformAudit]
     pagination_class = TimelineCursorPagination
     queryset = AuditLog.objects.none()
     filter_backends: list[Any] = []
@@ -154,10 +154,10 @@ class PlatformAuditLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Aud
     @action(detail=False, methods=["get"], renderer_classes=[CsvRenderer, JSONRenderer])
     def export(self, request: Request) -> HttpResponse:
         """The filtered trail as a CSV file (10 000 entries at most), itself traced."""
-        import csv
         import io
 
         from apps.tenancy.models import Company
+        from common.spreadsheet import SafeWriter
 
         rows = list(self.get_queryset()[:EXPORT_MAX])
         names = dict(
@@ -166,7 +166,7 @@ class PlatformAuditLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Aud
             )
         )
         buffer = io.StringIO()
-        out = csv.writer(buffer, delimiter=";")
+        out = SafeWriter(buffer, delimiter=";")  # no cell may start a spreadsheet formula
         out.writerow(
             ["Date (UTC)", "Entreprise", "Auteur", "Action", "Objet", "Avant", "Après", "IP"]
         )
@@ -174,7 +174,7 @@ class PlatformAuditLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Aud
             out.writerow(
                 [
                     r.created_at.isoformat(timespec="seconds"),
-                    names.get(r.company_id, ""),
+                    names.get(r.company_id, "") if r.company_id else "",
                     r.actor_label,
                     r.action,
                     r.object_label or r.object_id,
