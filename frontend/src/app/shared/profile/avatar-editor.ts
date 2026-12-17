@@ -77,8 +77,10 @@ const MAX_BYTES = 8 * 1024 * 1024;
   styles: `
     .editor {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 16px;
+      min-width: 0;
     }
     .pick {
       position: relative;
@@ -109,8 +111,10 @@ const MAX_BYTES = 8 * 1024 * 1024;
       color: var(--pq-text);
     }
     .actions {
+      flex: 1 1 180px;
       display: grid;
       gap: 4px;
+      min-width: 0;
     }
     .muted {
       color: var(--pq-text-muted);
@@ -118,6 +122,7 @@ const MAX_BYTES = 8 * 1024 * 1024;
     }
     .row {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 4px;
     }

@@ -164,7 +164,7 @@ interface Draft {
             <strong>{{ kindLabel(s.kind) }}</strong>
             <span>{{ when(s) }}</span>
             <span class="muted"
-              >Prochain envoi : {{ s.next_period }} · {{ recipientsOf(s) }}
+              >Prochain envoi {{ s.next_period }} · {{ recipientsOf(s) }}
               @if (s.last_sent_at) {
                 · dernier envoi le {{ s.last_sent_at | date: 'dd/MM/yyyy HH:mm' }}
               }
