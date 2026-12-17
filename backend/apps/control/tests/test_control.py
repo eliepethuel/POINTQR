@@ -350,3 +350,14 @@ def test_payment_rows_hold_no_promo_by_default(make_client):
     owner = make_client(factories.CompanyFactory(subscription="gratuit"), Role.OWNER)
     owner.post("/api/v1/billing/payments/order/", {"kind": "extra_site"}, format="json")
     assert Payment.objects.filter(promo_code__isnull=False).count() == 0
+
+
+def test_a_failed_payment_is_followed_by_a_reminder(make_client):
+    company = factories.CompanyFactory(subscription="gratuit")
+    owner = make_client(company, Role.OWNER)
+    pid = owner.post(
+        "/api/v1/billing/payments/order/", {"kind": "extra_site"}, format="json"
+    ).json()["payment"]["id"]
+    _staff("finance").post(f"/api/v1/platform/payments/{pid}/reject/")
+    with tenant_context(company.id):
+        assert Notification.objects.filter(title__contains="non abouti").exists()
