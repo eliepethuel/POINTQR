@@ -79,9 +79,6 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
             .select_related("company", "agent")
             .order_by("-created_at")
         )
-        # Sorting by company keeps each company's accounts together, newest first inside.
-        if self.request.query_params.get("ordering", "").lstrip("-") == "company__legal_name":
-            qs = qs.order_by(self.request.query_params["ordering"], "display_name")
         p = self.request.query_params
         if p.get("company"):
             qs = qs.filter(company_id=p["company"])
@@ -93,6 +90,14 @@ class PlatformUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[User]):
             qs = qs.filter(is_active=False)
         elif p.get("status") == "never":
             qs = qs.filter(last_login__isnull=True)
+        return qs
+
+    def filter_queryset(self, queryset: QuerySet[User]) -> QuerySet[User]:
+        qs = super().filter_queryset(queryset)
+        # Sorted by company: each company's accounts together, by name inside.
+        ordering = self.request.query_params.get("ordering", "")
+        if ordering.lstrip("-") == "company__legal_name":
+            qs = qs.order_by(ordering, "display_name", "username")
         return qs
 
     def get_serializer_context(self) -> dict[str, Any]:

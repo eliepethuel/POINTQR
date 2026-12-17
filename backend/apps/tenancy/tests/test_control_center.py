@@ -154,14 +154,17 @@ def test_the_super_administrator_reads_the_whole_audit_trail(company_x):
 
 def test_accounts_sort_by_company(company_x, company_y):
     factories.make_user(company_y, Role.ADMIN, username="tri-y")
-    factories.make_user(company_x, Role.ADMIN, username="tri-x")
+    for username, name in (("tri-x2", "Zoé"), ("tri-x1", "Ali")):
+        user = factories.make_user(company_x, Role.ADMIN, username=username)
+        with tenant_context(company_x.id):
+            User.objects.filter(id=user.id).update(display_name=name)
     rows = (
         _staff("support")
         .get("/api/v1/platform/users/?search=tri-&ordering=company__legal_name")
         .json()["results"]
     )
     assert [r["company"] for r in rows] == sorted(r["company"] for r in rows)
-    assert [r["username"] for r in rows] == ["tri-x", "tri-y"]
+    assert [r["username"] for r in rows] == ["tri-x1", "tri-x2", "tri-y"]
 
 
 # --- the team member's own profile -----------------------------------------------------------
