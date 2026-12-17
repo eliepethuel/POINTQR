@@ -1,7 +1,7 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
 
 import { loadSplitText } from './gsap-loader';
-import { DURATION, EASE } from './motion-tokens';
+import { EASE } from './motion-tokens';
 import { MotionService } from './motion-service';
 
 /**
@@ -36,16 +36,20 @@ export class SplitTextDirective {
         .then(({ gsap, SplitText }) => {
           if (destroyed) return;
           const ctx = gsap.context(() => {
-            const split = SplitText.create(el, { type: this.splitBy(), aria: 'auto' });
-            const targets = split[this.splitBy()];
+            // Small or modest screens animate words, not letters: lighter and quicker to read.
+            const small = this.motion.device() === 'phone' || this.motion.lite();
+            const by = small && this.splitBy() === 'chars' ? 'words' : this.splitBy();
+            const split = SplitText.create(el, { type: by, aria: 'auto' });
+            const targets = split[by];
+            const scale = this.motion.scale();
             gsap.set(el, { visibility: 'visible' });
             gsap.from(targets, {
-              yPercent: 110,
+              yPercent: 110 * Math.min(1, scale),
               opacity: 0,
-              rotate: 4,
-              duration: DURATION.slow / 1000,
+              rotate: small ? 0 : 4,
+              duration: this.motion.duration('slow') / 1000,
               ease: EASE.outExpo,
-              stagger: this.splitBy() === 'chars' ? 0.022 : 0.06,
+              stagger: (by === 'chars' ? 0.022 : 0.06) * Math.min(1, scale),
               delay: this.splitDelay() / 1000,
             });
           }, el);

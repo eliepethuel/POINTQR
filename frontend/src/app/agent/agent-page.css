@@ -189,14 +189,15 @@ h2 {
   border: 1px solid var(--pq-border);
   text-align: center;
 }
+/* The success animation is sized to the phone: never cramped on a small one, never huge. */
 .anim {
   position: relative;
-  width: 140px;
-  height: 140px;
+  width: clamp(104px, 34vmin, 160px);
+  height: clamp(104px, 34vmin, 160px);
 }
 .result-card .time {
   margin: 0;
-  font-size: 3.4rem;
+  font-size: clamp(2.6rem, 14vmin, 3.6rem);
   line-height: 1;
 }
 .status {
@@ -210,8 +211,8 @@ h2 {
 .cross {
   display: grid;
   place-items: center;
-  width: 120px;
-  height: 120px;
+  width: clamp(96px, 30vmin, 130px);
+  height: clamp(96px, 30vmin, 130px);
   border-radius: 50%;
   background: var(--pq-danger);
   color: #fff;
