@@ -15,6 +15,7 @@ import type { Profile } from '../api/models/profile';
 import { Session } from '../core/auth/session';
 import { problemMessage } from '../core/http/problem';
 import { NotificationCenter } from '../core/notifications/notification-center';
+import { ThemeService, type ThemeMode } from '../core/theme/theme';
 
 interface Draft {
   first_names: string;
@@ -25,8 +26,8 @@ interface Draft {
 
 /**
  * « Paramètres » tab of the agent app: the person edits their name and contact details, sees
- * their avatar (not editable yet) and what only the administrators can change, and turns on
- * notifications on this phone.
+ * their avatar (not editable yet) and what only the administrators can change, picks the dark or
+ * light theme and turns on notifications on this phone.
  */
 @Component({
   selector: 'pq-agent-settings',
@@ -100,6 +101,23 @@ interface Draft {
             {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}
           </button>
         </form>
+
+        <section class="pq-card">
+          <h2>Apparence</h2>
+          <div class="segmented" role="radiogroup" aria-label="Thème de l'application">
+            @for (option of themes; track option.mode) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="theme.mode() === option.mode"
+                [class.on]="theme.mode() === option.mode"
+                (click)="theme.set(option.mode, { x: $event.clientX, y: $event.clientY })"
+              >
+                <span aria-hidden="true">{{ option.icon }}</span> {{ option.label }}
+              </button>
+            }
+          </div>
+        </section>
 
         <section class="pq-card">
           <h2>Notifications</h2>
@@ -242,12 +260,42 @@ interface Draft {
       margin: 0;
       color: var(--pq-success);
     }
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--pq-bg);
+      border: 1px solid var(--pq-border);
+    }
+    .segmented button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--pq-text-muted);
+      font: 600 0.95rem var(--pq-font-body);
+      cursor: pointer;
+      transition:
+        background-color 0.2s,
+        color 0.2s;
+    }
+    .segmented button.on {
+      background: var(--pq-accent);
+      color: var(--pq-accent-contrast);
+    }
   `,
 })
 export class AgentSettings {
   private readonly api = inject(Api);
   protected readonly session = inject(Session);
   protected readonly center = inject(NotificationCenter);
+  protected readonly theme = inject(ThemeService);
+  protected readonly themes: readonly { mode: ThemeMode; label: string; icon: string }[] = [
+    { mode: 'dark', label: 'Sombre', icon: '☾' },
+    { mode: 'light', label: 'Clair', icon: '☀' },
+  ];
   /** The name changed: the greeting above follows. */
   readonly changed = output();
 
