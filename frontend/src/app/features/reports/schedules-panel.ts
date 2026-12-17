@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +15,9 @@ import { reportSchedulesCreate } from '../../api/fn/report-schedules/report-sche
 import { reportSchedulesDestroy } from '../../api/fn/report-schedules/report-schedules-destroy';
 import { reportSchedulesList } from '../../api/fn/report-schedules/report-schedules-list';
 import { reportSchedulesPartialUpdate } from '../../api/fn/report-schedules/report-schedules-partial-update';
+import { reportSchedulesSendNow } from '../../api/fn/report-schedules/report-schedules-send-now';
 import type { FrequencyEnum } from '../../api/models/frequency-enum';
+import type { PeriodEnum } from '../../api/models/period-enum';
 import type { ReportKindEnum } from '../../api/models/report-kind-enum';
 import type { ReportSchedule } from '../../api/models/report-schedule';
 import { Session } from '../../core/auth/session';
@@ -22,68 +25,169 @@ import { problemMessage } from '../../core/http/problem';
 import { ToastService } from '../../shared/ui/toast';
 
 const FREQUENCIES: { value: FrequencyEnum; label: string }[] = [
-  { value: 'weekly', label: 'Chaque lundi (semaine écoulée)' },
-  { value: 'monthly', label: 'Chaque fin de mois' },
+  { value: 'daily', label: 'Chaque jour' },
+  { value: 'weekly', label: 'Chaque semaine' },
+  { value: 'monthly', label: 'Chaque mois' },
 ];
+const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const PERIODS: { value: PeriodEnum; label: string }[] = [
+  { value: 'previous_day', label: 'La veille' },
+  { value: 'previous_week', label: 'La semaine précédente (lundi → dimanche)' },
+  { value: 'last_7_days', label: 'Les 7 derniers jours' },
+  { value: 'previous_month', label: 'Le mois précédent' },
+  { value: 'month_to_date', label: 'Le mois en cours (jusqu’à la veille)' },
+  { value: 'last_30_days', label: 'Les 30 derniers jours' },
+];
+const DEFAULT_PERIOD: Record<FrequencyEnum, PeriodEnum> = {
+  daily: 'previous_day',
+  weekly: 'previous_week',
+  monthly: 'previous_month',
+};
+/** Documents without a period are not scheduled (the server refuses them too). */
+const UNSCHEDULABLE = new Set(['badges', 'full_export']);
 
-/** Reports e-mailed automatically by Celery beat (EF-37). */
+interface Draft {
+  kind: ReportKindEnum;
+  frequency: FrequencyEnum;
+  weekday: number;
+  day_of_month: number;
+  hour: number;
+  period: PeriodEnum;
+  recipients: string;
+}
+
+/**
+ * Reports e-mailed automatically (EF-38): any report, every day, on a chosen weekday or day of
+ * the month, at a chosen hour, covering the chosen period. Edit, pause, delete, or send now.
+ */
 @Component({
   selector: 'pq-schedules-panel',
-  imports: [FormsModule],
+  imports: [DatePipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pq-card">
       <h2>Envois automatiques</h2>
-      <p class="muted">Le rapport est généré puis envoyé par e-mail aux destinataires.</p>
+      <p class="muted">
+        Le rapport est généré puis envoyé par e-mail aux destinataires, au jour et à l'heure choisis
+        (heure de l'entreprise).
+      </p>
       @if (canEdit()) {
-        <form class="row" (ngSubmit)="create()">
+        <form class="grid" (ngSubmit)="submit()">
           <label class="pq-field">
             <span class="pq-label">Rapport</span>
-            <select class="pq-input" name="kind" [(ngModel)]="kind">
-              @for (k of kinds(); track k.value) {
+            <select class="pq-input" name="kind" [(ngModel)]="draft.kind">
+              @for (k of schedulable(); track k.value) {
                 <option [value]="k.value">{{ k.label }}</option>
               }
             </select>
           </label>
           <label class="pq-field">
             <span class="pq-label">Fréquence</span>
-            <select class="pq-input" name="frequency" [(ngModel)]="frequency">
+            <select
+              class="pq-input"
+              name="frequency"
+              [ngModel]="draft.frequency"
+              (ngModelChange)="setFrequency($event)"
+            >
               @for (f of frequencies; track f.value) {
                 <option [value]="f.value">{{ f.label }}</option>
               }
             </select>
           </label>
-          <label class="pq-field grow">
+          @if (draft.frequency === 'weekly') {
+            <label class="pq-field">
+              <span class="pq-label">Jour</span>
+              <select class="pq-input" name="weekday" [(ngModel)]="draft.weekday">
+                @for (d of weekdays; track $index) {
+                  <option [ngValue]="$index">{{ d }}</option>
+                }
+              </select>
+            </label>
+          } @else if (draft.frequency === 'monthly') {
+            <label class="pq-field">
+              <span class="pq-label">Jour du mois</span>
+              <select class="pq-input" name="day" [(ngModel)]="draft.day_of_month">
+                @for (d of days; track d) {
+                  <option [ngValue]="d">le {{ d }}</option>
+                }
+                <option [ngValue]="0">le dernier jour</option>
+              </select>
+            </label>
+          }
+          <label class="pq-field">
+            <span class="pq-label">Heure d'envoi</span>
+            <select class="pq-input" name="hour" [(ngModel)]="draft.hour">
+              @for (h of hours; track h) {
+                <option [ngValue]="h">{{ h }} h 00</option>
+              }
+            </select>
+          </label>
+          <label class="pq-field wide">
+            <span class="pq-label">Période couverte par le rapport</span>
+            <select class="pq-input" name="period" [(ngModel)]="draft.period">
+              @for (p of periods; track p.value) {
+                <option [value]="p.value">{{ p.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="pq-field wide">
             <span class="pq-label">Destinataires (séparés par des virgules)</span>
             <input
               class="pq-input"
               name="recipients"
-              [(ngModel)]="recipients"
+              type="text"
+              inputmode="email"
+              [(ngModel)]="draft.recipients"
               placeholder="rh@entreprise.ci, paie@entreprise.ci"
               required
             />
           </label>
-          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !recipients">
-            Programmer
-          </button>
+          <p class="summary wide">{{ summary(draft) }}</p>
+          <div class="actions wide">
+            @if (editing()) {
+              <button type="button" class="pq-btn pq-btn-ghost" (click)="cancel()">Annuler</button>
+            }
+            <button
+              type="submit"
+              class="pq-btn pq-btn-primary"
+              [disabled]="busy() || !draft.recipients.trim()"
+            >
+              {{ editing() ? 'Enregistrer les modifications' : 'Programmer' }}
+            </button>
+          </div>
         </form>
       }
+
       @for (s of schedules(); track s.id) {
-        <article class="item">
+        <article class="item" [class.paused]="s.is_active === false">
           <div class="meta">
             <strong>{{ kindLabel(s.kind) }}</strong>
-            <span class="muted">{{ frequencyLabel(s.frequency) }} · {{ recipientsOf(s) }}</span>
+            <span>{{ when(s) }}</span>
+            <span class="muted"
+              >Prochain envoi : {{ s.next_period }} · {{ recipientsOf(s) }}
+              @if (s.last_sent_at) {
+                · dernier envoi le {{ s.last_sent_at | date: 'dd/MM/yyyy HH:mm' }}
+              }
+            </span>
           </div>
           <span class="pq-badge" [class.pq-badge-success]="s.is_active !== false">
             {{ s.is_active === false ? 'en pause' : 'actif' }}
           </span>
           @if (canEdit()) {
-            <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="toggle(s)">
-              {{ s.is_active === false ? 'Reprendre' : 'Mettre en pause' }}
-            </button>
-            <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="remove(s)">
-              Supprimer
-            </button>
+            <div class="row-actions">
+              <button type="button" class="pq-btn pq-btn-sm" (click)="sendNow(s)">
+                Envoyer maintenant
+              </button>
+              <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="edit(s)">
+                Modifier
+              </button>
+              <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="toggle(s)">
+                {{ s.is_active === false ? 'Reprendre' : 'Pause' }}
+              </button>
+              <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="remove(s)">
+                Supprimer
+              </button>
+            </div>
           }
         </article>
       } @empty {
@@ -100,73 +204,164 @@ const FREQUENCIES: { value: FrequencyEnum; label: string }[] = [
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
     }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: end;
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
-      margin: 12px 0;
+      margin: 14px 0;
+      align-items: end;
     }
-    .grow {
-      flex: 1 1 260px;
+    .wide {
+      grid-column: 1 / -1;
+    }
+    .summary {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: var(--pq-radius-sm);
+      background: color-mix(in srgb, var(--pq-accent) 10%, transparent);
+      font-size: 0.875rem;
+    }
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
     }
     .item {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      padding: 10px 0;
+      padding: 12px 0;
       border-top: 1px solid var(--pq-border);
     }
+    .item.paused .meta {
+      opacity: 0.6;
+    }
     .meta {
-      flex: 1;
+      flex: 1 1 260px;
       display: grid;
       gap: 2px;
+    }
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
     }
   `,
 })
 export class SchedulesPanel {
-  /** Report kinds offered by the page (badges are excluded: they have no period). */
+  /** Report kinds offered by the page. */
   readonly kinds = input.required<readonly { value: ReportKindEnum; label: string }[]>();
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
 
   protected readonly frequencies = FREQUENCIES;
+  protected readonly weekdays = WEEKDAYS;
+  protected readonly periods = PERIODS;
+  protected readonly days = Array.from({ length: 28 }, (_, i) => i + 1);
+  protected readonly hours = Array.from({ length: 24 }, (_, i) => i);
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
+  protected readonly schedulable = computed(() =>
+    this.kinds().filter((k) => !UNSCHEDULABLE.has(k.value)),
+  );
   protected readonly busy = signal(false);
-  protected kind: ReportKindEnum = 'punctuality';
-  protected frequency: FrequencyEnum = 'monthly';
-  protected recipients = '';
+  protected readonly editing = signal<string | null>(null);
+  protected draft: Draft = this.empty();
 
   private readonly list = resource({
     loader: () => this.api.invoke(reportSchedulesList, { limit: 50 }),
   });
-  protected readonly schedules = computed(() => this.list.value()?.results ?? []);
+  protected readonly schedules = computed(() =>
+    this.list.hasValue() ? (this.list.value()?.results ?? []) : [],
+  );
+
+  protected setFrequency(value: FrequencyEnum): void {
+    this.draft = { ...this.draft, frequency: value, period: DEFAULT_PERIOD[value] };
+  }
 
   protected kindLabel(kind: string): string {
     return this.kinds().find((k) => k.value === kind)?.label ?? kind;
-  }
-
-  protected frequencyLabel(frequency: string): string {
-    return FREQUENCIES.find((f) => f.value === frequency)?.label ?? frequency;
   }
 
   protected recipientsOf(s: ReportSchedule): string {
     return Array.isArray(s.recipients) ? s.recipients.join(', ') : '';
   }
 
-  protected async create(): Promise<void> {
-    const recipients = this.recipients
+  /** « Chaque mercredi à 18 h, la semaine précédente ». */
+  protected when(s: {
+    frequency: FrequencyEnum;
+    weekday?: number;
+    day_of_month?: number;
+    hour?: number;
+    period?: string;
+  }): string {
+    const at = `à ${s.hour ?? 7} h`;
+    const day =
+      s.frequency === 'daily'
+        ? 'Chaque jour'
+        : s.frequency === 'weekly'
+          ? `Chaque ${WEEKDAYS[s.weekday ?? 0] ?? 'lundi'}`
+          : s.day_of_month === 0
+            ? 'Le dernier jour de chaque mois'
+            : `Le ${s.day_of_month} de chaque mois`;
+    const wanted = s.period || DEFAULT_PERIOD[s.frequency];
+    const period = PERIODS.find((p) => p.value === wanted);
+    return `${day} ${at} · ${period?.label.toLowerCase() ?? ''}`;
+  }
+
+  protected summary(d: Draft): string {
+    return `${this.kindLabel(d.kind)} : ${this.when(d)}.`;
+  }
+
+  protected edit(s: ReportSchedule): void {
+    this.editing.set(s.id);
+    this.draft = {
+      kind: s.kind,
+      frequency: s.frequency,
+      weekday: s.weekday ?? 0,
+      day_of_month: s.day_of_month ?? 1,
+      hour: s.hour ?? 7,
+      period: (s.period as PeriodEnum) || DEFAULT_PERIOD[s.frequency],
+      recipients: this.recipientsOf(s),
+    };
+  }
+
+  protected cancel(): void {
+    this.editing.set(null);
+    this.draft = this.empty();
+  }
+
+  protected async submit(): Promise<void> {
+    const recipients = this.draft.recipients
       .split(/[,;\s]+/)
       .map((r) => r.trim())
       .filter(Boolean);
-    await this.run(async () => {
-      await this.api.invoke(reportSchedulesCreate, {
-        body: { kind: this.kind, frequency: this.frequency, recipients, is_active: true },
-      });
-      this.recipients = '';
-    }, 'Envoi programmé.');
+    const body = {
+      kind: this.draft.kind,
+      frequency: this.draft.frequency,
+      weekday: Number(this.draft.weekday),
+      day_of_month: Number(this.draft.day_of_month),
+      hour: Number(this.draft.hour),
+      period: this.draft.period,
+      recipients,
+    };
+    const id = this.editing();
+    await this.run(
+      async () => {
+        if (id) await this.api.invoke(reportSchedulesPartialUpdate, { id, body });
+        else await this.api.invoke(reportSchedulesCreate, { body: { ...body, is_active: true } });
+        this.cancel();
+      },
+      id ? 'Envoi modifié.' : 'Envoi programmé.',
+    );
+  }
+
+  protected sendNow(s: ReportSchedule): Promise<void> {
+    return this.run(
+      () => this.api.invoke(reportSchedulesSendNow, { id: s.id }),
+      `Envoi en cours vers ${this.recipientsOf(s)}.`,
+    );
   }
 
   protected toggle(s: ReportSchedule): Promise<void> {
@@ -181,7 +376,22 @@ export class SchedulesPanel {
   }
 
   protected remove(s: ReportSchedule): Promise<void> {
+    if (!confirm(`Supprimer l'envoi automatique « ${this.kindLabel(s.kind)} » ?`)) {
+      return Promise.resolve();
+    }
     return this.run(() => this.api.invoke(reportSchedulesDestroy, { id: s.id }), 'Envoi supprimé.');
+  }
+
+  private empty(): Draft {
+    return {
+      kind: 'punctuality',
+      frequency: 'monthly',
+      weekday: 0,
+      day_of_month: 1,
+      hour: 7,
+      period: 'previous_month',
+      recipients: '',
+    };
   }
 
   private async run(action: () => Promise<unknown>, done: string): Promise<void> {
