@@ -2467,6 +2467,19 @@ paths:
         schema:
           type: string
       - in: query
+        name: actor
+        schema:
+          type: string
+        description: Identifiant d'un compte, ou « me ».
+      - in: query
+        name: actor_kind
+        schema:
+          type: string
+          enum:
+          - company
+          - system
+          - team
+      - in: query
         name: company
         schema:
           type: string
@@ -2478,6 +2491,16 @@ paths:
           type: string
       - in: query
         name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
         schema:
           type: string
           format: date
@@ -2507,6 +2530,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedPlatformAuditLogList'
+          description: ''
+  /api/v1/platform/audit/export/:
+    get:
+      operationId: platform_audit_export
+      description: The filtered trail as a CSV file (10 000 entries at most), itself
+        traced.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - in: query
+        name: actor
+        schema:
+          type: string
+        description: Identifiant d'un compte, ou « me ».
+      - in: query
+        name: actor_kind
+        schema:
+          type: string
+          enum:
+          - company
+          - system
+          - team
+      - in: query
+        name: company
+        schema:
+          type: string
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - platform
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/platform/companies/:
     get:

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { platformCompaniesChangeOwner } from '../../api/fn/platform/platform-companies-change-owner';
@@ -32,7 +33,7 @@ type Panel = 'support' | 'grant' | 'owner' | 'unlock' | 'mfa' | null;
  */
 @Component({
   selector: 'pq-company-file',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company-file.html',
   styleUrl: './company-file.css',

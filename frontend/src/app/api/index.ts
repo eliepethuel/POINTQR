@@ -459,6 +459,8 @@ export type { PeriodsReopen$Params as PeriodsReopen$Params } from './fn/periods/
 export { periodsReopen as periodsReopen } from './fn/periods/periods-reopen';
 export type { PlatformAuditList$Params as PlatformAuditList$Params } from './fn/platform/platform-audit-list';
 export { platformAuditList as platformAuditList } from './fn/platform/platform-audit-list';
+export type { PlatformAuditExport$Params as PlatformAuditExport$Params } from './fn/platform/platform-audit-export';
+export { platformAuditExport as platformAuditExport } from './fn/platform/platform-audit-export';
 export type { PlatformCompaniesList$Params as PlatformCompaniesList$Params } from './fn/platform/platform-companies-list';
 export { platformCompaniesList as platformCompaniesList } from './fn/platform/platform-companies-list';
 export type { PlatformCompaniesRetrieve$Params as PlatformCompaniesRetrieve$Params } from './fn/platform/platform-companies-retrieve';
