@@ -5,8 +5,18 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: clamp(16px, 3vw, 40px);
+  padding: max(clamp(16px, 3vw, 40px), env(safe-area-inset-top))
+    max(clamp(16px, 3vw, 40px), env(safe-area-inset-right))
+    max(clamp(16px, 3vw, 40px), env(safe-area-inset-bottom))
+    max(clamp(16px, 3vw, 40px), env(safe-area-inset-left));
   user-select: none;
+}
+/* The pairing form may be opened on a phone: it scrolls when the keyboard is up. */
+.kiosk:has(.pair) {
+  height: auto;
+  min-height: 100svh;
+  overflow: visible;
+  user-select: auto;
 }
 .loading {
   margin: auto;
@@ -29,6 +39,17 @@
   margin: 0;
   color: var(--pq-text-muted);
   line-height: 1.5;
+}
+.back {
+  justify-self: center;
+  padding: 8px;
+  color: var(--pq-text-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.back:hover,
+.back:focus-visible {
+  color: var(--pq-text);
 }
 
 .head {

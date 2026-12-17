@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { Session } from '../core/auth/session';
 import { WINDOW_SECONDS } from '../core/crypto/qr-token';
@@ -35,7 +35,7 @@ interface Flash {
  */
 @Component({
   selector: 'pq-kiosk-page',
-  imports: [FormsModule, OtpInput, QrCanvas, CountdownRing, QrScanner],
+  imports: [FormsModule, RouterLink, OtpInput, QrCanvas, CountdownRing, QrScanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kiosk-page.html',
   styleUrl: './kiosk-page.css',
