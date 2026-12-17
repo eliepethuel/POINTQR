@@ -67,6 +67,7 @@ class AgentSerializer(serializers.ModelSerializer[Agent]):
     site_name = serializers.CharField(source="site.name", read_only=True, default=None)
     org_unit_name = serializers.CharField(source="org_unit.name", read_only=True, default=None)
     has_device = serializers.BooleanField(read_only=True, required=False)
+    avatar_url = serializers.SerializerMethodField()
     account = serializers.SerializerMethodField(
         help_text="none : pas encore invité · invited : lien envoyé · active : compte activé"
     )
@@ -90,6 +91,7 @@ class AgentSerializer(serializers.ModelSerializer[Agent]):
             "status",
             "has_device",
             "account",
+            "avatar_url",
             "created_at",
         ]
         read_only_fields = [
@@ -114,6 +116,18 @@ class AgentSerializer(serializers.ModelSerializer[Agent]):
             choices=[("none", "none"), ("invited", "invited"), ("active", "active")]
         )
     )
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_avatar_url(self, agent: Agent) -> str | None:
+        """The photo of the agent's account, if they set one."""
+        from apps.accounts.avatars import avatar_url
+        from apps.accounts.models import User
+
+        path = getattr(agent, "account_avatar", None)
+        if path is None and not hasattr(agent, "account_avatar"):
+            user = User.objects.filter(agent=agent).only("avatar").first()
+            path = user.avatar if user else ""
+        return avatar_url(type("A", (), {"avatar": path or ""})())
+
     def get_account(self, agent: Agent) -> str:
         """EF-09 account state; annotated by ``selectors.agents_list``, computed otherwise."""
         active = getattr(agent, "has_active_account", None)

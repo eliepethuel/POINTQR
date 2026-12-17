@@ -83,6 +83,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
     mfa_setup_due = serializers.SerializerMethodField()
     #: Set during a support access (EF-48): the client's space is read until this time.
     support_ends_at = serializers.DateTimeField(read_only=True, allow_null=True, default=None)
+    avatar_url = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -99,8 +100,15 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "mfa_enabled",
             "mfa_setup_due",
             "support_ends_at",
+            "avatar_url",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_avatar_url(self, obj: User) -> str | None:
+        from .avatars import avatar_url
+
+        return avatar_url(obj)
 
     def get_mfa_enabled(self, obj: User) -> bool:
         from django_otp.plugins.otp_totp.models import TOTPDevice

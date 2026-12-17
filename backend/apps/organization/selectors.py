@@ -4,7 +4,7 @@ from collections import defaultdict
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Count, Exists, OuterRef, QuerySet
+from django.db.models import Count, Exists, OuterRef, QuerySet, Subquery
 from django.db.models.functions import Now
 
 from .models import Agent, Device, OrgUnit, Site
@@ -32,6 +32,7 @@ def agents_list() -> QuerySet[Agent]:
         has_device=Exists(active_device),
         has_active_account=Exists(active_account),
         has_pending_invite=Exists(pending_invite),
+        account_avatar=Subquery(User.objects.filter(agent=OuterRef("pk")).values("avatar")[:1]),
     )
 
 
