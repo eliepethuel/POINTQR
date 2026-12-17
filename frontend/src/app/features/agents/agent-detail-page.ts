@@ -14,6 +14,7 @@ import { Api } from '../../api/api';
 import { agentsRetrieve } from '../../api/fn/agents/agents-retrieve';
 import { workdaysList } from '../../api/fn/workdays/workdays-list';
 import { workdaysSummary } from '../../api/fn/workdays/workdays-summary';
+import { duration } from '../../agent/history';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -86,7 +87,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
         </div>
         <div class="pq-card">
           <p class="pq-mono v late" [pqCountUp]="s.late_count"></p>
-          <p>retards · {{ s.late_minutes }} min cumulées</p>
+          <p>retards · {{ span(s.late_minutes) }} cumulées</p>
         </div>
         <div class="pq-card">
           <p class="pq-mono v ko" [pqCountUp]="s.absences"></p>
@@ -119,9 +120,9 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
               </td>
               <td class="pq-mono">{{ (d.first_in | date: 'HH:mm') ?? '—' }}</td>
               <td class="pq-mono">{{ (d.last_out | date: 'HH:mm') ?? '—' }}</td>
-              <td class="pq-mono">{{ d.late_minutes ? d.late_minutes + ' min' : '—' }}</td>
+              <td class="pq-mono">{{ d.late_minutes ? span(d.late_minutes) : '—' }}</td>
               <td class="pq-mono">
-                {{ d.early_leave_minutes ? d.early_leave_minutes + ' min' : '—' }}
+                {{ d.early_leave_minutes ? span(d.early_leave_minutes) : '—' }}
               </td>
             </tr>
           }
@@ -206,6 +207,7 @@ export class AgentDetailPage {
   private readonly api = inject(Api);
   readonly id = input.required<string>();
   protected readonly labels = STATUS_LABELS;
+  protected readonly span = duration;
   protected readonly offset = signal(0);
   protected readonly period = computed(() => monthBounds(this.offset()));
 
