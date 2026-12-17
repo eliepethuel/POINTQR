@@ -8,10 +8,11 @@
       @if (session.revoked()) {
         <p class="pq-badge pq-badge-danger">Cette borne a été révoquée par l'administrateur.</p>
       }
-      <h1 id="pair-title">Appairer cette borne</h1>
+      <h1 id="pair-title">Connecter une borne</h1>
       <p class="lead">
-        Dans le back-office (Bornes → Nouvelle borne), générez un code d'appairage, puis
-        saisissez-le ici avec le code de l'entreprise.
+        Un administrateur génère un code d'appairage dans PointQR (Bornes → Nouvelle borne), sur son
+        téléphone ou son ordinateur. Saisissez-le ici avec le code de l'entreprise : cet appareil
+        devient la borne d'entrée.
       </p>
       <label class="pq-field">
         <span class="pq-label">Code entreprise</span>
@@ -28,6 +29,7 @@
       @if (pairError(); as message) {
         <p class="pq-error-text" role="alert">{{ message }}</p>
       }
+      <a class="back" routerLink="/connexion">← Retour à la connexion</a>
     </section>
   } @else {
     @if (session.config(); as cfg) {

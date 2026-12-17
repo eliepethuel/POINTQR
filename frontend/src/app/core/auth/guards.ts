@@ -3,15 +3,29 @@ import { type CanActivateFn, Router } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { companySettingsGet } from '../../api/fn/settings/company-settings-get';
+import { idb } from '../storage/idb';
 
 import { type Role, Session, homeFor } from './session';
 
-export const authGuard: CanActivateFn = (_route, state) => {
+/**
+ * Signed out: to the login page, except on a device paired as a kiosk, where the installed
+ * application reopens the kiosk screen by itself (power cut, restart of the tablet).
+ */
+export const authGuard: CanActivateFn = async (_route, state) => {
   const session = inject(Session);
-  return session.isAuthenticated()
-    ? true
-    : inject(Router).createUrlTree(['/connexion'], { queryParams: { suite: state.url } });
+  const router = inject(Router);
+  if (session.isAuthenticated()) return true;
+  if (await isPairedKiosk()) return router.parseUrl('/kiosk');
+  return router.createUrlTree(['/connexion'], { queryParams: { suite: state.url } });
 };
+
+async function isPairedKiosk(): Promise<boolean> {
+  try {
+    return (await idb.get('config', 'kiosk')) != null;
+  } catch {
+    return false; // private browsing, no IndexedDB: not a kiosk
+  }
+}
 
 export const guestGuard: CanActivateFn = () => {
   const session = inject(Session);
