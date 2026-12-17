@@ -1,4 +1,6 @@
 import {
+  LucideActivity,
+  LucideBadgePercent,
   LucideBookOpen,
   LucideBuilding2,
   LucideCircleUser,
@@ -8,9 +10,12 @@ import {
   LucideCreditCard,
   LucideFileText,
   LucideGauge,
+  LucideGlobe,
   LucideLayoutDashboard,
   LucideLifeBuoy,
   LucideMapPin,
+  LucideMegaphone,
+  LucideMessageCircle,
   LucideMonitorSmartphone,
   LucideNetwork,
   LucideReceipt,
@@ -35,7 +40,13 @@ export interface NavItem {
   /** Empty = every authenticated company user. */
   readonly roles: readonly Role[];
   readonly section:
-    'pilotage' | 'commercial' | 'finance' | 'suivi' | 'organisation' | 'administration';
+    | 'pilotage'
+    | 'commercial'
+    | 'finance'
+    | 'plateforme'
+    | 'suivi'
+    | 'organisation'
+    | 'administration';
   /** PointQR team only: the editor roles that see the entry (EF-49). Empty = every role. */
   readonly platformRoles?: readonly string[];
   /** Active only on this exact path (a home page whose children have their own entries). */
@@ -146,6 +157,13 @@ export const NAV: readonly NavItem[] = [
     section: 'administration',
   },
   {
+    label: 'Assistance PointQR',
+    path: '/app/assistance',
+    icon: LucideMessageCircle,
+    roles: STAFF,
+    section: 'administration',
+  },
+  {
     label: 'Mon historique',
     path: '/app/mon-historique',
     icon: LucideFileText,
@@ -157,6 +175,10 @@ export const NAV: readonly NavItem[] = [
 const SUPPORT = ['superadmin', 'support'];
 const FINANCE = ['superadmin', 'finance'];
 const SUPERADMIN = ['superadmin'];
+const TECH = ['superadmin', 'tech'];
+const AUDIT = ['superadmin', 'auditor'];
+const FINANCE_AUDIT = ['superadmin', 'finance', 'auditor'];
+const SUPPORT_AUDIT = ['superadmin', 'support', 'auditor'];
 
 /** PointQR Control Center (the PointQR team), each entry for the roles whose job it is. */
 export const PLATFORM_NAV: readonly NavItem[] = [
@@ -167,6 +189,14 @@ export const PLATFORM_NAV: readonly NavItem[] = [
     roles: [],
     section: 'pilotage',
     exact: true,
+  },
+  {
+    label: 'Statistiques & analyses',
+    path: '/plateforme/analyses',
+    icon: LucideChartColumn,
+    roles: [],
+    section: 'pilotage',
+    platformRoles: FINANCE_AUDIT,
   },
   {
     label: 'Entreprises',
@@ -190,6 +220,22 @@ export const PLATFORM_NAV: readonly NavItem[] = [
     roles: [],
     section: 'commercial',
     platformRoles: SUPERADMIN,
+  },
+  {
+    label: 'Promotions & partenaires',
+    path: '/plateforme/promotions',
+    icon: LucideBadgePercent,
+    roles: [],
+    section: 'commercial',
+    platformRoles: FINANCE_AUDIT,
+  },
+  {
+    label: 'Support',
+    path: '/plateforme/support',
+    icon: LucideLifeBuoy,
+    roles: [],
+    section: 'commercial',
+    platformRoles: SUPPORT_AUDIT,
   },
   {
     label: 'Paiements',
@@ -216,6 +262,29 @@ export const PLATFORM_NAV: readonly NavItem[] = [
     platformRoles: FINANCE,
   },
   {
+    label: 'Surveillance technique',
+    path: '/plateforme/technique',
+    icon: LucideActivity,
+    roles: [],
+    section: 'plateforme',
+    platformRoles: TECH,
+  },
+  {
+    label: 'Communication',
+    path: '/plateforme/communication',
+    icon: LucideMegaphone,
+    roles: [],
+    section: 'plateforme',
+  },
+  {
+    label: 'Site public',
+    path: '/plateforme/site',
+    icon: LucideGlobe,
+    roles: [],
+    section: 'plateforme',
+    platformRoles: SUPERADMIN,
+  },
+  {
     label: 'Équipe PointQR',
     path: '/plateforme/equipe',
     icon: LucideUsers,
@@ -229,7 +298,14 @@ export const PLATFORM_NAV: readonly NavItem[] = [
     icon: LucideShieldCheck,
     roles: [],
     section: 'administration',
-    platformRoles: SUPERADMIN,
+    platformRoles: AUDIT,
+  },
+  {
+    label: 'Paramètres plateforme',
+    path: '/plateforme/parametres',
+    icon: LucideSettings,
+    roles: [],
+    section: 'administration',
   },
   {
     label: 'Mon profil',
@@ -244,6 +320,7 @@ export const SECTION_LABELS: Record<NavItem['section'], string> = {
   pilotage: 'Pilotage',
   commercial: 'Commercial',
   finance: 'Finance',
+  plateforme: 'Plateforme',
   suivi: 'Suivi',
   organisation: 'Organisation',
   administration: 'Administration',
