@@ -62,6 +62,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     # Opens the request transaction and sets app.current_tenant (ADR-0004, ADR-0011).
     "apps.tenancy.middleware.TenantMiddleware",
+    # Traceability: every change made through the API is in the audit trail.
+    "apps.audit.middleware.ActivityMiddleware",
     "apps.tenancy.guard.SupportAccessMiddleware",
     "apps.tenancy.guard.SubscriptionGuardMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
