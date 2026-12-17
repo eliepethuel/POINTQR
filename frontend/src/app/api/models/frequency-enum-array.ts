@@ -6,4 +6,4 @@ import { FrequencyEnum } from './frequency-enum';
 /**
  * Each possible value of `FrequencyEnum`
  */
-export const FREQUENCY_ENUM: FrequencyEnum[] = ['weekly', 'monthly'];
+export const FREQUENCY_ENUM: FrequencyEnum[] = ['daily', 'weekly', 'monthly'];
