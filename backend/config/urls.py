@@ -67,6 +67,7 @@ auth_urls = [
     path("support/end/", accounts.SupportEndView.as_view(), name="support-end"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
     path("password/forgot/", accounts.ForgotPasswordView.as_view(), name="password-forgot"),
+    path("password/change/", accounts_profile.ChangePasswordView.as_view(), name="password-change"),
     path("join/", accounts.JoinView.as_view(), name="join"),
     path("join/confirm/", accounts.JoinConfirmView.as_view(), name="join-confirm"),
 ]
