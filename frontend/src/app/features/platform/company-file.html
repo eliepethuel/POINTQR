@@ -88,6 +88,13 @@
       <button type="button" class="pq-btn pq-btn-sm" (click)="open('owner')">
         Changer l'administrateur principal
       </button>
+      <a
+        class="pq-btn pq-btn-sm"
+        routerLink="/plateforme/journal"
+        [queryParams]="{ entreprise: companyId() }"
+      >
+        Journal de l'entreprise
+      </a>
     }
   </section>
 

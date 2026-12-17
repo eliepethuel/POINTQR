@@ -224,7 +224,7 @@ export const PLATFORM_NAV: readonly NavItem[] = [
     platformRoles: SUPERADMIN,
   },
   {
-    label: 'Sécurité & audit',
+    label: 'Journal & traçabilité',
     path: '/plateforme/journal',
     icon: LucideShieldCheck,
     roles: [],
