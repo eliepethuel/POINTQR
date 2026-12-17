@@ -2,7 +2,13 @@
   <header class="top">
     <span class="brand">Point<span>QR</span></span>
     <nav class="top-actions" aria-label="Compte">
-      <a class="pq-btn pq-btn-ghost pq-btn-sm" href="/app/demandes">Demandes</a>
+      @if (isStaff()) {
+        <a class="pq-btn pq-btn-ghost pq-btn-sm" routerLink="/app/tableau-de-bord"
+          >Administration</a
+        >
+      } @else {
+        <a class="pq-btn pq-btn-ghost pq-btn-sm" href="/app/demandes">Demandes</a>
+      }
       <pq-notification-bell />
       <button
         type="button"

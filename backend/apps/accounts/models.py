@@ -94,6 +94,8 @@ class User(AbstractBaseUser):
     platform_role = models.CharField(
         "rôle éditeur", max_length=16, choices=PlatformRole.choices, blank=True
     )
+    #: Profile photo (path in the file storage), square WebP; empty = initials.
+    avatar = models.CharField("photo de profil", max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "login"

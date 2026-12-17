@@ -15,6 +15,8 @@ import type { Profile } from '../api/models/profile';
 import { Session } from '../core/auth/session';
 import { problemMessage } from '../core/http/problem';
 import { NotificationCenter } from '../core/notifications/notification-center';
+import { AvatarEditor } from '../shared/profile/avatar-editor';
+import { PasswordForm } from '../shared/profile/password-form';
 import { ThemeService, type ThemeMode } from '../core/theme/theme';
 
 interface Draft {
@@ -26,12 +28,12 @@ interface Draft {
 
 /**
  * « Paramètres » tab of the agent app: the person edits their name and contact details, sees
- * their avatar (not editable yet) and what only the administrators can change, picks the dark or
- * light theme and turns on notifications on this phone.
+ * their profile photo and password, sees what only the administrators can change, picks the
+ * dark or light theme and turns on notifications on this phone.
  */
 @Component({
   selector: 'pq-agent-settings',
-  imports: [FormsModule],
+  imports: [FormsModule, AvatarEditor, PasswordForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (profile.isLoading() && !profile.hasValue()) {
@@ -39,14 +41,18 @@ interface Draft {
     } @else if (profile.value(); as p) {
       <section class="settings">
         <div class="identity pq-card">
-          <span class="avatar" aria-hidden="true">{{ p.initials }}</span>
-          <div>
+          <pq-avatar-editor
+            [url]="p.avatar_url"
+            [name]="(p.first_names || '') + ' ' + (p.last_name || '')"
+            [size]="72"
+          />
+          <div class="who">
             <strong>{{ p.first_names }} {{ p.last_name }}</strong>
             <span class="muted">{{ p.job_title || 'Agent' }}</span>
-            <span class="muted small">La photo de profil sera bientôt modifiable.</span>
           </div>
         </div>
 
+        <h3 class="group">Mon profil</h3>
         <form class="pq-card form" (ngSubmit)="save()">
           <h2>Mes informations</h2>
           <label class="pq-field">
@@ -102,6 +108,13 @@ interface Draft {
           </button>
         </form>
 
+        <h3 class="group">Sécurité</h3>
+        <section class="pq-card">
+          <h2>Mot de passe</h2>
+          <pq-password-form />
+        </section>
+
+        <h3 class="group">Préférences</h3>
         <section class="pq-card">
           <h2>Apparence</h2>
           <div class="segmented" role="radiogroup" aria-label="Thème de l'application">
@@ -154,6 +167,7 @@ interface Draft {
           }
         </section>
 
+        <h3 class="group">Informations de l'entreprise</h3>
         <dl class="pq-card facts">
           <h2>Géré par votre administrateur</h2>
           <div>
@@ -197,24 +211,19 @@ interface Draft {
       gap: 12px;
     }
     .identity {
-      display: flex;
-      align-items: center;
+      display: grid;
       gap: 14px;
     }
-    .identity div {
+    .who {
       display: grid;
       gap: 2px;
     }
-    .avatar {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: var(--pq-accent);
-      color: var(--pq-accent-contrast);
-      font: 700 1.4rem var(--pq-font-display);
+    .group {
+      margin: 10px 4px 0;
+      font: 600 0.75rem var(--pq-font-body);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--pq-text-muted);
     }
     .form,
     .facts,

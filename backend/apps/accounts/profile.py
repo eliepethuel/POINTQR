@@ -19,6 +19,7 @@ from rest_framework.views import APIView
 from apps.audit.services import record
 from common.exceptions import DomainError
 
+from .avatars import avatar_url
 from .models import User
 from .permissions import support_access_id
 
@@ -43,6 +44,7 @@ class ProfileSerializer(serializers.Serializer[Any]):
     platform_role = serializers.CharField(read_only=True, allow_blank=True)
     mfa_enabled = serializers.BooleanField(read_only=True)
     last_login = serializers.DateTimeField(read_only=True, allow_null=True)
+    avatar_url = serializers.CharField(read_only=True, allow_null=True)
 
     def validate_first_names(self, value: str) -> str:
         if not value.strip():
@@ -74,6 +76,7 @@ def profile_of(user: User) -> dict[str, Any]:
         "platform_role": user.platform_role,
         "mfa_enabled": _has_mfa(user),
         "last_login": user.last_login,
+        "avatar_url": avatar_url(user),
     }
 
 

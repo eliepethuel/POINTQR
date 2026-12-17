@@ -29,6 +29,7 @@ class PlatformUserSerializer(serializers.ModelSerializer[User]):
     company_code = serializers.CharField(source="company.code", read_only=True, default="")
     phone = serializers.SerializerMethodField()
     mfa_enabled = serializers.SerializerMethodField()
+    avatar_url = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -46,8 +47,14 @@ class PlatformUserSerializer(serializers.ModelSerializer[User]):
             "mfa_enabled",
             "created_at",
             "last_login",
+            "avatar_url",
         ]
         read_only_fields = fields
+
+    def get_avatar_url(self, user: User) -> str | None:
+        from .avatars import avatar_url
+
+        return avatar_url(user)
 
     def get_phone(self, user: User) -> str:
         agent = getattr(user, "agent", None)

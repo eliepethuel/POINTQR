@@ -1,0 +1,184 @@
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+
+import { Api } from '../../api/api';
+import { authAvatarDelete } from '../../api/fn/auth/auth-avatar-delete';
+import { authAvatarUpload } from '../../api/fn/auth/auth-avatar-upload';
+import { Session } from '../../core/auth/session';
+import { problemMessage } from '../../core/http/problem';
+import { ToastService } from '../ui/toast';
+import { Avatar } from './avatar';
+
+const MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Profile photo of the signed-in person: choose a picture (cropped to a circle on the server),
+ * or go back to the initials. The new photo shows at once in the menu and the top bar.
+ */
+@Component({
+  selector: 'pq-avatar-editor',
+  imports: [Avatar],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="editor">
+      <label class="pick" [class.busy]="busy()">
+        <pq-avatar [url]="current()" [name]="name()" [size]="size()" />
+        <span class="badge" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+            />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+        </span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic"
+          (change)="pick($event)"
+          [disabled]="busy()"
+          aria-label="Choisir une photo de profil"
+        />
+      </label>
+      <div class="actions">
+        <strong>Photo de profil</strong>
+        <span class="muted">JPEG, PNG ou WebP, 8 Mo au plus. Elle est recadrée en rond.</span>
+        <div class="row">
+          <label class="pq-btn pq-btn-sm file-btn">
+            {{ busy() ? 'Envoi…' : current() ? 'Changer' : 'Ajouter une photo' }}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic"
+              (change)="pick($event)"
+              [disabled]="busy()"
+            />
+          </label>
+          @if (current()) {
+            <button
+              type="button"
+              class="pq-btn pq-btn-ghost pq-btn-sm"
+              [disabled]="busy()"
+              (click)="remove()"
+            >
+              Retirer
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  `,
+  styles: `
+    .editor {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .pick {
+      position: relative;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+    .pick.busy {
+      opacity: 0.6;
+    }
+    .pick input,
+    .file-btn input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--pq-surface);
+      border: 1px solid var(--pq-border);
+      color: var(--pq-text);
+    }
+    .actions {
+      display: grid;
+      gap: 4px;
+    }
+    .muted {
+      color: var(--pq-text-muted);
+      font-size: 0.8125rem;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .file-btn {
+      position: relative;
+      overflow: hidden;
+    }
+  `,
+})
+export class AvatarEditor {
+  private readonly api = inject(Api);
+  private readonly session = inject(Session);
+  private readonly toast = inject(ToastService);
+  readonly url = input<string | null | undefined>(null);
+  readonly name = input('');
+  readonly size = input(72);
+  readonly changed = output<string | null>();
+  protected readonly busy = signal(false);
+  private readonly override = signal<string | null | undefined>(undefined);
+  protected current(): string | null {
+    const o = this.override();
+    return o === undefined ? (this.url() ?? null) : o;
+  }
+
+  protected async pick(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > MAX_BYTES) {
+      this.toast.error('Photo trop lourde : 8 Mo au maximum.');
+      return;
+    }
+    await this.run(async () => {
+      const res = await this.api.invoke(authAvatarUpload, { body: { photo: file } });
+      this.apply(res.avatar_url ?? null);
+      this.toast.success('Photo de profil mise à jour.');
+    });
+  }
+
+  protected async remove(): Promise<void> {
+    await this.run(async () => {
+      await this.api.invoke(authAvatarDelete);
+      this.apply(null);
+    });
+  }
+
+  private apply(url: string | null): void {
+    this.override.set(url);
+    this.session.user.update((u) => (u ? { ...u, avatar_url: url } : u));
+    this.changed.emit(url);
+  }
+
+  private async run(work: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    try {
+      await work();
+    } catch (err) {
+      this.toast.error(problemMessage(err, 'Photo refusée.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

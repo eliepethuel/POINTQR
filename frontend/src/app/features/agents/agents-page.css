@@ -166,3 +166,13 @@ h3 {
   color: var(--pq-danger);
   border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
 }
+
+/* An agent's profile photo replaces the initials. */
+.avatar {
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

@@ -3,6 +3,7 @@
 
 import { RoleEnum } from '../models/role-enum';
 export interface PlatformUser {
+  avatar_url: string | null;
   company: string;
   company_code: string;
   company_id: string | null;

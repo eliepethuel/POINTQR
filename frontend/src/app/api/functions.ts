@@ -69,10 +69,18 @@ export type { AuthProfile$Params as AuthProfile$Params } from './fn/auth/auth-pr
 export { authProfile as authProfile } from './fn/auth/auth-profile';
 export type { AuthProfileUpdate$Params as AuthProfileUpdate$Params } from './fn/auth/auth-profile-update';
 export { authProfileUpdate as authProfileUpdate } from './fn/auth/auth-profile-update';
+export type { AuthAvatarUpload$Params as AuthAvatarUpload$Params } from './fn/auth/auth-avatar-upload';
+export { authAvatarUpload as authAvatarUpload } from './fn/auth/auth-avatar-upload';
+export type { AuthAvatarDelete$Params as AuthAvatarDelete$Params } from './fn/auth/auth-avatar-delete';
+export { authAvatarDelete as authAvatarDelete } from './fn/auth/auth-avatar-delete';
+export type { AuthSelfCheckinEnable$Params as AuthSelfCheckinEnable$Params } from './fn/auth/auth-self-checkin-enable';
+export { authSelfCheckinEnable as authSelfCheckinEnable } from './fn/auth/auth-self-checkin-enable';
 export type { AuthRefresh$Params as AuthRefresh$Params } from './fn/auth/auth-refresh';
 export { authRefresh as authRefresh } from './fn/auth/auth-refresh';
 export type { AuthSupportEnd$Params as AuthSupportEnd$Params } from './fn/auth/auth-support-end';
 export { authSupportEnd as authSupportEnd } from './fn/auth/auth-support-end';
+export type { AvatarsFile$Params as AvatarsFile$Params } from './fn/avatars/avatars-file';
+export { avatarsFile as avatarsFile } from './fn/avatars/avatars-file';
 export type { BillingAddons$Params as BillingAddons$Params } from './fn/billing/billing-addons';
 export { billingAddons as billingAddons } from './fn/billing/billing-addons';
 export type { BillingInvoicesList$Params as BillingInvoicesList$Params } from './fn/billing/billing-invoices-list';
@@ -389,6 +397,8 @@ export type { ReportSchedulesDestroy$Params as ReportSchedulesDestroy$Params } f
 export { reportSchedulesDestroy as reportSchedulesDestroy } from './fn/report-schedules/report-schedules-destroy';
 export type { ReportSchedulesPartialUpdate$Params as ReportSchedulesPartialUpdate$Params } from './fn/report-schedules/report-schedules-partial-update';
 export { reportSchedulesPartialUpdate as reportSchedulesPartialUpdate } from './fn/report-schedules/report-schedules-partial-update';
+export type { ReportSchedulesSendNow$Params as ReportSchedulesSendNow$Params } from './fn/report-schedules/report-schedules-send-now';
+export { reportSchedulesSendNow as reportSchedulesSendNow } from './fn/report-schedules/report-schedules-send-now';
 export type { ReportsList$Params as ReportsList$Params } from './fn/reports/reports-list';
 export { reportsList as reportsList } from './fn/reports/reports-list';
 export type { ReportsCreate$Params as ReportsCreate$Params } from './fn/reports/reports-create';
