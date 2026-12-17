@@ -3,8 +3,10 @@ from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
+from apps.accounts import avatars as accounts_avatars
 from apps.accounts import platform_users
 from apps.accounts import profile as accounts_profile
+from apps.accounts import self_checkin as accounts_self_checkin
 from apps.accounts import views as accounts
 from apps.attendance import days_views, me_views
 from apps.attendance import views as attendance
@@ -74,6 +76,12 @@ auth_urls = [
     path("logout/", accounts.LogoutView.as_view(), name="logout"),
     path("me/", accounts.MeView.as_view(), name="me"),
     path("profile/", accounts_profile.ProfileView.as_view(), name="profile"),
+    path("profile/avatar/", accounts_avatars.AvatarView.as_view(), name="profile-avatar"),
+    path(
+        "profile/self-checkin/",
+        accounts_self_checkin.SelfCheckinView.as_view(),
+        name="profile-self-checkin",
+    ),
     path("support/end/", accounts.SupportEndView.as_view(), name="support-end"),
     path("activation/", accounts.ActivationView.as_view(), name="activation"),
     path("password/forgot/", accounts.ForgotPasswordView.as_view(), name="password-forgot"),
@@ -128,6 +136,7 @@ api_v1: list[URLPattern | URLResolver] = [
     path("platform/settings/", control.PlatformSettingsView.as_view(), name="platform-settings"),
     path("announcements/banners/", control.BannersView.as_view(), name="announcement-banners"),
     path("site-content/", control.PublicSiteContentView.as_view(), name="site-content"),
+    path("avatars/", accounts_avatars.AvatarFileView.as_view(), name="avatar-file"),
     path("platform-status/", control.PublicStatusView.as_view(), name="platform-status"),
     path("platform/renewals/", tenancy.RenewalsView.as_view(), name="platform-renewals"),
     path("billing/quote/", billing.QuoteView.as_view(), name="billing-quote"),

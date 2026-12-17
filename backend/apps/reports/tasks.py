@@ -70,16 +70,16 @@ def generate(company_id: str, job_id: str) -> str:
         return build(job).status
 
 
-DEFAULT_PERIOD = {
-    ReportSchedule.Frequency.DAILY: ReportSchedule.Period.PREVIOUS_DAY,
-    ReportSchedule.Frequency.WEEKLY: ReportSchedule.Period.PREVIOUS_WEEK,
-    ReportSchedule.Frequency.MONTHLY: ReportSchedule.Period.PREVIOUS_MONTH,
+DEFAULT_PERIOD: dict[str, str] = {
+    ReportSchedule.Frequency.DAILY.value: ReportSchedule.Period.PREVIOUS_DAY.value,
+    ReportSchedule.Frequency.WEEKLY.value: ReportSchedule.Period.PREVIOUS_WEEK.value,
+    ReportSchedule.Frequency.MONTHLY.value: ReportSchedule.Period.PREVIOUS_MONTH.value,
 }
 
 
 def period_for(schedule: ReportSchedule, today: date) -> tuple[date, date]:
     """The dates the report covers, sent on ``today``."""
-    period = schedule.period or DEFAULT_PERIOD.get(schedule.frequency, "previous_month")
+    period = schedule.period or DEFAULT_PERIOD.get(str(schedule.frequency), "previous_month")
     yesterday = today - timedelta(days=1)
     if period == ReportSchedule.Period.PREVIOUS_DAY:
         return yesterday, yesterday
