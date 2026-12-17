@@ -449,3 +449,80 @@ class RenewalSerializer(serializers.Serializer[Any]):
     end_date = serializers.DateField()
     days_left = serializers.IntegerField()
     status = serializers.CharField()
+
+
+# --- PointQR Control Center (super-admin overview) -----------------------------------------
+
+
+class ControlKpisSerializer(serializers.Serializer[Any]):
+    companies = serializers.IntegerField()
+    active_companies = serializers.IntegerField()
+    pending_companies = serializers.IntegerField()
+    suspended_companies = serializers.IntegerField()
+    archived_companies = serializers.IntegerField()
+    users = serializers.IntegerField()
+    active_users = serializers.IntegerField()
+    agents = serializers.IntegerField()
+    paying_subscriptions = serializers.IntegerField()
+    trials = serializers.IntegerField()
+    expired_subscriptions = serializers.IntegerField()
+    checkins_today = serializers.IntegerField()
+
+
+class ControlMonthSignupsSerializer(serializers.Serializer[Any]):
+    month = serializers.DateField()
+    companies = serializers.IntegerField()
+
+
+class ControlMonthRevenueSerializer(serializers.Serializer[Any]):
+    month = serializers.DateField()
+    amount_ht = serializers.IntegerField()
+    amount_ttc = serializers.IntegerField()
+    payments = serializers.IntegerField()
+
+
+class ControlFinanceSerializer(serializers.Serializer[Any]):
+    revenue_month_ht = serializers.IntegerField()
+    revenue_month_ttc = serializers.IntegerField()
+    revenue_growth_pct = serializers.FloatField(allow_null=True)
+    revenue_year_ht = serializers.IntegerField()
+    pending_payments = serializers.IntegerField()
+    pending_amount_ttc = serializers.IntegerField()
+    paid_last_30_days = serializers.IntegerField()
+    failed_last_30_days = serializers.IntegerField()
+    success_rate_pct = serializers.FloatField(allow_null=True)
+    revenue_by_month = ControlMonthRevenueSerializer(many=True)
+
+
+class ControlHealthSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField()
+    name = serializers.CharField()
+    ok = serializers.BooleanField()
+
+
+class ControlEventSerializer(serializers.Serializer[Any]):
+    at = serializers.DateTimeField()
+    kind = serializers.ChoiceField(choices=["company", "subscription", "payment"])
+    label = serializers.CharField()
+    level = serializers.ChoiceField(choices=["info", "warning", "danger"])
+    company_id = serializers.UUIDField(allow_null=True)
+    company = serializers.CharField()
+
+
+class ControlAlertSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField()
+    level = serializers.ChoiceField(choices=["info", "warning", "danger"])
+    title = serializers.CharField()
+    detail = serializers.CharField()
+    link = serializers.CharField(allow_blank=True)
+
+
+class ControlOverviewSerializer(serializers.Serializer[Any]):
+    generated_at = serializers.DateTimeField()
+    kpis = ControlKpisSerializer()
+    signups_by_month = ControlMonthSignupsSerializer(many=True)
+    subscriptions_by_status = _CountSerializer(many=True)
+    health = ControlHealthSerializer(many=True)
+    finance = ControlFinanceSerializer(allow_null=True)
+    activity = ControlEventSerializer(many=True)
+    alerts = ControlAlertSerializer(many=True)
