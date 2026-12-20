@@ -225,6 +225,19 @@
           />
           Activer le pointage des pauses</label
         >
+        <label class="check"
+          ><input
+            type="checkbox"
+            name="reminders"
+            [ngModel]="form().scan_reminders_enabled"
+            (ngModelChange)="patch({ scan_reminders_enabled: $event })"
+          />
+          Rappeler aux agents de pointer (matin et soir)</label
+        >
+        <p class="pq-hint">
+          Une notification une heure avant le début de la journée, puis une autre à la fin pour
+          ceux qui n'ont pas encore pointé leur départ.
+        </p>
 
         <button type="submit" class="pq-btn pq-btn-primary save" [disabled]="saving()">
           Enregistrer

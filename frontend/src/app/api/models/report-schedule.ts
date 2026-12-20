@@ -15,7 +15,7 @@ export interface ReportSchedule {
   last_sent_at: string | null;
 
   /**
-   * What the next e-mail will cover, as read by the administrator.
+   * The next e-mail, as read by the administrator: its date and the period it covers.
    */
   next_period: string;
   period?: PeriodEnum | BlankEnum;

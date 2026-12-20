@@ -63,6 +63,8 @@ class Company(models.Model):
     )
     wifi_check_enabled = models.BooleanField("contrôle Wi-Fi", default=False)
     break_checkins_enabled = models.BooleanField("pointage des pauses", default=False)
+    #: Two pushes a day to every agent: before arrival, then at the end of the day.
+    scan_reminders_enabled = models.BooleanField("rappels de pointage", default=True)
     retention_checkins_years = models.PositiveSmallIntegerField(default=5)
     retention_gps_months = models.PositiveSmallIntegerField(default=12)
 

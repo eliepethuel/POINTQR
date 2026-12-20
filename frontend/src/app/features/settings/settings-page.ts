@@ -136,6 +136,7 @@ export class SettingsPage {
           default_radius_m: f.default_radius_m,
           wifi_check_enabled: f.wifi_check_enabled,
           break_checkins_enabled: f.break_checkins_enabled,
+          scan_reminders_enabled: f.scan_reminders_enabled,
           retention_checkins_years: f.retention_checkins_years,
           retention_gps_months: f.retention_gps_months,
         },
