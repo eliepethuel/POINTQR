@@ -95,10 +95,36 @@ def administrators() -> list[User]:
     )
 
 
-def mark_read(user: User, ids: Iterable[Any] | None = None) -> int:
+def section_of(link: str) -> str:
+    """The menu entry a notification points to: « /app/demandes?id=… » → « /app/demandes »."""
+    path = link.split("?", 1)[0].split("#", 1)[0]
+    parts = [p for p in path.split("/") if p]
+    if not parts:
+        return ""
+    keep = 2 if parts[0] in ("app", "plateforme") and len(parts) > 1 else 1
+    return "/" + "/".join(parts[:keep])
+
+
+def unread_by_section(user: User) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    links = Notification.objects.filter(user=user, read_at__isnull=True).values_list(
+        "link", flat=True
+    )
+    for link in links:
+        section = section_of(link)
+        if section:
+            counts[section] = counts.get(section, 0) + 1
+    return counts
+
+
+def mark_read(user: User, ids: Iterable[Any] | None = None, section: str = "") -> int:
     from django.utils import timezone
 
     qs = Notification.objects.filter(user=user, read_at__isnull=True)
     if ids is not None:
         qs = qs.filter(id__in=list(ids))
+    if section:
+        # « /app/demandes » matches « /app/demandes » and « /app/demandes?id=… », not « /app/demandesx ».
+        wanted = [n.id for n in qs.only("id", "link") if section_of(n.link) == section]
+        qs = qs.filter(id__in=wanted)
     return qs.update(read_at=timezone.now())

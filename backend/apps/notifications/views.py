@@ -21,10 +21,14 @@ class NotificationSerializer(serializers.ModelSerializer[Notification]):
 
 class MarkReadSerializer(serializers.Serializer[Any]):
     ids = serializers.ListField(child=serializers.UUIDField(), required=False)
+    #: Only the notifications of one menu entry, e.g. « /app/demandes » (the page was opened).
+    section = serializers.CharField(required=False, allow_blank=True, max_length=100)
 
 
 class UnreadSerializer(serializers.Serializer[Any]):
     unread = serializers.IntegerField()
+    #: Unread notifications per menu entry (« /app/demandes »: 2), for the badges of the menu.
+    by_section = serializers.DictField(child=serializers.IntegerField())
 
 
 class PushKeySerializer(serializers.Serializer[Any]):
@@ -61,14 +65,19 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet[Notific
     def mark_read(self, request: Request) -> Response:
         data = MarkReadSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        count = services.mark_read(request.user, data.validated_data.get("ids"))  # type: ignore[arg-type]
+        count = services.mark_read(
+            request.user,  # type: ignore[arg-type]
+            data.validated_data.get("ids"),
+            data.validated_data.get("section", ""),
+        )
         return Response({"updated": count})
 
     @extend_schema(operation_id="notifications_unread", responses=UnreadSerializer)
     @action(detail=False, methods=["get"], pagination_class=None)
     def unread(self, request: Request) -> Response:
+        by_section = services.unread_by_section(request.user)  # type: ignore[arg-type]
         count = Notification.objects.filter(user=request.user, read_at__isnull=True).count()
-        return Response({"unread": count})
+        return Response({"unread": count, "by_section": by_section})
 
     @extend_schema(operation_id="notifications_push_key", responses=PushKeySerializer)
     @action(detail=False, methods=["get"], url_path="push-key", pagination_class=None)

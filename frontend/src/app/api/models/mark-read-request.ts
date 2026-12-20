@@ -3,4 +3,5 @@
 
 export interface MarkReadRequest {
   ids?: Array<string>;
+  section?: string;
 }

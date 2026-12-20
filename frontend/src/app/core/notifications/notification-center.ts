@@ -17,6 +17,14 @@ import { DashboardSocket, type LiveEvent } from '../realtime/dashboard-socket';
 
 export type PushState = 'unsupported' | 'unavailable' | 'denied' | 'off' | 'on';
 
+/** The menu entry a notification points to: « /app/demandes?id=… » → « /app/demandes ». */
+export function sectionOf(link: string | null | undefined): string {
+  const parts = (link ?? '').split(/[?#]/, 1)[0].split('/').filter(Boolean);
+  if (!parts.length) return '';
+  const keep = (parts[0] === 'app' || parts[0] === 'plateforme') && parts.length > 1 ? 2 : 1;
+  return '/' + parts.slice(0, keep).join('/');
+}
+
 /**
  * Notifications of the signed-in person, everywhere in the app: the unread count and list (bell),
  * live arrival through the socket (toast + list), and Web Push on this device so they also come
@@ -32,6 +40,8 @@ export class NotificationCenter {
   private readonly swPush = inject(SwPush);
 
   readonly unread = signal(0);
+  /** Unread notifications per menu entry, for the badges of the menu. */
+  readonly bySection = signal<Readonly<Record<string, number>>>({});
   readonly items = signal<readonly Notification[]>([]);
   readonly loading = signal(false);
   readonly push = signal<PushState>('unsupported');
@@ -64,7 +74,21 @@ export class NotificationCenter {
     const now = new Date().toISOString();
     this.items.update((list) => list.map((n) => (n.read_at ? n : { ...n, read_at: now })));
     this.unread.set(0);
+    this.bySection.set({});
     await this.api.invoke(notificationsMarkRead, { body: {} }).catch(() => undefined);
+  }
+
+  /** The page of a menu entry was opened: its notifications are seen. */
+  async markSectionRead(section: string): Promise<void> {
+    const count = this.bySection()[section] ?? 0;
+    if (!count) return;
+    const now = new Date().toISOString();
+    this.items.update((list) =>
+      list.map((n) => (n.read_at || sectionOf(n.link) !== section ? n : { ...n, read_at: now })),
+    );
+    this.unread.update((c) => Math.max(0, c - count));
+    this.bump(section, -count);
+    await this.api.invoke(notificationsMarkRead, { body: { section } }).catch(() => undefined);
   }
 
   async open(n: Notification): Promise<void> {
@@ -72,6 +96,7 @@ export class NotificationCenter {
       const now = new Date().toISOString();
       this.items.update((list) => list.map((x) => (x.id === n.id ? { ...x, read_at: now } : x)));
       this.unread.update((c) => Math.max(0, c - 1));
+      this.bump(sectionOf(n.link), -1);
       void this.api.invoke(notificationsMarkRead, { body: { ids: [n.id] } }).catch(() => null);
     }
     if (n.link) await this.router.navigateByUrl(n.link);
@@ -108,12 +133,15 @@ export class NotificationCenter {
     this.stop?.();
     this.stop = null;
     this.unread.set(0);
+    this.bySection.set({});
     this.items.set([]);
   }
 
   private async refreshUnread(): Promise<void> {
     try {
-      this.unread.set((await this.api.invoke(notificationsUnread)).unread);
+      const res = await this.api.invoke(notificationsUnread);
+      this.unread.set(res.unread);
+      this.bySection.set(res.by_section ?? {});
     } catch {
       /* next event */
     }
@@ -124,8 +152,17 @@ export class NotificationCenter {
     const item: Notification = { ...n, read_at: null };
     this.items.update((list) => [item, ...list.filter((x) => x.id !== item.id)].slice(0, 50));
     this.unread.update((c) => c + 1);
+    this.bump(sectionOf(item.link), 1);
     this.toast.show(item.body ? `${item.title} — ${item.body}` : item.title, 'info', 6000);
     navigator.vibrate?.(60);
+  }
+
+  private bump(section: string, delta: number): void {
+    if (!section) return;
+    this.bySection.update((all) => {
+      const next = { ...all, [section]: Math.max(0, (all[section] ?? 0) + delta) };
+      return Object.fromEntries(Object.entries(next).filter(([, count]) => count > 0));
+    });
   }
 
   private async initPush(): Promise<void> {
