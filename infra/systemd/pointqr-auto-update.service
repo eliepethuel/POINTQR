@@ -1,0 +1,9 @@
+[Unit]
+Description=PointQR: deploy the newest release tag (infra/scripts/auto-update.sh)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pointqr-auto-update
+TimeoutStartSec=45min
