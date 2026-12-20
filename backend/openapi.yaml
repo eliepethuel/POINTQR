@@ -9158,6 +9158,9 @@ components:
           items:
             type: string
             format: uuid
+        section:
+          type: string
+          maxLength: 100
     Me:
       type: object
       properties:
@@ -14049,7 +14052,12 @@ components:
       properties:
         unread:
           type: integer
+        by_section:
+          type: object
+          additionalProperties:
+            type: integer
       required:
+      - by_section
       - unread
     User:
       type: object
