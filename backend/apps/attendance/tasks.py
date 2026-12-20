@@ -1,6 +1,6 @@
 """Scheduled jobs (Celery beat): absences, missing exits, H+30 alerts (RG-04, RG-05, EF-27)."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -100,6 +100,98 @@ def absence_alerts() -> list[int]:
                 f"Attendu à {planned.start:%H:%M}, aucun pointage à {now:%H:%M}.",
                 link,
             )
+            sent += 1
+        return sent
+
+    return for_each_active_company(run)
+
+
+#: Morning reminder: sent in the hour before the planned start.
+MORNING_LEAD = timedelta(hours=1)
+#: Evening reminder: from 10 minutes before the planned end, for agents still inside.
+EVENING_LEAD = timedelta(minutes=10)
+EVENING_WINDOW = timedelta(minutes=90)
+_SKIPPED_DAYS = {
+    WorkDay.Status.HOLIDAY,
+    WorkDay.Status.OFF,
+    WorkDay.Status.ABSENT_JUSTIFIED,
+}
+
+
+@shared_task(name="attendance.scan_reminders")
+def scan_reminders() -> list[int]:
+    """Push the agents twice a day: scan on arrival (morning), scan before leaving (evening)."""
+    from apps.schedules.selectors import day_schedule_of, is_holiday, schedules_for
+
+    from .models import CheckIn, Direction, Result
+
+    def run(company: Company) -> int:
+        if not company.scan_reminders_enabled:
+            return 0
+        tz = ZoneInfo(company.timezone)
+        now = timezone.now().astimezone(tz)
+        today = now.date()
+        day_start = datetime.combine(today, time.min, tzinfo=tz)
+        if is_holiday(today, company.country):
+            return 0
+        agents = list(
+            Agent.objects.filter(status=Agent.Status.ACTIVE, user__is_active=True).select_related(
+                "user", "schedule"
+            )
+        )
+        schedules = schedules_for(agents, today)
+        days = {
+            wd.agent_id: wd
+            for wd in WorkDay.objects.filter(date=today, agent__in=agents).only(
+                "agent_id", "status", "first_in"
+            )
+        }
+        sent = 0
+        for agent in agents:
+            planned = day_schedule_of(schedules.get(agent.id), today, tz)
+            if planned is None or not planned.works or planned.start is None:
+                continue
+            day = days.get(agent.id)
+            if day is not None and day.status in _SKIPPED_DAYS:
+                continue
+            checked_in = day is not None and day.first_in is not None
+            if planned.start - MORNING_LEAD <= now < planned.start and not checked_in:
+                moment, title, body = (
+                    "arrivee",
+                    "N'oubliez pas de pointer votre arrivée",
+                    f"Bonjour ! Votre journée commence à {planned.start:%H:%M}. "
+                    "Pensez à scanner le QR code dès votre arrivée.",
+                )
+            elif (
+                planned.end is not None
+                and checked_in
+                and planned.end - EVENING_LEAD <= now < planned.end + EVENING_WINDOW
+            ):
+                last = (
+                    CheckIn.objects.filter(
+                        agent=agent, result=Result.ACCEPTED, effective_ts__gte=day_start
+                    )
+                    .order_by("-effective_ts")
+                    .values_list("direction", flat=True)
+                    .first()
+                )
+                if last == Direction.OUT:
+                    continue  # already left
+                moment, title, body = (
+                    "depart",
+                    "N'oubliez pas de pointer votre départ",
+                    f"Votre journée se termine à {planned.end:%H:%M}. "
+                    "Pensez à scanner le QR code avant de partir.",
+                )
+            else:
+                continue
+            link = f"/agent?jour={today}&rappel={moment}"
+            already = Notification.objects.filter(
+                kind=Notification.Kind.REMINDER, user=agent.user, link=link
+            ).exists()
+            if already:
+                continue
+            notify([agent.user], Notification.Kind.REMINDER, title, body, link)
             sent += 1
         return sent
 

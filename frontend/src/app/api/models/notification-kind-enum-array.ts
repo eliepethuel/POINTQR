@@ -20,4 +20,5 @@ export const NOTIFICATION_KIND_ENUM: NotificationKindEnum[] = [
   'device',
   'announcement',
   'support',
+  'reminder',
 ];

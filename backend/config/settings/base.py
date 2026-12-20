@@ -291,6 +291,11 @@ def _beat_schedule() -> dict[str, Any]:
             "task": "attendance.absence_alerts",
             "schedule": crontab(minute="*/15", hour="5-12"),
         },
+        # Morning (before arrival) and evening (end of day) push reminders to scan.
+        "scan-reminders": {
+            "task": "attendance.scan_reminders",
+            "schedule": crontab(minute="*/15"),
+        },
         # ADR-0022: pending Mobile Money payments whose webhook is late or lost.
         "check-pending-payments": {
             "task": "billing.check_pending_payments",

@@ -19,6 +19,7 @@ export interface CompanySettings {
   primary_color?: string;
   retention_checkins_years?: number;
   retention_gps_months?: number;
+  scan_reminders_enabled?: boolean;
   setup_completed?: boolean;
 
   /**

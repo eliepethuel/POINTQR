@@ -7,16 +7,17 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { ToastService } from '../ui/toast';
 import { Avatar } from './avatar';
+import { PhotoCropper } from './photo-cropper';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
 /**
- * Profile photo of the signed-in person: choose a picture (cropped to a circle on the server),
- * or go back to the initials. The new photo shows at once in the menu and the top bar.
+ * Profile photo of the signed-in person: choose a picture, frame it in the cropper, then send
+ * it (the server stores the circle), or go back to the initials. The new photo shows at once in the menu and the top bar.
  */
 @Component({
   selector: 'pq-avatar-editor',
-  imports: [Avatar],
+  imports: [Avatar, PhotoCropper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="editor">
@@ -49,7 +50,7 @@ const MAX_BYTES = 8 * 1024 * 1024;
       </label>
       <div class="actions">
         <strong>Photo de profil</strong>
-        <span class="muted">JPEG, PNG ou WebP, 8 Mo au plus. Elle est recadrée en rond.</span>
+        <span class="muted">JPEG, PNG ou WebP, 8 Mo au plus. Vous la recadrez avant l'envoi.</span>
         <div class="row">
           <label class="pq-btn pq-btn-sm file-btn">
             {{ busy() ? 'Envoi…' : current() ? 'Changer' : 'Ajouter une photo' }}
@@ -73,6 +74,14 @@ const MAX_BYTES = 8 * 1024 * 1024;
         </div>
       </div>
     </div>
+    @if (pending(); as file) {
+      <pq-photo-cropper
+        [file]="file"
+        (cropped)="upload($event, file.name)"
+        (unreadable)="upload(file, file.name)"
+        (cancelled)="pending.set(null)"
+      />
+    }
   `,
   styles: `
     .editor {
@@ -141,6 +150,8 @@ export class AvatarEditor {
   readonly size = input(72);
   readonly changed = output<string | null>();
   protected readonly busy = signal(false);
+  /** The chosen picture, waiting to be framed. */
+  protected readonly pending = signal<File | null>(null);
   private readonly override = signal<string | null | undefined>(undefined);
   protected current(): string | null {
     const o = this.override();
@@ -156,6 +167,17 @@ export class AvatarEditor {
       this.toast.error('Photo trop lourde : 8 Mo au maximum.');
       return;
     }
+    this.pending.set(file);
+  }
+
+  protected async upload(photo: Blob, name: string): Promise<void> {
+    this.pending.set(null);
+    const file =
+      photo instanceof File
+        ? photo
+        : new File([photo], name.replace(/\.\w+$/, '') + '.jpg', {
+            type: photo.type,
+          });
     await this.run(async () => {
       const res = await this.api.invoke(authAvatarUpload, { body: { photo: file } });
       this.apply(res.avatar_url ?? null);
