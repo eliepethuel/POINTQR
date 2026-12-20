@@ -28,9 +28,30 @@ def test_unread_count_and_mark_read(company_x, agent_user):
     with tenant_context(company_x.id):
         notify([agent_user], Notification.Kind.REQUEST, "Demande validée")
     client = client_for(agent_user)
-    assert client.get(f"{URL}unread/").json() == {"unread": 1}
+    assert client.get(f"{URL}unread/").json() == {"unread": 1, "by_section": {}}
     assert client.post(f"{URL}mark-read/", {}, format="json").status_code == 200
-    assert client.get(f"{URL}unread/").json() == {"unread": 0}
+    assert client.get(f"{URL}unread/").json() == {"unread": 0, "by_section": {}}
+
+
+@pytest.mark.django_db
+def test_unread_per_menu_entry_and_reading_one_entry(company_x, agent_user):
+    with tenant_context(company_x.id):
+        notify([agent_user], Notification.Kind.REQUEST, "Demande", link="/app/demandes?id=1")
+        notify([agent_user], Notification.Kind.REQUEST, "Demande", link="/app/demandes?id=2")
+        notify([agent_user], Notification.Kind.JOIN, "Adhésion", link="/app/adhesions")
+        notify([agent_user], Notification.Kind.ABSENT_ALERT, "Absent", link="/app/agents/42?jour=1")
+        notify([agent_user], Notification.Kind.REMINDER, "Rappel", link="/agent?jour=1")
+    client = client_for(agent_user)
+    assert client.get(f"{URL}unread/").json()["by_section"] == {
+        "/app/demandes": 2,
+        "/app/adhesions": 1,
+        "/app/agents": 1,
+        "/agent": 1,
+    }
+    done = client.post(f"{URL}mark-read/", {"section": "/app/demandes"}, format="json")
+    assert done.json() == {"updated": 2}
+    body = client.get(f"{URL}unread/").json()
+    assert body["unread"] == 3 and "/app/demandes" not in body["by_section"]
 
 
 @pytest.mark.django_db

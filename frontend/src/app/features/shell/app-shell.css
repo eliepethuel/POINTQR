@@ -91,6 +91,30 @@
 .label {
   transition: opacity var(--pq-dur-base);
 }
+/* Unread notifications of the entry (requests, joins, alerts…): cleared once the page is opened. */
+.nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pq-danger);
+  color: #fff;
+  font: 700 0.6875rem/20px var(--pq-font-body);
+  text-align: center;
+}
+/* Folded menu: the count becomes a dot on the icon. */
+.collapsed .nav-badge {
+  position: absolute;
+  top: 6px;
+  left: 24px;
+  min-width: 9px;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  font-size: 0;
+  box-shadow: 0 0 0 2px var(--pq-surface);
+}
 .collapsed .label,
 .collapsed .section,
 .collapsed .company,
@@ -198,6 +222,15 @@
   .collapsed .company,
   .collapsed .brand {
     opacity: 1;
+  }
+  .collapsed .nav-badge {
+    position: static;
+    width: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 0.6875rem;
+    box-shadow: none;
   }
   .menu {
     display: inline-flex;

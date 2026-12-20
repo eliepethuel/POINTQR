@@ -44,6 +44,11 @@
           >
             <svg [lucideIcon]="$any(item.icon)" [size]="18"></svg>
             <span class="label">{{ item.label }}</span>
+            @if (badge(item.path); as count) {
+              <span class="nav-badge" [attr.aria-label]="count + ' nouvelle(s)'">{{
+                count > 99 ? '99+' : count
+              }}</span>
+            }
           </a>
         }
       }
