@@ -78,9 +78,16 @@ fi
 log "backup: $latest"
 
 deploy() {
+  local from
+  from="$(git_ rev-parse HEAD)"
   git_ checkout --quiet "$1"
   sed -i "s/^APP_VERSION=.*/APP_VERSION=${1#v}/" "$APP_DIR/.env"
   compose up -d --build --remove-orphans
+  # The Caddyfile is a single-file bind mount: a checkout replaces the file, so Caddy only sees
+  # the new one after a restart.
+  if ! git_ diff --quiet "$from" "$1" -- infra/caddy; then
+    compose restart caddy
+  fi
 }
 
 healthy() {
