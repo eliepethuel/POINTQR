@@ -329,3 +329,39 @@ def test_no_absence_before_the_agent_joined(scene, make_client):
         statuses = dict(WorkDay.objects.filter(agent=newcomer).values_list("date", "status"))
     assert date(2026, 11, 17) not in statuses  # before joining: nothing
     assert statuses[date(2026, 11, 19)] == "absent"  # after joining: a real absence
+
+
+def test_scan_reminders_morning_then_evening_once_each(scene):
+    # Day starts at 07:30: the morning reminder goes out in the hour before.
+    with time_machine.travel(at(6, 45), tick=False):
+        tasks.scan_reminders()
+        tasks.scan_reminders()  # idempotent
+    with tenant_context(scene.company.id):
+        morning = Notification.objects.filter(kind="reminder", link__endswith="rappel=arrivee")
+        assert morning.count() == 2  # both agents
+        assert "07:30" in morning.first().body
+    with time_machine.travel(at(7, 31), tick=False):
+        scene.scan(at(7, 31))  # only Aya comes in
+    # Day ends at 16:30: only agents still inside are reminded to scan out.
+    with time_machine.travel(at(16, 25), tick=False):
+        tasks.scan_reminders()
+        tasks.scan_reminders()
+    with tenant_context(scene.company.id):
+        evening = Notification.objects.filter(kind="reminder", link__endswith="rappel=depart")
+        assert list(evening.values_list("user", flat=True)) == [scene.agent_user.id]
+
+
+def test_scan_reminders_skip_agents_already_in_and_disabled_companies(scene):
+    with time_machine.travel(at(7, 0), tick=False):
+        scene.scan(at(7, 0))
+        tasks.scan_reminders()
+    with tenant_context(scene.company.id):
+        assert list(
+            Notification.objects.filter(kind="reminder").values_list("user", flat=True)
+        ) == [scene.other_user.id]
+    scene.company.scan_reminders_enabled = False
+    scene.company.save()
+    with time_machine.travel(at(16, 30), tick=False):
+        tasks.scan_reminders()
+    with tenant_context(scene.company.id):
+        assert Notification.objects.filter(kind="reminder").count() == 1

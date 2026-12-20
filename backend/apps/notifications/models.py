@@ -20,6 +20,7 @@ class Notification(TenantModel):
         DEVICE = "device", "Téléphone"
         ANNOUNCEMENT = "announcement", "Annonce PointQR"
         SUPPORT = "support", "Assistance PointQR"
+        REMINDER = "reminder", "Rappel de pointage"
 
     user = models.ForeignKey(
         "accounts.User", on_delete=models.CASCADE, related_name="notifications"

@@ -226,6 +226,7 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
             "default_radius_m",
             "wifi_check_enabled",
             "break_checkins_enabled",
+            "scan_reminders_enabled",
             "retention_checkins_years",
             "retention_gps_months",
             "setup_completed",

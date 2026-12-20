@@ -7801,6 +7801,9 @@ components:
         break_checkins_enabled:
           type: boolean
           title: Pointage des pauses
+        scan_reminders_enabled:
+          type: boolean
+          title: Rappels de pointage
         retention_checkins_years:
           type: integer
           maximum: 32767
@@ -9448,6 +9451,7 @@ components:
       - device
       - announcement
       - support
+      - reminder
       type: string
       description: |-
         * `missing_exit` - Oubli de sortie
@@ -9463,6 +9467,7 @@ components:
         * `device` - Téléphone
         * `announcement` - Annonce PointQR
         * `support` - Assistance PointQR
+        * `reminder` - Rappel de pointage
     NullEnum:
       enum:
       - null
@@ -10987,6 +10992,9 @@ components:
         break_checkins_enabled:
           type: boolean
           title: Pointage des pauses
+        scan_reminders_enabled:
+          type: boolean
+          title: Rappels de pointage
         retention_checkins_years:
           type: integer
           maximum: 32767
@@ -12646,7 +12654,8 @@ components:
           nullable: true
         next_period:
           type: string
-          description: What the next e-mail will cover, as read by the administrator.
+          description: 'The next e-mail, as read by the administrator: its date and
+            the period it covers.'
           readOnly: true
       required:
       - frequency
