@@ -15,6 +15,7 @@
  * * `device` - Téléphone
  * * `announcement` - Annonce PointQR
  * * `support` - Assistance PointQR
+ * * `reminder` - Rappel de pointage
  */
 export type NotificationKindEnum =
   | 'missing_exit'
@@ -29,4 +30,5 @@ export type NotificationKindEnum =
   | 'late'
   | 'device'
   | 'announcement'
-  | 'support';
+  | 'support'
+  | 'reminder';
