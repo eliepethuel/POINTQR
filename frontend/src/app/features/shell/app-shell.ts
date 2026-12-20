@@ -6,7 +6,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import {
   LucideDynamicIcon,
   LucideLogOut,
@@ -17,6 +19,7 @@ import {
 } from '@lucide/angular';
 
 import { Session, homeFor } from '../../core/auth/session';
+import { NotificationCenter, sectionOf } from '../../core/notifications/notification-center';
 import { ThemeService } from '../../core/theme/theme';
 import { NotificationBell } from '../../shared/ui/notification-bell';
 import { Toaster } from '../../shared/ui/toast';
@@ -57,6 +60,8 @@ const COLLAPSE_KEY = 'pq.sidebar';
 export class AppShell {
   protected readonly session = inject(Session);
   protected readonly theme = inject(ThemeService);
+  private readonly notifications = inject(NotificationCenter);
+  private readonly router = inject(Router);
   protected readonly collapsed = signal(this.readCollapsed());
   protected readonly mobileOpen = signal(false);
   /** The logo leads to the user's own home (dashboard, platform), never to the public site. */
@@ -102,6 +107,31 @@ export class AppShell {
       const company = this.session.company();
       this.theme.applyBranding(company?.primary_color, company?.highlight_color);
     });
+    // Opening a menu entry's page marks its notifications as seen (the badge goes away).
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => this.seen(e.urlAfterRedirects));
+    effect(() => {
+      // A notification arriving for the page on screen is seen at once.
+      if (Object.keys(this.notifications.bySection()).length) {
+        this.seen(this.router.url);
+      }
+    });
+  }
+
+  /** Unread notifications that point to this menu entry. */
+  protected badge(path: string): number {
+    return this.notifications.bySection()[path] ?? 0;
+  }
+
+  private seen(url: string): void {
+    const section = sectionOf(url);
+    if (section && this.notifications.bySection()[section]) {
+      void this.notifications.markSectionRead(section);
+    }
   }
 
   protected toggleCollapse(): void {
