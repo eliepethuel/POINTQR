@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from django_otp.oath import TOTP
 from django_otp.plugins.otp_totp.models import TOTPDevice
+from rest_framework.settings import api_settings
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role
@@ -84,6 +85,46 @@ def test_lockout_after_five_failures(company_x):
     locked = client.post(LOGIN, {"company_code": "MINX", "username": "bob", "password": PASSWORD})
     assert locked.status_code == 429
     assert locked.json()["code"] == "account_locked"
+
+
+def _login(ip, password, **extra):
+    body = {"company_code": "MINX", "username": "patron", "password": password}
+    return APIClient(REMOTE_ADDR=ip, **extra).post(LOGIN, body)
+
+
+def test_a_stranger_cannot_lock_the_owner_out(company_x):
+    make_user(company_x, Role.AGENT, username="patron")
+    for _ in range(6):
+        stranger = _login("203.0.113.9", "wrong")
+    assert stranger.status_code == 429
+    assert _login("203.0.113.9", PASSWORD).status_code == 429
+    assert _login("198.51.100.4", PASSWORD).status_code == 200
+
+
+def test_the_locked_address_is_the_one_our_proxies_saw(company_x, monkeypatch):
+    monkeypatch.setattr(api_settings, "NUM_PROXIES", 2, raising=False)
+    make_user(company_x, Role.AGENT, username="patron")
+    for n in range(5):  # a forged first address does not give new attempts
+        _login("10.0.0.2", "wrong", HTTP_X_FORWARDED_FOR=f"9.9.9.{n}, 203.0.113.9, 10.0.0.3")
+    locked = _login("10.0.0.2", PASSWORD, HTTP_X_FORWARDED_FOR="203.0.113.9, 10.0.0.3")
+    assert locked.status_code == 429 and locked.json()["code"] == "account_locked"
+    other = _login("10.0.0.2", PASSWORD, HTTP_X_FORWARDED_FOR="198.51.100.4, 10.0.0.3")
+    assert other.status_code == 200
+
+
+def test_guessing_from_many_addresses_ends_up_locked(company_x, settings):
+    settings.ACCOUNT_FAILURE_LIMIT = 8
+    make_user(company_x, Role.AGENT, username="patron")
+    for n in range(8):
+        assert _login(f"203.0.113.{n}", "wrong").status_code == 401
+    assert _login("198.51.100.4", PASSWORD).json()["code"] == "account_locked"
+
+
+def test_a_whole_team_joins_from_one_office(company_x):
+    client = APIClient()
+    query = {"entreprise": "MINX", "code": "UNKNOWN2"}
+    codes = {client.get(reverse("v1:auth:join"), query).status_code for _ in range(60)}
+    assert codes == {422}
 
 
 def test_refresh_rotates_and_old_token_is_revoked(company_x):

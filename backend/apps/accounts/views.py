@@ -357,7 +357,7 @@ class UserViewSet(
 
 
 class JoinView(AuthThrottled):
-    throttle_scope = "signup"
+    throttle_scope = "join"
 
     @extend_schema(
         operation_id="auth_join_check",
