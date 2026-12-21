@@ -16,6 +16,7 @@ import { requestsDecide } from '../../api/fn/requests/requests-decide';
 import { requestsList } from '../../api/fn/requests/requests-list';
 import type { Request } from '../../api/models/request';
 import type { RequestCategoryEnum } from '../../api/models/request-category-enum';
+import type { ReasonCodeEnum } from '../../api/models/reason-code-enum';
 import type { RequestKindEnum } from '../../api/models/request-kind-enum';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
@@ -32,6 +33,19 @@ const STATUS: Record<string, string> = {
   rejected: 'Refusée',
   cancelled: 'Annulée',
 };
+/** Ready-made reasons: nobody has to type a diagnosis or a private detail. */
+const REASONS: readonly { code: ReasonCodeEnum; label: string }[] = [
+  { code: 'health', label: 'Raison de santé' },
+  { code: 'family', label: 'Raison familiale' },
+  { code: 'transport', label: 'Transport ou circulation' },
+  { code: 'mission', label: 'Mission ou déplacement professionnel' },
+  { code: 'paperwork', label: 'Démarche administrative' },
+  { code: 'forgot', label: 'Oubli de pointage' },
+  { code: 'technical', label: 'Problème technique (téléphone, réseau, borne)' },
+  { code: 'work', label: 'Travail demandé par la hiérarchie' },
+  { code: 'other', label: 'Autre' },
+];
+
 const CATEGORY: Record<string, string> = {
   late: 'Retard',
   absence: 'Absence',
@@ -45,6 +59,7 @@ interface Draft {
   kind: RequestKindEnum;
   category: RequestCategoryEnum;
   target_date: string;
+  reason_code: ReasonCodeEnum | '';
   reason: string;
   requested_direction: 'in' | 'out';
   requested_time: string;
@@ -66,6 +81,7 @@ export class RequestsPage {
   protected readonly statusLabels = STATUS;
   protected readonly categoryLabels = CATEGORY;
   protected readonly categories = Object.keys(CATEGORY) as RequestCategoryEnum[];
+  protected readonly reasons = REASONS;
 
   protected readonly filter = signal<'pending' | ''>('pending');
   protected readonly list = resource({
@@ -92,6 +108,7 @@ export class RequestsPage {
       kind: 'justification',
       category: 'late',
       target_date: new Date().toISOString().slice(0, 10),
+      reason_code: '',
       reason: '',
       requested_direction: 'out',
       requested_time: '',
@@ -126,7 +143,7 @@ export class RequestsPage {
 
   protected async submit(): Promise<void> {
     const d = this.draft();
-    if (!d || this.busy()) return;
+    if (!d || !d.reason_code || this.busy()) return;
     this.busy.set(true);
     try {
       const time =
@@ -138,7 +155,8 @@ export class RequestsPage {
           kind: d.kind,
           category: d.category,
           target_date: d.target_date,
-          reason: d.reason,
+          reason_code: d.reason_code,
+          reason: d.reason.trim(),
           ...(time ? { requested_time: time, requested_direction: d.requested_direction } : {}),
           ...(d.file ? { attachment: d.file } : {}),
         },

@@ -3,6 +3,7 @@
 
 import { BlankEnum } from '../models/blank-enum';
 import { DirectionEnum } from '../models/direction-enum';
+import { ReasonCodeEnum } from '../models/reason-code-enum';
 import { RequestCategoryEnum } from '../models/request-category-enum';
 import { RequestKindEnum } from '../models/request-kind-enum';
 export interface RequestCreateRequest {
@@ -13,7 +14,12 @@ export interface RequestCreateRequest {
   attachment?: Blob | null;
   category: RequestCategoryEnum;
   kind: RequestKindEnum;
-  reason: string;
+
+  /**
+   * Précisions, facultatives.
+   */
+  reason?: string;
+  reason_code: ReasonCodeEnum;
   requested_direction?: DirectionEnum | BlankEnum;
   requested_time?: string | null;
   target_checkin?: string | null;
