@@ -20,10 +20,11 @@ const ALL = {
   kiosks: { label: 'Bornes', path: '/app/bornes' },
   devices: { label: 'Téléphones', path: '/app/telephones' },
   users: { label: 'Utilisateurs', path: '/app/utilisateurs' },
-  audit: { label: "Journal d'audit", path: '/app/audit' },
   subscription: { label: 'Abonnement', path: '/app/abonnement' },
   settings: { label: 'Paramètres', path: '/app/parametres' },
+  guides: { label: 'Guides', path: '/app/guides' },
   help: { label: 'Aide', path: '/app/aide' },
+  assistance: { label: 'Assistance PointQR', path: '/app/assistance' },
 };
 // ADR-0016: the main and the secondary administrators see the whole company.
 PAGES['owner'] = Object.values(ALL);
@@ -58,12 +59,12 @@ for (const role of Object.keys(PAGES)) {
 
     const nav = page.locator('aside[aria-label="Navigation principale"]');
     const links = (await nav.getByRole('link').allInnerTexts())
-      .map((t) => t.trim())
+      .map((t) => t.split('\n')[0]!.trim()) // without the badge of new items
       .filter((t) => t && t !== 'PointQR'); // the logo links home
     expect(links.sort()).toEqual(PAGES[role]!.map((p) => p.label).sort());
 
     for (const target of PAGES[role]!) {
-      await nav.getByRole('link', { name: target.label, exact: true }).click();
+      await nav.locator(`a.nav-item[href="${target.path}"]`).click();
       await expect(page).toHaveURL(new RegExp(target.path));
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForLoadState('networkidle');
