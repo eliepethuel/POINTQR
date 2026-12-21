@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
-from apps.tenancy.scoping import for_each_active_company
+from apps.tenancy.scoping import for_each_active_company, for_each_company
 
 from . import generators
 from .models import ReportJob, ReportSchedule
@@ -187,7 +187,10 @@ def send_one(company_id: str, schedule_id: str) -> bool:
 
 @shared_task(name="reports.retention_purge")
 def retention_purge() -> list[dict[str, int]]:
-    """Minimisation (ENF-04): raw GPS removed after N months, check-ins deleted after N years."""
+    """Minimisation (ENF-04): raw GPS removed after N months, check-ins deleted after N years.
+
+    Suspended and archived companies too: their data ages like the others'.
+    """
     from django.db import connection
 
     def run(company: Company) -> dict[str, int]:
@@ -216,4 +219,4 @@ def retention_purge() -> list[dict[str, int]]:
             cursor.execute("SELECT set_config('app.retention_purge', '', true)")
         return {"gps_anonymised": gps, "checkins_deleted": deleted}
 
-    return for_each_active_company(run)
+    return for_each_company(run)

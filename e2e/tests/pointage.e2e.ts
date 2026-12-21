@@ -97,7 +97,7 @@ test.describe.serial('Pointage de bout en bout', () => {
     const text = await result(agentA.page);
     expect(text).toContain('Entrée enregistrée');
     expect(text).toMatch(/À l’heure|À l'heure|Retard de \d+ min|enregistré/);
-    await agentA.page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await agentA.page.getByRole('button', { name: 'Historique' }).click();
     await expect(agentA.page.getByText('Entrée').first()).toBeVisible();
   });
 
@@ -136,13 +136,14 @@ test.describe.serial('Pointage de bout en bout', () => {
     const reason = `Badgeuse indisponible à l'arrivée (essai ${Date.now()})`;
     // A correction is always about the past: yesterday's arrival (Abidjan time = UTC).
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    await p.getByRole('link', { name: 'Mes demandes' }).click();
+    await p.getByRole('link', { name: 'Demandes' }).click();
     await p.getByRole('button', { name: 'Nouvelle demande' }).click();
     await p.getByLabel('Objet').selectOption({ label: 'Oubli de pointage' });
     await p.getByLabel('Date concernée').fill(yesterday);
     await p.getByLabel('Sens').selectOption('in');
     await p.getByLabel('Heure réelle').fill('07:25');
-    await p.getByLabel('Motif').fill(reason);
+    await p.getByLabel('Motif').selectOption('forgot');
+    await p.getByLabel('Précisions').fill(reason);
     await p.getByRole('button', { name: 'Envoyer' }).click();
     await expect(p.getByText(reason)).toBeVisible();
 

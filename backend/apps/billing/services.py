@@ -185,13 +185,7 @@ def _reference() -> str:
 def place_order(company: Company, q: Quote, *, method: str, author: Any) -> Payment:
     if q.kind == Payment.Kind.SUBSCRIPTION and q.offer is not None:
         # RG-27: no payment for an offer the company cannot use yet.
-        used = lifecycle.usage(company)
-        limits = {
-            "agents": q.offer.max_agents,
-            "sites": q.offer.max_sites,
-            "admins": q.offer.max_admins,
-        }
-        excess = [r for r, limit in limits.items() if limit is not None and used[r] > limit]
+        excess = lifecycle.excess_over(company, q.offer)
         if excess:
             detail = ", ".join(lifecycle.RESOURCES[r] for r in excess)
             raise DomainError(
@@ -257,21 +251,37 @@ def _period(payment: Payment, company: Company) -> tuple[date, date]:
     return start, end
 
 
-@transaction.atomic
-def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "") -> Invoice:
+def _locked(payment: Payment) -> Payment:
+    """The payment as it is now, its row locked until the end of the transaction."""
     # Lock the payment row alone (no lock through the nullable offer join), then read it.
-    Payment.objects.select_for_update(of=("self",)).filter(id=payment.id).exists()
-    payment = Payment.objects.select_related("company", "offer").get(id=payment.id)
+    list(Payment.objects.select_for_update(of=("self",)).filter(id=payment.id).values_list("id"))
+    return Payment.objects.select_related("company", "offer").get(id=payment.id)
+
+
+def _label(payment: Payment) -> str:
+    if payment.offer is not None:
+        return f"Abonnement {payment.offer.name}"
+    what = "agent" if payment.kind == Payment.Kind.EXTRA_AGENT else "site"
+    return f"{payment.quantity} {what}(s) supplémentaire(s)"
+
+
+@transaction.atomic
+def mark_paid(
+    payment: Payment, *, by: Any = None, provider_reference: str = "", collected: bool = False
+) -> Invoice:
+    """Applies a payment. ``collected``: the provider confirms the money was taken, so the order
+    is honoured even if it was cancelled or reported failed in the meantime."""
+    payment = _locked(payment)
     if payment.status == Payment.Status.PAID:
         return payment.invoice  # idempotent: a repeated callback changes nothing
-    if payment.promo_code_id and payment.status == Payment.Status.PENDING:
+    if payment.status != Payment.Status.PENDING and not collected:
+        raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
+    if payment.promo_code_id:
         from django.db.models import F
 
         from .models import PromoCode
 
         PromoCode.objects.filter(id=payment.promo_code_id).update(uses=F("uses") + 1)
-    if payment.status != Payment.Status.PENDING:
-        raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
     company = payment.company
     if company is None:  # only paid orders outlive a deleted company
         raise DomainError(
@@ -288,6 +298,7 @@ def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "")
             start_date=start,
             end_date=end,
             pioneer_discount=bool(current and current.pioneer_discount),
+            paid=True,
         )
     else:
         AddOn.objects.create(
@@ -308,18 +319,13 @@ def mark_paid(payment: Payment, *, by: Any = None, provider_reference: str = "")
     payment.provider_reference = provider_reference or payment.provider_reference
     payment.confirmed_by = by if getattr(by, "is_authenticated", False) else None
     payment.save()
-    label = (
-        f"Abonnement {payment.offer.name}"
-        if payment.offer is not None
-        else f"{payment.quantity} site(s) supplémentaire(s)"
-    )
     invoice = Invoice.objects.create(
         company=company,
         payment=payment,
         number=_next_number(timezone.localdate().year),
         period_start=start,
         period_end=end,
-        label=label,
+        label=_label(payment),
         customer={
             "legal_name": company.legal_name,
             "code": company.code,
@@ -368,7 +374,9 @@ def record_paid(payment: Payment, invoice: Invoice) -> None:
         )
 
 
+@transaction.atomic
 def cancel(payment: Payment) -> Payment:
+    payment = _locked(payment)  # a payment confirmed meanwhile is never overwritten
     if payment.status != Payment.Status.PENDING:
         raise DomainError("Ce paiement n'est plus en attente.", code="not_pending", status_code=409)
     payment.status = Payment.Status.CANCELLED
@@ -376,7 +384,9 @@ def cancel(payment: Payment) -> Payment:
     return payment
 
 
+@transaction.atomic
 def fail(payment: Payment, *, provider_reference: str = "") -> Payment:
+    payment = _locked(payment)
     if payment.status == Payment.Status.PENDING:
         payment.status = Payment.Status.FAILED
         payment.provider_reference = provider_reference or payment.provider_reference

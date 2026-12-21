@@ -1,21 +1,21 @@
 """Scheduled jobs (Celery beat): absences, missing exits, H+30 alerts (RG-04, RG-05, EF-27)."""
 
 from datetime import date, datetime, time, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo
 
 from celery import shared_task
+from django.db.models import DateTimeField, ExpressionWrapper, F
 from django.utils import timezone
 
 from apps.notifications.models import Notification
 from apps.notifications.services import administrators, notify, notify_agent
 from apps.organization.models import Agent
-from apps.schedules.selectors import day_schedule
+from apps.schedules.selectors import day_schedule, is_holiday
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
 from apps.tenancy.scoping import for_each_active_company
 
-from . import workdays
+from . import rules, workdays
 from .models import Period, WorkDay
 
 ALERT_DELAY = timedelta(minutes=30)
@@ -42,25 +42,52 @@ def missing_exits() -> list[int]:
     def run(company: Company) -> int:
         yesterday = _today(company) - timedelta(days=1)
         workdays.recompute_range(yesterday, yesterday)
-        count = 0
-        for wd in WorkDay.objects.filter(date=yesterday, incomplete=True).select_related("agent"):
-            already = Notification.objects.filter(
-                kind=Notification.Kind.MISSING_EXIT,
-                link=f"/agent?jour={yesterday}",
-                user__agent=wd.agent,
-            ).exists()
-            if already:
-                continue
-            notify_agent(
-                wd.agent,
-                Notification.Kind.MISSING_EXIT,
-                "Sortie non pointée",
-                f"Vous n'avez pas pointé votre sortie le {yesterday:%d/%m/%Y}. "
-                "Envoyez une demande de correction.",
-                link=f"/agent?jour={yesterday}",
-            )
-            count += 1
-        return count
+        return _notify_missing_exits(yesterday)
+
+    return for_each_active_company(run)
+
+
+def _notify_missing_exits(day: date) -> int:
+    count = 0
+    for wd in WorkDay.objects.filter(date=day, incomplete=True).select_related("agent"):
+        already = Notification.objects.filter(
+            kind=Notification.Kind.MISSING_EXIT,
+            link=f"/agent?jour={day}",
+            user__agent=wd.agent,
+        ).exists()
+        if already:
+            continue
+        notify_agent(
+            wd.agent,
+            Notification.Kind.MISSING_EXIT,
+            "Sortie non pointée",
+            f"Vous n'avez pas pointé votre sortie le {day:%d/%m/%Y}. "
+            "Envoyez une demande de correction.",
+            link=f"/agent?jour={day}",
+        )
+        count += 1
+    return count
+
+
+@shared_task(name="attendance.close_late_shifts")
+def close_late_shifts() -> list[int]:
+    """Every hour: yesterday's shifts that ended after ``missing_exits`` ran (night teams, RG-15).
+
+    Same outcome as the two jobs above, one hour after the planned end of each shift (RG-05).
+    """
+
+    def run(company: Company) -> int:
+        yesterday = _today(company) - timedelta(days=1)
+        ended = F("planned_end") + rules.MISSING_EXIT_DELAY
+        agents = Agent.objects.filter(
+            status=Agent.Status.ACTIVE,
+            id__in=WorkDay.objects.filter(date=yesterday, planned_end__isnull=False)
+            .annotate(ended=ExpressionWrapper(ended, output_field=DateTimeField()))
+            .filter(ended__lte=timezone.now(), computed_at__lt=F("ended"))
+            .values("agent_id"),
+        ).select_related("schedule", "org_unit")
+        workdays.recompute_range(yesterday, yesterday, agents=agents)
+        return _notify_missing_exits(yesterday)
 
     return for_each_active_company(run)
 
@@ -68,11 +95,21 @@ def missing_exits() -> list[int]:
 @shared_task(name="attendance.absence_alerts")
 def absence_alerts() -> list[int]:
     """Manager alert when an expected agent has not checked in 30 minutes after start (EF-27)."""
+    from apps.requests_app.models import Request
 
     def run(company: Company) -> int:
         tz = ZoneInfo(company.timezone)
         now = timezone.now().astimezone(tz)
         today = now.date()
+        if is_holiday(today, company.country):
+            return 0  # RG-09: nobody is expected
+        excused = set(
+            Request.objects.filter(
+                target_date=today,
+                category=Request.Category.ABSENCE,
+                status=Request.Status.APPROVED,
+            ).values_list("agent_id", flat=True)
+        )
         present = set(
             WorkDay.objects.filter(date=today, first_in__isnull=False).values_list(
                 "agent_id", flat=True
@@ -83,7 +120,7 @@ def absence_alerts() -> list[int]:
             "schedule", "org_unit", "org_unit__manager"
         )
         for agent in agents:
-            if agent.id in present:
+            if agent.id in present or agent.id in excused:
                 continue
             planned = day_schedule(agent, today, tz)
             if planned is None or not planned.works or planned.start is None:
@@ -121,7 +158,7 @@ _SKIPPED_DAYS = {
 @shared_task(name="attendance.scan_reminders")
 def scan_reminders() -> list[int]:
     """Push the agents twice a day: scan on arrival (morning), scan before leaving (evening)."""
-    from apps.schedules.selectors import day_schedule_of, is_holiday, schedules_for
+    from apps.schedules.selectors import day_schedule_of, schedules_for
 
     from .models import CheckIn, Direction, Result
 
@@ -208,22 +245,6 @@ def recompute_task(
         return workdays.recompute_range(
             date.fromisoformat(start), date.fromisoformat(end), agents=agents
         )
-
-
-def beat_schedule() -> dict[str, dict[str, Any]]:
-    from celery.schedules import crontab
-
-    return {
-        "close-day": {"task": "attendance.close_day", "schedule": crontab(hour=23, minute=30)},
-        "missing-exits": {
-            "task": "attendance.missing_exits",
-            "schedule": crontab(hour=0, minute=20),
-        },
-        "absence-alerts": {
-            "task": "attendance.absence_alerts",
-            "schedule": crontab(minute="*/15", hour="5-12"),
-        },
-    }
 
 
 @shared_task(name="attendance.close_period")

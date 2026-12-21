@@ -170,8 +170,10 @@ export class BillingPanel {
 
   protected async place(): Promise<void> {
     await this.run(async () => {
-      const placed = await this.api.invoke(billingOrder, { body: this.body() });
-      this.payments.reload();
+      // Reloaded on an error too: an order the operator did not answer stays pending.
+      const placed = await this.api
+        .invoke(billingOrder, { body: this.body() })
+        .finally(() => this.payments.reload());
       if (placed.checkout_url) {
         window.location.href = placed.checkout_url; // the Mobile Money provider's page
         return;
@@ -220,8 +222,9 @@ export class BillingPanel {
 
   protected async cancel(payment: Payment): Promise<void> {
     await this.run(async () => {
-      await this.api.invoke(billingCancel, { id: payment.id });
+      const current = await this.api.invoke(billingCancel, { id: payment.id });
       this.payments.reload();
+      this.settled(current); // already confirmed on the phone: paid, not cancelled
     });
   }
 

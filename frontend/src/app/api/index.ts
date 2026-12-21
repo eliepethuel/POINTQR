@@ -241,6 +241,7 @@ export type { PushSubscriptionRequest } from './models/push-subscription-request
 export type { Queue } from './models/queue';
 export type { Quote } from './models/quote';
 export type { RangeEnum } from './models/range-enum';
+export type { ReasonCodeEnum } from './models/reason-code-enum';
 export type { ReasonRequest } from './models/reason-request';
 export type { RecomputeRequest } from './models/recompute-request';
 export type { RefusalCodeEnum } from './models/refusal-code-enum';

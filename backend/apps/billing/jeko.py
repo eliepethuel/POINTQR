@@ -16,6 +16,7 @@ same ``https://api.jeko.africa`` serves every call, and tests run against a dedi
 
 import hashlib
 import hmac
+import http.client
 import json
 import logging
 import urllib.error
@@ -69,6 +70,10 @@ class JekoError(Exception):
         self.code = code
 
 
+class NoAnswer(Exception):
+    """The request was sent but its outcome is unknown: Jèko may have created the payment."""
+
+
 def payer_phone(raw: str) -> str:
     """« 07 00 00 00 00 », « +225 0700000000 » → « +2250700000000 » (Côte d'Ivoire)."""
     digits = "".join(c for c in raw or "" if c.isdigit())
@@ -107,8 +112,10 @@ def _call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
             problem = {}
         code = problem.get("id") or problem.get("code") or problem.get("message") or ""
         raise JekoError(exc.code, str(code)) from exc
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+    except urllib.error.URLError as exc:  # never reached Jèko (DNS, connection refused…)
         raise provider_error() from exc
+    except (OSError, http.client.HTTPException, ValueError) as exc:  # sent, no usable answer
+        raise NoAnswer(str(exc)) from exc
 
 
 def _payment_request(data: dict[str, Any]) -> PaymentRequest:
@@ -157,6 +164,8 @@ def request_payment(
         if exc.code == "third_party_payment_provider_error":
             # The operator refused at once (wrong number, no account…): a failed payment.
             return PaymentRequest(id="", status="error", reason="refusé par l'opérateur")
+        if exc.status >= 500:
+            raise NoAnswer(str(exc)) from exc
         logger.error("Jèko refused a payment request: %s", exc)
         raise provider_error(f"({exc})") from exc
 
@@ -164,7 +173,7 @@ def request_payment(
 def status(payment_request_id: str) -> PaymentRequest:
     try:
         return _payment_request(_call("GET", f"/partner_api/payment_requests/{payment_request_id}"))
-    except JekoError as exc:
+    except (JekoError, NoAnswer) as exc:
         raise provider_error(f"({exc})") from exc
 
 
@@ -172,7 +181,7 @@ def stores() -> list[dict[str, Any]]:
     """The business's stores: where the API keys work and which ``JEKO_STORE_ID`` to pick."""
     try:
         data = _call("GET", "/partner_api/stores")
-    except JekoError as exc:
+    except (JekoError, NoAnswer) as exc:
         raise provider_error(f"({exc})") from exc
     items = data.get("data", data) if isinstance(data, dict) else data
     return list(items) if isinstance(items, list) else []

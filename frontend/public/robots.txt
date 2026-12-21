@@ -1,0 +1,21 @@
+# PointQR: the public pages are open to search engines, the application is not.
+User-agent: *
+Allow: /$
+Allow: /contact
+Allow: /inscription$
+Allow: /assistance
+Allow: /cgu
+Allow: /traitement-des-donnees
+Allow: /confidentialite
+Disallow: /app
+Disallow: /agent
+Disallow: /kiosk
+Disallow: /plateforme
+Disallow: /api/
+Disallow: /activation
+Disallow: /impression
+Disallow: /rejoindre
+Disallow: /inscription/
+Disallow: /mot-de-passe-oublie
+
+Sitemap: https://pointqr.tech/sitemap.xml

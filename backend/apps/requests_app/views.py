@@ -32,6 +32,7 @@ class RequestSerializer(serializers.ModelSerializer[Request]):
     agent_name = serializers.CharField(source="agent.full_name", read_only=True)
     decisions = DecisionSerializer(many=True, read_only=True)
     attachment_url = serializers.SerializerMethodField()
+    reason_label = serializers.CharField(source="get_reason_code_display", read_only=True)
     can_decide = serializers.SerializerMethodField()
 
     class Meta:
@@ -46,6 +47,8 @@ class RequestSerializer(serializers.ModelSerializer[Request]):
             "target_checkin",
             "requested_direction",
             "requested_time",
+            "reason_code",
+            "reason_label",
             "reason",
             "status",
             "decisions",
@@ -57,6 +60,7 @@ class RequestSerializer(serializers.ModelSerializer[Request]):
         read_only_fields = [
             "id",
             "agent_name",
+            "reason_label",
             "status",
             "decisions",
             "attachment_url",
@@ -82,7 +86,10 @@ class RequestCreateSerializer(serializers.Serializer[Any]):
     kind = serializers.ChoiceField(choices=Request.Kind.choices)
     category = serializers.ChoiceField(choices=Request.Category.choices)
     target_date = serializers.DateField()
-    reason = serializers.CharField(max_length=2000)
+    reason_code = serializers.ChoiceField(choices=Request.ReasonCode.choices)
+    reason = serializers.CharField(
+        max_length=2000, required=False, allow_blank=True, help_text="Précisions, facultatives."
+    )
     target_checkin = serializers.UUIDField(required=False, allow_null=True)
     requested_direction = serializers.ChoiceField(
         choices=Direction.choices, required=False, allow_blank=True
@@ -161,7 +168,8 @@ class RequestViewSet(
             kind=v["kind"],
             category=v["category"],
             target_date=v["target_date"],
-            reason=v["reason"],
+            reason_code=v["reason_code"],
+            reason=v.get("reason", ""),
             attachment=v.get("attachment"),
             target_checkin=checkin,
             requested_direction=v.get("requested_direction", ""),

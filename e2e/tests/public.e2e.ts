@@ -22,7 +22,7 @@ test('un mauvais mot de passe est refusé avec un message clair', async ({ page 
   await page.goto('/connexion');
   await page.getByLabel('Code entreprise').fill('E2ETEST');
   await page.getByLabel('Identifiant').fill('inconnu');
-  await page.getByLabel('Mot de passe').fill('mauvais-mot-de-passe');
+  await page.getByRole('textbox', { name: 'Mot de passe' }).fill('mauvais-mot-de-passe');
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(/\/connexion/);

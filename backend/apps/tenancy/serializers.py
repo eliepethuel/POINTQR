@@ -1,6 +1,7 @@
 import re
 from datetime import date
 from typing import Any
+from zoneinfo import available_timezones
 
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -124,6 +125,12 @@ class SubscriptionStateSerializer(serializers.Serializer[Any]):
     extra_agent_price = serializers.IntegerField()
 
 
+def validate_timezone(value: str) -> None:
+    """An unknown name would break every computation of the company's days."""
+    if value not in available_timezones():
+        raise serializers.ValidationError("Fuseau horaire inconnu (exemple : Africa/Abidjan).")
+
+
 class CompanySerializer(serializers.ModelSerializer[Company]):
     current_subscription = serializers.SerializerMethodField()
     agent_count = serializers.IntegerField(read_only=True, required=False)
@@ -149,6 +156,7 @@ class CompanySerializer(serializers.ModelSerializer[Company]):
             "agent_count",
         ]
         read_only_fields = ["id", "status", "created_at", "current_subscription", "agent_count"]
+        extra_kwargs = {"timezone": {"validators": [validate_timezone]}}
 
     @extend_schema_field(SubscriptionSerializer(allow_null=True))
     def get_current_subscription(self, obj: Company) -> dict[str, Any] | None:
@@ -232,6 +240,7 @@ class CompanySettingsSerializer(serializers.ModelSerializer[Company]):
             "setup_completed",
         ]
         read_only_fields = ["id", "slug", "code"]
+        extra_kwargs = {"timezone": {"validators": [validate_timezone]}}
 
     #: EF-04: false until the main administrator finishes or skips the setup assistant.
     setup_completed = serializers.BooleanField(required=False)
@@ -309,7 +318,9 @@ class OnboardingSerializer(serializers.Serializer[Any]):
     slug = serializers.SlugField(max_length=63)
     code = serializers.RegexField(r"^[A-Z0-9]{4,12}$")
     sector = serializers.CharField(max_length=120, required=False, allow_blank=True)
-    timezone = serializers.CharField(max_length=64, default="Africa/Abidjan")
+    timezone = serializers.CharField(
+        max_length=64, default="Africa/Abidjan", validators=[validate_timezone]
+    )
     contact_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
     contact_email = serializers.EmailField(required=False, allow_blank=True)
     offer = serializers.SlugRelatedField(
