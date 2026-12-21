@@ -102,7 +102,8 @@ AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_CLIENT_IP_CALLABLE = "common.request.client_ip"
 #: Failures on one account from all addresses together (same delay): guessing from many addresses.
 ACCOUNT_FAILURE_LIMIT = 50
-SILENCED_SYSTEM_CHECKS = ["axes.W006"]
+# W001: names of generated enums only; the schema itself is validated in CI.
+SILENCED_SYSTEM_CHECKS = ["axes.W006", "drf_spectacular.W001"]
 AXES_RESET_ON_SUCCESS = True
 AXES_USERNAME_FORM_FIELD = "username"
 AXES_VERBOSE = False

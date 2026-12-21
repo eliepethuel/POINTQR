@@ -8,6 +8,7 @@ os.environ.setdefault("DATABASE_URL", "postgres://pointqr:pointqr@localhost:5432
 from .base import *
 
 DEBUG = False
+API_DOCS_ENABLED = True  # the published schema is tested, with or without a developer's .env
 ALLOWED_HOSTS = ["testserver", "localhost", ".localhost"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast hashing, tests only
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
