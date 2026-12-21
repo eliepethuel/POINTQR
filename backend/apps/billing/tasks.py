@@ -2,6 +2,7 @@
 
 A Jèko or FeexPay webhook may be late or lost, and Jèko never notifies failures: every few minutes, the
 recent pending payments are checked against the provider, so a paid order is never left waiting.
+Cancelled orders are checked too: the payer may have confirmed on the phone after cancelling.
 """
 
 import logging
@@ -26,18 +27,15 @@ CHECK_WINDOW = timedelta(hours=48)
 def check_pending_payments() -> int:
     if settings.PAYMENT_PROVIDER not in providers.ONLINE_PROVIDERS:
         return 0
-    pending = (
-        Payment.objects.filter(
-            status=Payment.Status.PENDING,
-            created_at__gte=timezone.now() - CHECK_WINDOW,
-        )
-        .exclude(method=Payment.Method.TRANSFER)
-        .exclude(provider_reference="")
-    )
+    unsettled = Payment.objects.filter(
+        status__in=providers.UNSETTLED,
+        created_at__gte=timezone.now() - CHECK_WINDOW,
+    ).exclude(method=Payment.Method.TRANSFER)
     settled = 0
-    for payment in pending:
+    for payment in unsettled:
         try:
-            if providers.refresh(payment).status != Payment.Status.PENDING:
+            before = payment.status
+            if providers.refresh(payment).status != before:
                 settled += 1
         except DomainError:
             logger.warning("Mobile Money check failed for %s", payment.reference, exc_info=True)

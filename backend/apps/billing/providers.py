@@ -30,11 +30,13 @@ from apps.tenancy.context import tenant_context
 from common.exceptions import DomainError
 
 from . import feexpay, jeko, services
-from .models import Payment
+from .models import Payment, WebhookEvent
 
 SIGNATURE_HEADER = "HTTP_X_POINTQR_SIGNATURE"
 #: Providers PointQR talks to directly (order, status read back, periodic check).
 ONLINE_PROVIDERS = frozenset({"feexpay", "jeko"})
+#: Orders whose money may still arrive.
+UNSETTLED = (Payment.Status.PENDING, Payment.Status.CANCELLED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,13 +112,23 @@ def start(payment: Payment, *, phone: str = "") -> Checkout:
 
 
 def _start_jeko(payment: Payment, phone: str) -> Checkout:
-    request = jeko.request_payment(
-        method=payment.method,
-        amount=payment.amount_ttc,
-        phone=phone,
-        reference=payment.reference,
-        return_url=_return_url(payment),
-    )
+    try:
+        request = jeko.request_payment(
+            method=payment.method,
+            amount=payment.amount_ttc,
+            phone=phone,
+            reference=payment.reference,
+            return_url=_return_url(payment),
+        )
+    except jeko.NoAnswer as exc:
+        # 4xx: the order stays recorded, so the notification of a payment finds it.
+        raise DomainError(
+            f"L'opérateur n'a pas répondu à temps. La commande {payment.reference} reste en "
+            "attente : si une demande de paiement arrive sur votre téléphone, validez-la et la "
+            "commande s'activera. Sinon, annulez cette commande et recommencez.",
+            code="payment_unconfirmed",
+            status_code=409,
+        ) from exc
     if request.id:
         payment.provider_reference = request.id
         payment.save(update_fields=["provider_reference"])
@@ -139,20 +151,42 @@ def settle(payment: Payment, status: str, provider_reference: str = "") -> Payme
     """Apply a final state reported by the provider; repeated or late reports change nothing."""
     with tenant_context(payment.company_id):
         if status == "paid":
-            services.mark_paid(payment, provider_reference=provider_reference)
+            services.mark_paid(payment, provider_reference=provider_reference, collected=True)
         elif status == "failed":
             services.fail(payment, provider_reference=provider_reference)
     payment.refresh_from_db()
     return payment
 
 
+def _adopt_reference(payment: Payment) -> str:
+    """The provider's reference of an order it never answered (``jeko.NoAnswer``), taken from a
+    signed notification received before the order was recorded."""
+    event = (
+        WebhookEvent.objects.filter(
+            outcome=WebhookEvent.Outcome.UNKNOWN,
+            detail=payment.reference,
+            received_at__gte=payment.created_at,
+        )
+        .exclude(reference="")
+        .first()
+    )
+    if event is None:
+        return ""
+    payment.provider_reference = event.reference
+    payment.save(update_fields=["provider_reference"])
+    return event.reference
+
+
 def refresh(payment: Payment) -> Payment:
-    """Ask the provider where a pending payment stands (client's return, periodic check)."""
+    """Ask the provider where an order stands (client's return, periodic check, cancellation).
+
+    A cancelled order is checked too: the payer may still have confirmed it on the phone.
+    """
     if (
         settings.PAYMENT_PROVIDER not in ONLINE_PROVIDERS
-        or payment.status != Payment.Status.PENDING
+        or payment.status not in UNSETTLED
         or payment.method == Payment.Method.TRANSFER
-        or not payment.provider_reference
+        or not (payment.provider_reference or _adopt_reference(payment))
     ):
         return payment
     if settings.PAYMENT_PROVIDER == "jeko":
