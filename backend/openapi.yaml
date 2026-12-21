@@ -1041,7 +1041,7 @@ paths:
   /api/v1/billing/payments/{id}/cancel/:
     post:
       operationId: billing_cancel
-      description: The company's orders and payments (EF-62), seen by its main administrator.
+      description: An order already paid on the phone is activated instead of cancelled.
       parameters:
       - in: path
         name: id

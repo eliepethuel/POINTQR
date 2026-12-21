@@ -482,3 +482,23 @@ def test_no_absence_alert_for_an_approved_absence(scene, hr_x):
     with tenant_context(scene.company.id):
         alerts = Notification.objects.filter(kind="absent_alert")
         assert {a.title for a in alerts} == {f"{scene.other_agent.full_name} n'a pas pointé"}
+
+
+def test_one_broken_company_does_not_stop_the_jobs_of_the_others(scene):
+    broken = factories.CompanyFactory(legal_name="AAA", slug="aaa", code="AAAA")
+    type(broken).objects.filter(id=broken.id).update(timezone="Mars/Base")
+    with (
+        time_machine.travel(at(23, 35), tick=False),
+        pytest.raises(RuntimeError, match="AAAA"),  # the task is reported as failed
+    ):
+        tasks.close_day()
+    with tenant_context(scene.company.id):
+        assert WorkDay.objects.filter(date=date(2026, 11, 16), status="absent").count() == 2
+
+
+@pytest.mark.parametrize("name", ["Mars/Base", "../etc/passwd", "Africa"])
+def test_an_unknown_timezone_is_refused(admin_x, name):
+    res = admin_x.patch("/api/v1/settings/company/", {"timezone": name}, format="json")
+    assert res.status_code == 400 and "timezone" in res.json()["errors"]
+    ok = admin_x.patch("/api/v1/settings/company/", {"timezone": "Africa/Douala"}, format="json")
+    assert ok.status_code == 200

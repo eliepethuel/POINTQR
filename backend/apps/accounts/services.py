@@ -5,9 +5,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Literal
 
+from axes.models import AccessAttempt
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core import signing
+from django.db.models import Sum
 from django.http import HttpRequest
 from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
@@ -58,6 +60,18 @@ def resolve_login_company(request_company: Company | None, company_code: str) ->
     return company
 
 
+def _attacked(login_name: str) -> bool:
+    """Too many failures on this account from all addresses together (ENF-11).
+
+    django-axes locks one address after 5 failures; this stops guessing from many addresses.
+    """
+    since = timezone.now() - settings.AXES_COOLOFF_TIME
+    failures = AccessAttempt.objects.filter(username=login_name, attempt_time__gte=since).aggregate(
+        total=Sum("failures_since_start")
+    )["total"]
+    return (failures or 0) >= settings.ACCOUNT_FAILURE_LIMIT
+
+
 def login(
     request: HttpRequest, *, company: Company | None, username: str, password: str
 ) -> LoginOutcome:
@@ -77,8 +91,9 @@ def login(
     # Super-admin lookup needs the platform scope; company users are looked up inside their tenant.
     # Errors are raised *after* the block so the failed-attempt counter (django-axes) is committed.
     with tenant_context(company.id if company else None, platform=company is None):
-        user = authenticate(request, username=login_name, password=password)
-        locked = bool(getattr(request, "axes_locked_out", False))
+        locked = _attacked(login_name)
+        user = None if locked else authenticate(request, username=login_name, password=password)
+        locked = locked or bool(getattr(request, "axes_locked_out", False))
         valid = (
             isinstance(user, User)
             and user.is_active

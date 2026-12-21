@@ -199,9 +199,11 @@ def test_the_administrator_programs_and_sends_now(hr_x, company_x):
     assert len(mail.outbox) == 1
 
 
-def test_retention_purge_anonymises_gps_then_deletes(company_x):
+@pytest.mark.parametrize("status", ["active", "suspended", "archived"])
+def test_retention_purge_anonymises_gps_then_deletes(company_x, status):
     import time_machine
 
+    type(company_x).objects.filter(id=company_x.id).update(status=status)
     agent = factories.AgentFactory(company=company_x)
     old = datetime(2020, 1, 6, 7, 30, tzinfo=TZ)
     recent = datetime(2025, 6, 2, 7, 30, tzinfo=TZ)  # 17 months old: kept, GPS removed

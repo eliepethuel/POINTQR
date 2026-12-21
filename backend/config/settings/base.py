@@ -96,8 +96,12 @@ SIMPLE_JWT = {
 REFRESH_COOKIE_SECURE = env.bool("REFRESH_COOKIE_SECURE", default=not DEBUG)
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = timedelta(minutes=15)
-AXES_LOCKOUT_PARAMETERS = ["username"]
-# Locking by IP would lock a whole office behind one NAT address; IPs are rate-limited by DRF.
+# An account is locked for the address that fails, not for its owner elsewhere. Locking by IP alone
+# would lock a whole office behind one NAT address; IPs are rate-limited by DRF.
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_CLIENT_IP_CALLABLE = "common.request.client_ip"
+#: Failures on one account from all addresses together (same delay): guessing from many addresses.
+ACCOUNT_FAILURE_LIMIT = 50
 SILENCED_SYSTEM_CHECKS = ["axes.W006"]
 AXES_RESET_ON_SUCCESS = True
 AXES_USERNAME_FORM_FIELD = "username"
@@ -189,6 +193,8 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "auth": "20/min",
         "signup": env("SIGNUP_RATE", default="5/hour"),
+        # A whole team joins from one office address, two calls each (8-character codes).
+        "join": env("JOIN_RATE", default="600/hour"),
         "recovery": env("RECOVERY_RATE", default="10/hour"),
         "support": env("SUPPORT_RATE", default="10/hour"),
         "contact": env("CONTACT_RATE", default="5/hour"),
@@ -320,6 +326,19 @@ FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:4200").rstrip("/")
 # ``python manage.py vapid_keys``; without it, notifications stay in the app only.
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
+#: Push services of the browsers (Chrome and derived, Firefox, Safari, Edge): the only addresses
+#: notifications are sent to. A leading dot means any host of the domain.
+PUSH_SERVICES = env.list(
+    "PUSH_SERVICES",
+    default=[
+        "fcm.googleapis.com",
+        "android.googleapis.com",
+        "jmt17.google.com",
+        ".push.services.mozilla.com",
+        ".push.apple.com",
+        ".notify.windows.com",
+    ],
+)
 VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:support@pointqr.tech")
 #: Validity of an agent activation link, in days.
 ACTIVATION_DAYS = env.int("ACTIVATION_DAYS", default=7)
