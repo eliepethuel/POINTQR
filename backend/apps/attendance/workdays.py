@@ -1,7 +1,7 @@
 """Builds WorkDay rows from check-ins with the pure rules (RG-01 to RG-15)."""
 
 from collections.abc import Iterable
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -9,7 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.organization.models import Agent
-from apps.schedules.selectors import day_schedule, is_holiday
+from apps.schedules.selectors import day_schedule, is_holiday, work_date_at, work_window
 from apps.tenancy.models import Company
 from common.exceptions import DomainError
 
@@ -47,27 +47,26 @@ def ensure_open(day: date) -> None:
         )
 
 
-def punches_for(agent: Agent, day: date, tz: ZoneInfo, night: bool) -> list[rules.Punch]:
-    start = datetime.combine(day, time.min, tzinfo=tz)
-    # A night shift reaches into the next morning (RG-15).
-    end = start + (timedelta(days=1, hours=12) if night else timedelta(days=1))
-    rows = CheckIn.objects.filter(
-        agent=agent, result=Result.ACCEPTED, effective_ts__gte=start, effective_ts__lt=end
-    ).order_by("effective_ts")
-    punches = []
-    for c in rows:
-        local = c.effective_ts.astimezone(tz)
-        if rules.work_date_for(local, night_shift=night) != day:
-            continue
-        punches.append(
-            rules.Punch(
-                at=local,
-                direction=c.direction,
-                id=str(c.id),
-                corrects=str(c.corrects_id) if c.corrects_id else None,
-            )
+def accepted_on(agent: Agent, day: date, tz: ZoneInfo) -> list[CheckIn]:
+    """The accepted check-ins of a work date; a night shift reaches the next morning (RG-15)."""
+    start, end = work_window(agent, day, tz)
+    return list(
+        CheckIn.objects.filter(
+            agent=agent, result=Result.ACCEPTED, effective_ts__gte=start, effective_ts__lt=end
+        ).order_by("effective_ts")
+    )
+
+
+def as_punches(rows: Iterable[CheckIn], tz: ZoneInfo) -> list[rules.Punch]:
+    return [
+        rules.Punch(
+            at=c.effective_ts.astimezone(tz),
+            direction=c.direction,
+            id=str(c.id),
+            corrects=str(c.corrects_id) if c.corrects_id else None,
         )
-    return punches
+        for c in rows
+    ]
 
 
 def recompute(
@@ -84,8 +83,7 @@ def recompute(
     company = company or Company.objects.get(id=agent.company_id)
     tz = ZoneInfo(company.timezone or "Africa/Abidjan")
     planned = day_schedule(agent, day, tz) or rules.DaySchedule(works=False)
-    night = bool(planned.start and planned.end and planned.end.date() > planned.start.date())
-    punches = punches_for(agent, day, tz, night)
+    punches = as_punches(accepted_on(agent, day, tz), tz)
     # Nobody is absent before joining: no day before the agent was created in PointQR, unless
     # they checked in that day (history imported with real check-ins).
     if not punches and agent.created_at and day < agent.created_at.astimezone(tz).date():
@@ -140,8 +138,8 @@ def recompute_range(
 
 def work_date_of(checkin: CheckIn, company: Company) -> date:
     tz = ZoneInfo(company.timezone or "Africa/Abidjan")
-    night = bool(checkin.agent and checkin.agent.schedule and checkin.agent.schedule.is_night)
-    return rules.work_date_for(checkin.effective_ts.astimezone(tz), night_shift=night)
+    local = checkin.effective_ts.astimezone(tz)
+    return work_date_at(checkin.agent, local) if checkin.agent else local.date()
 
 
 def today_queryset(day: date) -> Any:

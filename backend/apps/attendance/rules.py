@@ -11,6 +11,8 @@ from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 
 #: Grace after the planned end before a missing exit makes the day incomplete (RG-05).
+MISSING_EXIT_DELAY = timedelta(hours=1)
+#: A night shift is over by noon (RG-15).
 NIGHT_SHIFT_CUTOFF = time(12, 0)
 OVERTIME_THRESHOLD_DEFAULT = 30
 DUPLICATE_WINDOW = timedelta(minutes=2)
@@ -215,7 +217,7 @@ def compute_day(
         result.early_leave_minutes = early_leave_minutes(schedule, last_out)
 
     # RG-05: an entry without exit at the end of the day (midnight / end of night shift).
-    cutoff = (schedule.end or first_in) + timedelta(hours=1)
+    cutoff = (schedule.end or first_in) + MISSING_EXIT_DELAY
     if open_entry and now >= cutoff:
         result.incomplete = True
         result.status = DayStatus.INCOMPLETE

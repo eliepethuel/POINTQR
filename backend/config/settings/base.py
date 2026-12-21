@@ -269,6 +269,11 @@ def _beat_schedule() -> dict[str, Any]:
             "task": "attendance.missing_exits",
             "schedule": crontab(hour=0, minute=20),
         },
+        # RG-15: the same two outcomes for shifts that end the next morning (night teams).
+        "close-late-shifts": {
+            "task": "attendance.close_late_shifts",
+            "schedule": crontab(minute=40),
+        },
         # EF-27: alert managers 30 minutes after the expected arrival.
         # EF-38: scheduled reports, checked every hour (day, hour and period set per schedule).
         "reports-due": {"task": "reports.send_due", "schedule": crontab(minute=5)},

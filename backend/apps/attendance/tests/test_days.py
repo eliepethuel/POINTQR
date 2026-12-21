@@ -8,9 +8,11 @@ from channels.testing import WebsocketCommunicator
 
 from apps.accounts.models import Role
 from apps.accounts.tokens import issue_tokens
-from apps.attendance import tasks
-from apps.attendance.models import WorkDay
+from apps.attendance import corrections, tasks
+from apps.attendance.models import CheckIn, WorkDay
 from apps.notifications.models import Notification
+from apps.requests_app.models import Request
+from apps.schedules.models import ScheduleAssignment
 from apps.tenancy.context import tenant_context
 from config.asgi import application
 from tests import factories
@@ -365,3 +367,118 @@ def test_scan_reminders_skip_agents_already_in_and_disabled_companies(scene):
         tasks.scan_reminders()
     with tenant_context(scene.company.id):
         assert Notification.objects.filter(kind="reminder").count() == 1
+
+
+# --- night teams, corrections and days off ----------------------------------------------------
+
+
+def _on_nights(scene, *, rotation=False):
+    night = factories.ScheduleFactory(
+        company=scene.company, start_time=time(20, 0), end_time=time(6, 0)
+    )
+    with tenant_context(scene.company.id):
+        for agent in (scene.agent, scene.other_agent):
+            if rotation:
+                ScheduleAssignment.objects.create(
+                    agent=agent,
+                    schedule=night,
+                    start_date=date(2026, 11, 16),
+                    end_date=date(2026, 11, 18),
+                )
+            else:
+                agent.schedule = night
+                agent.save()
+
+
+def _nightly_jobs(day):
+    with time_machine.travel(at(23, 30, day=day), tick=False):
+        tasks.close_day()
+    with time_machine.travel(at(0, 20, day=day + 1), tick=False):
+        tasks.missing_exits()
+
+
+def _scan(scene, moment):
+    with time_machine.travel(moment, tick=False):
+        body = scene.scan(moment).json()
+    assert body["result"] == "accepted", body
+    return body["direction"]
+
+
+@pytest.mark.parametrize("rotation", [False, True])
+def test_night_shifts_are_closed_the_next_morning(scene, rotation):
+    _on_nights(scene, rotation=rotation)
+    assert _scan(scene, at(19, 58)) == "in"  # and never leaves; the other agent never comes
+    _nightly_jobs(16)
+    monday = date(2026, 11, 16)
+    with time_machine.travel(at(6, 40, day=17), tick=False):
+        tasks.close_late_shifts()  # too early: one hour is left to scan the exit (RG-05)
+    with tenant_context(scene.company.id):
+        assert not WorkDay.objects.get(agent=scene.agent, date=monday).incomplete
+    with time_machine.travel(at(7, 40, day=17), tick=False):
+        tasks.close_late_shifts()
+        tasks.close_late_shifts()
+    with tenant_context(scene.company.id):
+        assert WorkDay.objects.get(agent=scene.agent, date=monday).status == "incomplete"
+        assert WorkDay.objects.get(agent=scene.other_agent, date=monday).status == "absent"
+        notes = Notification.objects.filter(kind="missing_exit")
+        assert [n.user_id for n in notes] == [scene.agent_user.id]
+
+
+@pytest.mark.parametrize("rotation", [False, True])
+def test_consecutive_nights_alternate_entry_and_exit(scene, rotation):
+    _on_nights(scene, rotation=rotation)
+    seen = []
+    for day in (16, 17):
+        seen.append(_scan(scene, at(19, 58, day=day)))
+        _nightly_jobs(day)
+        seen.append(_scan(scene, at(6, 5, day=day + 1)))
+        with time_machine.travel(at(7, 40, day=day + 1), tick=False):
+            tasks.close_late_shifts()
+    assert seen == ["in", "out", "in", "out"]
+    with tenant_context(scene.company.id):
+        days = WorkDay.objects.filter(agent=scene.agent, date__lte=date(2026, 11, 17))
+        assert [d.status for d in days] == ["present", "present"]
+        assert not Notification.objects.filter(kind="missing_exit").exists()
+
+
+def test_the_evening_scan_is_an_exit_after_the_entry_was_corrected(scene, hr_x):
+    with time_machine.travel(at(7, 50), tick=False):
+        checkin = scene.scan(at(7, 50)).json()["id"]
+    with tenant_context(scene.company.id), time_machine.travel(at(9, 0), tick=False):
+        original = CheckIn.objects.get(id=checkin)
+        corrections.correct(
+            company=scene.company,
+            agent=scene.agent,
+            author=None,
+            reason="Borne en panne",
+            effective_ts=at(7, 31),
+            direction="in",
+            original=original,
+        )
+    with time_machine.travel(at(16, 35), tick=False):
+        status = scene.agent_client.get("/api/v1/mobile/status/").json()
+        assert status["next_direction"] == "out"
+    assert _scan(scene, at(16, 35)) == "out"
+
+
+def test_no_absence_alert_on_a_holiday(scene, hr_x):
+    factories.HolidayFactory(company=scene.company, date=date(2026, 11, 16), label="Pont")
+    with time_machine.travel(at(8, 5), tick=False):
+        tasks.absence_alerts()
+    with tenant_context(scene.company.id):
+        assert not Notification.objects.filter(kind="absent_alert").exists()
+
+
+def test_no_absence_alert_for_an_approved_absence(scene, hr_x):
+    with tenant_context(scene.company.id):
+        Request.objects.create(
+            agent=scene.agent,
+            category=Request.Category.ABSENCE,
+            target_date=date(2026, 11, 16),
+            status=Request.Status.APPROVED,
+        )
+    with time_machine.travel(at(8, 5), tick=False):
+        tasks.absence_alerts()
+    with tenant_context(scene.company.id):
+        alerts = Notification.objects.filter(kind="absent_alert")
+        assert {a.title for a in alerts} == {f"{scene.other_agent.full_name} n'a pas pointé"}
