@@ -231,7 +231,9 @@ def test_mode_b_personal_rotating_qr_scanned_by_kiosk(scene):
 
 def test_mode_c_reprinted_badge_invalidates_the_old_one(scene, hr_x):
     old = scene.kiosk_client  # noqa: F841 - readability
-    old_token = hr_x.get(f"/api/v1/agents/{scene.agent.id}/badge/").json()["token"]
+    badge = hr_x.get(f"/api/v1/agents/{scene.agent.id}/badge/").json()
+    assert badge["caption"] == f"{scene.agent.full_name} · {scene.agent.employee_number}"
+    old_token = badge["token"]
     hr_x.post(f"/api/v1/agents/{scene.agent.id}/rotate-badge/")
     with time_machine.travel(at(7, 40), tick=False):
         body = scene.kiosk_client.post(

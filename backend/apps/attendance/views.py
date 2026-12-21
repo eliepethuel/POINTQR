@@ -289,4 +289,4 @@ class AgentBadgeView(APIView):
             ensure_badge_key(agent)
             agent.save(update_fields=["badge_key", "updated_at"])
         token = tokens.badge_token(decrypt(agent.badge_key), agent.id, agent.badge_version)
-        return Response({"token": token, "caption": f"{agent.full_name} � {agent.employee_number}"})
+        return Response({"token": token, "caption": f"{agent.full_name} · {agent.employee_number}"})
