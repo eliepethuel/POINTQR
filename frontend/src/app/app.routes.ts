@@ -72,6 +72,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
   },
   {
+    path: 'confidentialite',
+    title: 'Politique de confidentialité · PointQR',
+    data: { doc: 'privacy' },
+    loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
+  },
+  {
     path: 'activation',
     title: 'Choisir mon mot de passe · PointQR',
     loadComponent: () => import('./features/auth/activation-page').then((m) => m.ActivationPage),
