@@ -41,6 +41,11 @@ class PushSubscriptionSerializer(serializers.Serializer[Any]):
     p256dh = serializers.CharField(max_length=200)
     auth = serializers.CharField(max_length=100)
 
+    def validate_endpoint(self, value: str) -> str:
+        if not push.allowed_endpoint(value):
+            raise serializers.ValidationError("Service de notification non reconnu.")
+        return value
+
 
 class PushEndpointSerializer(serializers.Serializer[Any]):
     endpoint = serializers.URLField(max_length=1000)

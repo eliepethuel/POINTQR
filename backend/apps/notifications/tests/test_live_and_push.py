@@ -14,7 +14,7 @@ from conftest import client_for
 from tests import factories
 
 URL = "/api/v1/notifications/"
-SUB = {"endpoint": "https://push.example.com/abc", "p256dh": "BKey", "auth": "secret"}
+SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "p256dh": "BKey", "auth": "secret"}
 
 
 @pytest.fixture
@@ -90,7 +90,10 @@ def test_a_notification_is_pushed_and_a_dead_subscription_dropped(
     with tenant_context(company_x.id):
         PushSubscription.objects.create(user=agent_user, **SUB)
         PushSubscription.objects.create(
-            user=agent_user, endpoint="https://push.example.com/gone", p256dh="k", auth="a"
+            user=agent_user,
+            endpoint="https://fcm.googleapis.com/fcm/send/gone",
+            p256dh="k",
+            auth="a",
         )
     with (
         mock.patch("pywebpush.webpush", fake_webpush),
@@ -123,3 +126,52 @@ def test_everyone_follows_their_own_events_administrators_the_company(company_x,
         user_group(admin.id),
         company_group(company_x.id),
     ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://127.0.0.1:6379/",
+        "https://storage:8333/pointqr",
+        "https://169.254.169.254/latest/",
+        "http://fcm.googleapis.com/x",
+        "https://fcm.googleapis.com:8443/x",
+        "https://fcm.googleapis.com@10.0.0.1/x",
+        "https://fcm.googleapis.com.evil.example/x",
+        "https://evilpush.apple.com.example/x",
+        "https://xnotify.windows.com/x",
+    ],
+)
+def test_only_browser_push_services_are_accepted(company_x, agent_user, endpoint):
+    res = client_for(agent_user).post(
+        f"{URL}push-subscribe/", {**SUB, "endpoint": endpoint}, format="json"
+    )
+    assert res.status_code == 400
+    assert not push.allowed_endpoint(endpoint)
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://fcm.googleapis.com/fcm/send/abc",
+        "https://updates.push.services.mozilla.com/wpush/v2/abc",
+        "https://web.push.apple.com/abc",
+        "https://wns2-par02p.notify.windows.com/w/?token=abc",
+    ],
+)
+def test_every_browser_push_service_is_accepted(endpoint):
+    assert push.allowed_endpoint(endpoint)
+
+
+@pytest.mark.django_db
+def test_an_old_internal_address_is_removed_without_being_called(company_x, agent_user, settings):
+    settings.VAPID_PUBLIC_KEY = settings.VAPID_PRIVATE_KEY = "key"
+    with tenant_context(company_x.id), mock.patch("pywebpush.webpush") as webpush:
+        PushSubscription.objects.create(
+            user=agent_user, endpoint="http://redis:6379/", p256dh="a", auth="b"
+        )
+        note = Notification.objects.create(user=agent_user, kind="request", title="x")
+        assert push.send(note) == 0
+        webpush.assert_not_called()
+        assert not PushSubscription.objects.exists()
