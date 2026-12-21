@@ -160,7 +160,7 @@ export async function signIn(page: Page, d: E2EData, username: string): Promise<
   await page.goto('/connexion');
   await page.getByLabel('Code entreprise').fill(d.company_code);
   await page.getByLabel('Identifiant').fill(username);
-  await page.getByLabel('Mot de passe').fill(d.password);
+  await page.getByRole('textbox', { name: 'Mot de passe' }).fill(d.password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
 

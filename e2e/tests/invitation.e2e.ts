@@ -12,7 +12,7 @@ test('le RH invite un agent, qui active son accès puis arrive sur l’applicati
   const hr = await hrContext.newPage();
   await signInWithTotp(hr, d, d.hr);
   await expect(hr).toHaveURL(/tableau-de-bord/);
-  await hr.getByRole('link', { name: 'Agents', exact: true }).click();
+  await hr.locator('a.nav-item[href="/app/agents"]').click();
   await hr.getByLabel('Rechercher').fill(d.newcomer.name.split(' ')[1]!);
   const row = hr.getByRole('button', { name: new RegExp(d.newcomer.name) });
   await expect(row).toContainText('à inviter');
@@ -30,8 +30,8 @@ test('le RH invite un agent, qui active son accès puis arrive sur l’applicati
   await agent.page.goto(new URL(link).pathname + new URL(link).search);
   await expect(agent.page.getByRole('heading', { name: 'Bonjour Awa' })).toBeVisible();
   await expect(agent.page.getByText(username)).toBeVisible();
-  await agent.page.getByLabel('Mot de passe', { exact: true }).fill('Ma-cle-de-pointage-2026');
-  await agent.page.getByLabel('Confirmez le mot de passe').fill('Ma-cle-de-pointage-2026');
+  await agent.page.getByRole('textbox', { name: 'Mot de passe' }).first().fill('Ma-cle-de-pointage-2026');
+  await agent.page.getByRole('textbox', { name: 'Confirmez le mot de passe' }).fill('Ma-cle-de-pointage-2026');
   await agent.page.getByRole('button', { name: 'Enregistrer mon mot de passe' }).click();
   await expect(agent.page).toHaveURL(/\/agent/);
   await expect(agent.page.getByRole('button', { name: 'Activer ce téléphone' })).toBeVisible();
