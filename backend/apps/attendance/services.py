@@ -18,12 +18,12 @@ from django.utils import timezone
 from apps.kiosks.models import Kiosk
 from apps.organization.models import Agent, Device, Site
 from apps.organization.services import fingerprint_hash
-from apps.schedules.selectors import day_schedule
+from apps.schedules.selectors import day_schedule, work_date_at
 from apps.tenancy import lifecycle
 from apps.tenancy.models import Company
 from common.crypto import decrypt
 
-from . import events, rules, tokens
+from . import events, rules, tokens, workdays
 from .geo import haversine_m
 from .models import CheckIn, Direction, Mode, RefusalCode, Result, Trust
 
@@ -66,15 +66,13 @@ def _replay_once(kiosk_id: UUID, window: int, device_hash: str) -> bool:
     return bool(cache.add(f"pqr:replay:{kiosk_id}:{window}:{device_hash}", 1, REPLAY_TTL_SECONDS))
 
 
-def _accepted_today(agent: Agent, moment: datetime, tz: ZoneInfo, night: bool) -> list[CheckIn]:
-    work_date = rules.work_date_for(moment.astimezone(tz), night_shift=night)
-    start = datetime.combine(work_date, datetime.min.time(), tzinfo=tz)
-    end = start + timedelta(days=1, hours=12 if night else 0)
-    return list(
-        CheckIn.objects.filter(
-            agent=agent, result=Result.ACCEPTED, effective_ts__gte=start, effective_ts__lt=end
-        ).order_by("effective_ts")
-    )
+def accepted_today(agent: Agent, moment: datetime, tz: ZoneInfo) -> list[CheckIn]:
+    return workdays.accepted_on(agent, work_date_at(agent, moment.astimezone(tz)), tz)
+
+
+def direction_after(rows: list[CheckIn], tz: ZoneInfo) -> str:
+    """RG-07 on what really counts: a corrected check-in and its correction are one (RG-12)."""
+    return rules.next_direction(rules.effective_punches(workdays.as_punches(rows, tz)))
 
 
 def _decide_direction(
@@ -85,10 +83,7 @@ def _decide_direction(
         allowed |= {Direction.BREAK_OUT, Direction.BREAK_IN}
     if requested in allowed:
         return str(requested)
-    schedule = agent.schedule
-    today = _accepted_today(agent, moment, tz, bool(schedule and schedule.is_night))
-    punches = [rules.Punch(at=c.effective_ts, direction=c.direction) for c in today]
-    return rules.next_direction(punches)
+    return direction_after(accepted_today(agent, moment, tz), tz)
 
 
 def _last_accepted(agent: Agent) -> CheckIn | None:
@@ -101,9 +96,7 @@ def _last_accepted(agent: Agent) -> CheckIn | None:
 
 def _status(agent: Agent, moment: datetime, direction: str, tz: ZoneInfo) -> tuple[str, int]:
     local = moment.astimezone(tz)
-    schedule = agent.schedule
-    work_date = rules.work_date_for(local, night_shift=bool(schedule and schedule.is_night))
-    planned = day_schedule(agent, work_date, tz)
+    planned = day_schedule(agent, work_date_at(agent, local), tz)
     return rules.arrival_message(planned, local, direction)
 
 
@@ -200,9 +193,7 @@ def _finish(
     _publish(checkin, agent, message)
     _announce(checkin, agent, message, minutes, tz)
     # Keep the computed day current for the live dashboard (it stays recomputable at any time).
-    from .workdays import recompute, work_date_of
-
-    recompute(agent, work_date_of(checkin, company), company=company, now=moment)
+    workdays.recompute(agent, workdays.work_date_of(checkin, company), company=company, now=moment)
     return Outcome(checkin, message, late_minutes=minutes)
 
 
@@ -413,11 +404,8 @@ def kiosk_check_in(company: Company, kiosk: Kiosk, scan: BadgeScan) -> Outcome:
             raise Refusal(RefusalCode.KIOSK_REVOKED)
         if scan.offline and (now - moment > OFFLINE_MAX_AGE or moment - now > OFFLINE_MAX_FUTURE):
             raise Refusal(RefusalCode.OFFLINE_TOO_OLD)
-        if scan.offline:
-            from .workdays import is_closed
-
-            if is_closed(moment.astimezone(tz_of(company)).date()):
-                raise Refusal(RefusalCode.PERIOD_CLOSED)
+        if scan.offline and workdays.is_closed(moment.astimezone(tz_of(company)).date()):
+            raise Refusal(RefusalCode.PERIOD_CLOSED)
         try:
             token = tokens.parse(scan.token)
         except tokens.TokenError as exc:

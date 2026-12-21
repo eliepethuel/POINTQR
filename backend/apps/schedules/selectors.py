@@ -1,13 +1,13 @@
 """Which schedule applies to an agent on a given day (rotation → exception → default)."""
 
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.db.models import Q
 
-from apps.attendance.rules import DaySchedule, day_schedule_from
+from apps.attendance.rules import NIGHT_SHIFT_CUTOFF, DaySchedule, day_schedule_from, work_date_for
 from apps.organization.models import Agent
 
 from .models import PublicHoliday, Schedule, ScheduleAssignment, ScheduleException
@@ -32,6 +32,39 @@ def schedule_for(agent: Agent, day: date) -> Schedule | None:
     if exception is not None:
         return exception.schedule
     return agent.schedule
+
+
+def _reaches_next_morning(agent: Agent, day: date) -> bool:
+    """Does the shift starting on ``day`` end the next morning (RG-15), rotations included?
+
+    A day off between two nights stays a night: extra work that evening ends the next morning.
+    """
+    schedule = schedule_for(agent, day)
+    if schedule is None or not schedule.is_night:
+        return False
+    if day.weekday() in schedule.weekdays:
+        return True
+    following = schedule_for(agent, day + timedelta(days=1))
+    return following is not None and following.is_night
+
+
+def work_date_at(agent: Agent, local: datetime) -> date:
+    """The work date a check-in belongs to: the morning after a night shift is its start date."""
+    night = local.time() < NIGHT_SHIFT_CUTOFF and _reaches_next_morning(
+        agent, local.date() - timedelta(days=1)
+    )
+    return work_date_for(local, night_shift=night)
+
+
+def work_window(agent: Agent, day: date, tz: ZoneInfo) -> tuple[datetime, datetime]:
+    """Every moment whose ``work_date_at`` is ``day``: from start (included) to end (excluded)."""
+    after = day + timedelta(days=1)
+    starts_late = _reaches_next_morning(agent, day - timedelta(days=1))
+    ends_late = _reaches_next_morning(agent, day)
+    return (
+        datetime.combine(day, NIGHT_SHIFT_CUTOFF if starts_late else time.min, tzinfo=tz),
+        datetime.combine(after, NIGHT_SHIFT_CUTOFF if ends_late else time.min, tzinfo=tz),
+    )
 
 
 def schedules_for(agents: Iterable[Agent], day: date) -> dict[Any, Schedule | None]:

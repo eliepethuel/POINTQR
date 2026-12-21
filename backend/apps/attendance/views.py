@@ -20,7 +20,7 @@ from common.exceptions import DomainError
 from common.pagination import TimelineCursorPagination
 from common.request import company_of
 
-from . import rules, services, tokens
+from . import services, tokens
 from .models import CheckIn, Result
 from .serializers import (
     ActivateRequestSerializer,
@@ -114,8 +114,7 @@ def _status(agent: Agent, company: Any, device_id: str | None = None) -> dict[st
 
     tz = services.tz_of(company)
     now = timezone.now()
-    night = bool(agent.schedule and agent.schedule.is_night)
-    today = services._accepted_today(agent, now, tz, night)
+    today = services.accepted_today(agent, now, tz)
     device = Device.objects.filter(agent=agent, is_active=True).first()
     digest = fingerprint_hash(device_id) if device_id else None
     bound = device is not None and (digest is None or device.fingerprint_hash == digest)
@@ -131,14 +130,13 @@ def _status(agent: Agent, company: Any, device_id: str | None = None) -> dict[st
         phone_state = "change_pending"
     else:
         phone_state = "other"
-    punches = [rules.Punch(at=c.effective_ts, direction=c.direction) for c in today]
     return {
         "agent_id": agent.id,
         "agent_name": agent.full_name,
         "employee_number": agent.employee_number,
         "device_bound": bound,
         "phone_state": phone_state,
-        "next_direction": rules.next_direction(punches),
+        "next_direction": services.direction_after(today, tz),
         "site_name": agent.site.name if agent.site else None,
         "schedule": str(agent.schedule) if agent.schedule else None,
         "today": CheckInSerializer(today, many=True).data,
