@@ -2,8 +2,8 @@
 # Automatic deployment of new releases on the production server.
 #
 # Every run (systemd timer, infra/systemd/pointqr-auto-update.timer): fetch the tags, and when a
-# newer vX.Y.Z tag sits on origin/main, back up the database, check it out, rebuild and restart
-# the stack, then wait for /api/v1/health/ to report the new version. If the new version never
+# newer vX.Y.Z tag sits on origin/main and GitHub's checks (ci.yml) passed for that commit, back up
+# the database, check it out, rebuild and restart the stack, then wait for /api/v1/health/ to report the new version. If the new version never
 # becomes healthy, the previous tag is put back (migrations are not undone: the backup is there).
 #
 # Installed as /usr/local/sbin/pointqr-auto-update (a copy, so a checkout never rewrites the
@@ -17,7 +17,27 @@ LOCK=/run/pointqr-auto-update.lock
 #: A release that failed once is not retried; delete this file to try it again.
 FAILED=/var/lib/pointqr-auto-update/failed
 
+#: Emergency only: SKIP_CI=1 deploys without waiting for GitHub's checks.
+SKIP_CI="${SKIP_CI:-}"
+
 log() { echo "[auto-update] $*"; }
+
+# GitHub's checks for a commit: success, failure (or cancelled…), pending, or unknown when GitHub
+# does not answer. The latest run counts, so checks run again and passed release the deployment.
+ci_state() {
+  local repo url
+  repo="$(sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<<"$1")"
+  url="https://api.github.com/repos/$repo/actions/workflows/ci.yml/runs?head_sha=$2&event=push&per_page=1"
+  curl -fsS --max-time 20 -H 'Accept: application/vnd.github+json' "$url" 2>/dev/null |
+    jq -er '.workflow_runs[0] | if . == null or .status != "completed" then "pending"
+            else .conclusion end' 2>/dev/null || echo unknown
+}
+
+# For a check by hand: auto-update.sh --ci-state <repository url> <commit>
+if [ "${1:-}" = "--ci-state" ]; then
+  ci_state "$2" "$3"
+  exit 0
+fi
 
 if [ "${1:-}" = "--install" ]; then
   here="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -59,6 +79,14 @@ if [ -n "$current" ] && [ "$(printf '%s\n%s\n' "$current" "$target" | sort -V | 
 fi
 if [ "$(cat "$FAILED" 2>/dev/null || true)" = "$target" ]; then
   exit 0  # already failed: wait for a newer tag
+fi
+
+if [ -z "$SKIP_CI" ]; then
+  state="$(ci_state "$(git_ remote get-url origin)" "$(git_ rev-parse "$target^{commit}")")"
+  if [ "$state" != "success" ]; then
+    log "$target waits: GitHub checks are « $state », success is required"
+    exit 0  # looked at again at the next run
+  fi
 fi
 
 log "new release $target (running ${current:-unknown})"
