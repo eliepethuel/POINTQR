@@ -19,6 +19,19 @@ class Request(TenantModel):
         WRONG_CHECKIN = "wrong_checkin", "Pointage erroné"
         OVERTIME = "overtime", "Heures supplémentaires"
 
+    class ReasonCode(models.TextChoices):
+        """Ready-made reasons: no diagnosis or private detail needs to be typed (loi 2013-450)."""
+
+        HEALTH = "health", "Raison de santé"
+        FAMILY = "family", "Raison familiale"
+        TRANSPORT = "transport", "Transport ou circulation"
+        MISSION = "mission", "Mission ou déplacement professionnel"
+        PAPERWORK = "paperwork", "Démarche administrative"
+        FORGOT = "forgot", "Oubli de pointage"
+        TECHNICAL = "technical", "Problème technique (téléphone, réseau, borne)"
+        WORK = "work", "Travail demandé par la hiérarchie"
+        OTHER = "other", "Autre"
+
     class Status(models.TextChoices):
         PENDING = "pending", "En attente"
         APPROVED = "approved", "Validée"
@@ -37,7 +50,11 @@ class Request(TenantModel):
     )
     requested_direction = models.CharField(max_length=16, blank=True)
     requested_time = models.DateTimeField(null=True, blank=True)
-    reason = models.TextField("motif")
+    #: Empty only on requests made before the list existed (free text in ``reason``).
+    reason_code = models.CharField(
+        "motif", max_length=16, choices=ReasonCode.choices, blank=True, default=""
+    )
+    reason = models.TextField("précisions", blank=True)
     attachment = models.FileField("pièce jointe", upload_to="justificatifs/%Y/%m/", blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     created_by = models.ForeignKey(
@@ -57,6 +74,13 @@ class Request(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()} {self.agent} {self.target_date}"
+
+    @property
+    def motif(self) -> str:
+        """« Raison familiale — mariage de ma sœur », or the old free text."""
+        label = self.get_reason_code_display() if self.reason_code else ""
+        details = self.reason.strip()
+        return " — ".join(part for part in (label, details) if part)
 
 
 class RequestDecision(TenantModel):
