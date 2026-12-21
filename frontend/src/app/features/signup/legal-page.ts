@@ -187,7 +187,7 @@ const PRIVACY: readonly Section[] = [
       '• Jèko : paiements Mobile Money (Wave, Orange Money, MTN, Moov, Djamo).',
       '• Le service de notification du navigateur (Google, Apple ou Mozilla selon l’appareil), ' +
         'seulement si la personne active les notifications : il reçoit un message chiffré.',
-      'Les sauvegardes quotidiennes sont conservées sur le serveur et une copie chiffrée est ' +
+      'Les sauvegardes quotidiennes sont conservées sur le serveur et une copie est ' +
         "gardée par l'équipe PointQR. Les transferts hors de Côte d'Ivoire sont encadrés " +
         'conformément à la loi n° 2013-450 et aux décisions de l’ARTCI.',
     ],
