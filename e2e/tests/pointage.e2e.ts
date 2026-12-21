@@ -142,7 +142,8 @@ test.describe.serial('Pointage de bout en bout', () => {
     await p.getByLabel('Date concernée').fill(yesterday);
     await p.getByLabel('Sens').selectOption('in');
     await p.getByLabel('Heure réelle').fill('07:25');
-    await p.getByLabel('Motif').fill(reason);
+    await p.getByLabel('Motif').selectOption('forgot');
+    await p.getByLabel('Précisions').fill(reason);
     await p.getByRole('button', { name: 'Envoyer' }).click();
     await expect(p.getByText(reason)).toBeVisible();
 

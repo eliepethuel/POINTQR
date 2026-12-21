@@ -46,6 +46,7 @@ def test_R7_hr_correction_keeps_the_original_and_is_audited(scene, hr_x):
             "checkin": original["id"],
             "effective_ts": at(7, 35).isoformat(),
             "direction": "in",
+            "reason_code": "other",
             "reason": "Panne de la borne : arrivée constatée par le chef de service à 7 h 35.",
         },
         format="json",
@@ -58,7 +59,7 @@ def test_R7_hr_correction_keeps_the_original_and_is_audited(scene, hr_x):
         assert (line.is_correction, line.corrects_id) == (True, kept.id)
         audit = AuditLog.objects.get(action="checkin.corrected")
         assert audit.before["effective_ts"].startswith("2026-11-16T07:52")
-        assert audit.after["reason"].startswith("Panne")
+        assert "Panne" in audit.after["reason"]
         day = WorkDay.objects.get(agent=scene.agent, date=DAY)
         assert day.late_minutes == 0
 
@@ -75,6 +76,7 @@ def test_one_level_circuit_by_an_administrator(team):
                 "kind": "justification",
                 "category": "late",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "Embouteillage sur le pont HKB",
                 "attachment": SimpleUploadedFile(
                     "attestation.pdf", b"%PDF-1.4 test", "application/pdf"
@@ -116,6 +118,7 @@ def test_single_level_circuit(team):
                 "kind": "justification",
                 "category": "absence",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "Rendez-vous médical",
             },
             format="json",
@@ -140,6 +143,7 @@ def test_forgotten_exit_correction_request(team):
                 "target_date": "2026-11-16",
                 "requested_direction": "out",
                 "requested_time": at(16, 35).isoformat(),
+                "reason_code": "other",
                 "reason": "Oubli de pointer ma sortie",
             },
             format="json",
@@ -162,6 +166,7 @@ def test_rejected_request_changes_nothing(team):
                 "kind": "justification",
                 "category": "absence",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "Raison",
             },
             format="json",
@@ -182,6 +187,7 @@ def test_attachment_type_and_size_are_checked(scene):
                 "kind": "justification",
                 "category": "late",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "x",
                 "attachment": SimpleUploadedFile("virus.exe", b"MZ", "application/octet-stream"),
             },
@@ -199,6 +205,7 @@ def test_a_file_disguised_as_a_pdf_is_refused(scene):
                 "kind": "justification",
                 "category": "late",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "x",
                 "attachment": SimpleUploadedFile(
                     "attestation.pdf", b"<html><script>alert(1)</script>", "application/pdf"
@@ -217,6 +224,7 @@ def test_an_attachment_is_stored_under_a_random_name(scene):
                 "kind": "justification",
                 "category": "late",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "Photo du certificat",
                 "attachment": SimpleUploadedFile(
                     "../../certificat.html", b"\x89PNG\r\n\x1a\n0000", "image/png"
@@ -239,6 +247,7 @@ def test_agent_sees_only_their_requests_and_can_cancel(team):
                 "kind": "justification",
                 "category": "late",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "x",
             },
             format="json",
@@ -268,6 +277,7 @@ def test_closed_period_refuses_new_requests(scene, hr_x):
                 "kind": "justification",
                 "category": "late",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "x",
             },
             format="json",
@@ -312,6 +322,7 @@ def test_correction_request_in_the_future_is_refused(team):
                 "target_date": "2026-11-16",
                 "requested_direction": "out",
                 "requested_time": at(16, 35).isoformat(),
+                "reason_code": "other",
                 "reason": "Je partirai à 16 h 35",
             },
             format="json",
@@ -336,6 +347,7 @@ def test_failed_correction_leaves_the_request_pending(team, monkeypatch):
                 "target_date": "2026-11-16",
                 "requested_direction": "out",
                 "requested_time": at(16, 35).isoformat(),
+                "reason_code": "other",
                 "reason": "Oubli de pointer ma sortie",
             },
             format="json",
@@ -366,6 +378,7 @@ def test_an_administrator_does_not_validate_their_own_request(team):
                 "kind": "justification",
                 "category": "absence",
                 "target_date": "2026-11-16",
+                "reason_code": "other",
                 "reason": "Mission à Yamoussoukro",
             },
             format="json",
@@ -381,3 +394,24 @@ def test_an_administrator_does_not_validate_their_own_request(team):
             f"/api/v1/requests/{req['id']}/decide/", {"approve": True}, format="json"
         )
     assert alone.status_code == 200 and alone.json()["status"] == "approved"
+
+
+def test_a_ready_made_reason_needs_no_details_but_other_does(scene):
+    base = {"kind": "justification", "category": "absence", "target_date": "2026-11-16"}
+    with time_machine.travel(at(9, 0), tick=False):
+        health = scene.agent_client.post(
+            "/api/v1/requests/", {**base, "reason_code": "health"}, format="json"
+        )
+        assert health.status_code == 201, health.content
+        body = health.json()
+        assert (body["reason_code"], body["reason_label"], body["reason"]) == (
+            "health",
+            "Raison de santé",
+            "",
+        )
+        vague = scene.agent_client.post(
+            "/api/v1/requests/", {**base, "reason_code": "other", "reason": "  "}, format="json"
+        )
+        assert vague.status_code == 400
+        missing = scene.agent_client.post("/api/v1/requests/", base, format="json")
+        assert missing.status_code == 400

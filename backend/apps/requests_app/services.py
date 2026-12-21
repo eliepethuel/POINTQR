@@ -62,7 +62,8 @@ def create(
     kind: str,
     category: str,
     target_date: Any,
-    reason: str,
+    reason_code: str,
+    reason: str = "",
     attachment: Any = None,
     target_checkin: CheckIn | None = None,
     requested_direction: str = "",
@@ -70,6 +71,11 @@ def create(
 ) -> Request:
     workdays.ensure_open(target_date)
     _validate_attachment(attachment)
+    reason = reason.strip()
+    if reason_code == Request.ReasonCode.OTHER and not reason:
+        raise DomainError(
+            "Précisez le motif en quelques mots.", code="reason_required", status_code=400
+        )
     if kind == Request.Kind.CORRECTION and requested_time is None:
         raise DomainError("Indiquez l'heure à retenir.", code="time_required", status_code=400)
     if requested_time is not None and requested_time > timezone.now():
@@ -85,6 +91,7 @@ def create(
         kind=kind,
         category=category,
         target_date=target_date,
+        reason_code=reason_code,
         reason=reason,
         attachment=attachment or "",
         target_checkin=target_checkin,
@@ -189,7 +196,7 @@ def _apply(req: Request, *, user: User, company: Company, request: Any) -> None:
             company=company,
             agent=req.agent,
             author=user,
-            reason=req.reason,
+            reason=req.motif,
             effective_ts=req.requested_time,
             direction=direction,
             original=req.target_checkin,

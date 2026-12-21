@@ -33,7 +33,15 @@
           statusLabels[req.status ?? '']
         }}</span>
       </header>
-      <p class="reason">{{ req.reason }}</p>
+      <p class="reason">
+        @if (req.reason_label) {
+          <strong>{{ req.reason_label }}</strong>
+        }
+        @if (req.reason_label && req.reason) {
+          ·
+        }
+        {{ req.reason }}
+      </p>
       @if (req.requested_time) {
         <p class="muted">
           Heure demandée :
@@ -151,15 +159,36 @@
       }
       <label class="pq-field"
         ><span class="pq-label">Motif</span>
+        <select
+          class="pq-select"
+          name="reason_code"
+          [ngModel]="d.reason_code"
+          (ngModelChange)="patch({ reason_code: $event })"
+          required
+        >
+          <option value="" disabled>Choisissez un motif</option>
+          @for (r of reasons; track r.code) {
+            <option [value]="r.code">{{ r.label }}</option>
+          }
+        </select></label
+      >
+      <label class="pq-field"
+        ><span class="pq-label"
+          >Précisions{{ d.reason_code === 'other' ? '' : ' (facultatif)' }}</span
+        >
         <textarea
           class="pq-textarea"
           name="reason"
-          rows="3"
+          rows="2"
           [ngModel]="d.reason"
           (ngModelChange)="patch({ reason: $event })"
-          required
+          [required]="d.reason_code === 'other'"
         ></textarea>
       </label>
+      <p class="pq-hint">
+        N'indiquez ni maladie ni diagnostic : « Raison de santé » suffit. Pour un justificatif
+        médical, joignez un certificat d'arrêt plutôt qu'une ordonnance.
+      </p>
       <label
         class="drop"
         [class.dragging]="dragging()"
@@ -175,7 +204,12 @@
       <button
         type="submit"
         class="pq-btn pq-btn-primary"
-        [disabled]="busy() || !d.reason || (d.kind === 'correction' && !d.requested_time)"
+        [disabled]="
+          busy() ||
+          !d.reason_code ||
+          (d.reason_code === 'other' && !d.reason.trim()) ||
+          (d.kind === 'correction' && !d.requested_time)
+        "
       >
         Envoyer
       </button>

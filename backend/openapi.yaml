@@ -12400,6 +12400,28 @@ components:
       description: |-
         * `general` - Générale
         * `education` - Éducation
+    ReasonCodeEnum:
+      enum:
+      - health
+      - family
+      - transport
+      - mission
+      - paperwork
+      - forgot
+      - technical
+      - work
+      - other
+      type: string
+      description: |-
+        * `health` - Raison de santé
+        * `family` - Raison familiale
+        * `transport` - Transport ou circulation
+        * `mission` - Mission ou déplacement professionnel
+        * `paperwork` - Démarche administrative
+        * `forgot` - Oubli de pointage
+        * `technical` - Problème technique (téléphone, réseau, borne)
+        * `work` - Travail demandé par la hiérarchie
+        * `other` - Autre
     ReasonRequest:
       type: object
       properties:
@@ -12728,9 +12750,17 @@ components:
           type: string
           format: date-time
           nullable: true
+        reason_code:
+          title: Motif
+          oneOf:
+          - $ref: '#/components/schemas/ReasonCodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        reason_label:
+          type: string
+          readOnly: true
         reason:
           type: string
-          title: Motif
+          title: Précisions
         status:
           allOf:
           - $ref: '#/components/schemas/RequestStatusEnum'
@@ -12767,7 +12797,7 @@ components:
       - decisions
       - id
       - kind
-      - reason
+      - reason_label
       - resulting_checkin
       - status
       - target_date
@@ -12801,9 +12831,11 @@ components:
         target_date:
           type: string
           format: date
+        reason_code:
+          $ref: '#/components/schemas/ReasonCodeEnum'
         reason:
           type: string
-          minLength: 1
+          description: Précisions, facultatives.
           maxLength: 2000
         target_checkin:
           type: string
@@ -12824,7 +12856,7 @@ components:
       required:
       - category
       - kind
-      - reason
+      - reason_code
       - target_date
     RequestKindEnum:
       enum:
