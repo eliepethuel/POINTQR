@@ -176,6 +176,24 @@ def test_a_downgrade_cannot_be_paid_while_usage_exceeds_it(make_client):
     assert res.status_code == 409 and res.json()["code"] == "usage_exceeds_offer"
 
 
+def test_a_client_with_extra_agents_can_renew_the_same_offer(make_client):
+    company = factories.CompanyFactory(subscription="starter")
+    owner = make_client(company, Role.OWNER)
+    limit = lifecycle.state(company).limits["agents"]
+    pid = _order(owner, kind="extra_agent", quantity=2, months=1).json()["payment"]["id"]
+    invoice = _finance().post(f"/api/v1/platform/payments/{pid}/confirm/").json()
+    assert invoice["label"] == "2 agent(s) supplémentaire(s)"
+    for _ in range(limit + 2):
+        factories.AgentFactory(company=company)
+    res = _order(owner, kind="subscription", offer="starter")
+    assert res.status_code == 201, res.content
+    # One more agent than allowed since the order: the money received is honoured all the same.
+    factories.AgentFactory(company=company)
+    pid = res.json()["payment"]["id"]
+    assert _finance().post(f"/api/v1/platform/payments/{pid}/confirm/").status_code == 200
+    assert _order(owner, kind="subscription", offer="starter").status_code == 409
+
+
 def test_mobile_money_is_closed_until_a_provider_is_set(owner):
     res = _order(owner, kind="extra_site", method="wave")
     assert res.status_code == 422 and res.json()["code"] == "provider_unavailable"

@@ -109,9 +109,11 @@ def _limits(source: Offer | Subscription) -> dict[str, int | None]:
     return {"agents": source.max_agents, "sites": source.max_sites, "admins": source.max_admins}
 
 
-def _effective_limits(sub: Subscription, today: date) -> dict[str, int | None]:
-    """Contract limits, plus the temporary capacity granted until ``bonus_until`` (EF-47)."""
-    limits = _limits(sub)
+def _effective_limits(
+    source: Offer | Subscription, sub: Subscription, today: date
+) -> dict[str, int | None]:
+    """Limits of ``source``, plus the add-ons (EF-63) and the capacity granted (EF-47) today."""
+    limits = _limits(source)
     from apps.billing.services import extra_agents, extra_sites
 
     # EF-63: sites and agents bought as add-ons for their period.
@@ -158,7 +160,7 @@ def state(company: Company, today: date | None = None) -> State:
         status,
         sub.offer,
         sub,
-        _effective_limits(sub, today),
+        _effective_limits(sub, sub, today),
         frozenset(sub.features),
         end_date=sub.end_date,
         grace_ends_on=grace_ends,
@@ -197,6 +199,16 @@ def usage(company: Company) -> dict[str, int]:
             .exclude(roles__contains=[Role.OWNER])
             .count(),
         }
+
+
+def excess_over(company: Company, offer: Offer) -> dict[str, int]:
+    """What the company uses beyond ``offer`` (RG-27), its valid add-ons and bonus included."""
+    sub = current_subscription(company)
+    limits = _effective_limits(offer, sub, timezone.localdate()) if sub else _limits(offer)
+    used = usage(company)
+    return {
+        r: used[r] - limit for r, limit in limits.items() if limit is not None and used[r] > limit
+    }
 
 
 def upgrade_for(company: Company, resource: str, needed: int) -> Offer | None:
@@ -340,20 +352,17 @@ def assign_offer(
     end_date: date | None = None,
     trial_days: int = 0,
     pioneer_discount: bool = False,
+    paid: bool = False,
 ) -> Subscription:
     """Gives ``company`` a new subscription to ``offer`` (EF-02, EF-60, RG-27, RG-28).
 
     A smaller offer is refused while the usage exceeds its limits (RG-27): the main
-    administrator first deactivates the agents or sites in excess.
+    administrator first deactivates the agents or sites in excess. An order already ``paid`` is
+    always honoured (it was checked when placed): the limits then only block new additions.
     """
-    if not offer.is_active:
+    if not offer.is_active and not paid:
         raise DomainError("Cette offre n'est plus attribuable.", code="offer_inactive")
-    used = usage(company)
-    excess = {
-        r: used[r] - limit
-        for r, limit in _limits(offer).items()
-        if limit is not None and used[r] > limit
-    }
+    excess = {} if paid else excess_over(company, offer)
     if excess:
         detail = ", ".join(f"{n} {RESOURCES[r]} de trop" for r, n in excess.items())
         raise DomainError(
