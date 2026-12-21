@@ -295,6 +295,80 @@ def test_the_periodic_check_leaves_payments_still_in_progress(owner):
     assert payment.status == "pending"
 
 
+# --- a payment is never lost ----------------------------------------------------------------
+
+
+@JEKO
+def test_an_order_cancelled_then_paid_on_the_phone_is_activated(free_company, owner, client):
+    payment = _pending_wave(owner)
+    with mock.patch.object(jeko, "_call", return_value=_request("pending")):
+        res = owner.post(f"/api/v1/billing/payments/{payment.id}/cancel/")
+    assert res.status_code == 200 and res.json()["status"] == "cancelled"
+    assert _webhook(client, _completed(payment))[0].status_code == 200
+    payment.refresh_from_db()
+    assert payment.status == "paid" and payment.invoice is not None
+    assert lifecycle.state(free_company).offer.code == "starter"
+
+
+@JEKO
+def test_the_periodic_check_covers_cancelled_orders(owner):
+    payment = _pending_wave(owner)
+    Payment.objects.filter(id=payment.id).update(status="cancelled")
+    with mock.patch.object(jeko, "_call", return_value=_request("success")):
+        assert check_pending_payments() == 1
+    payment.refresh_from_db()
+    assert payment.status == "paid"
+
+
+@JEKO
+def test_cancelling_an_order_already_paid_activates_it(owner):
+    payment = _pending_wave(owner)
+    with mock.patch.object(jeko, "_call", return_value=_request("success")):
+        res = owner.post(f"/api/v1/billing/payments/{payment.id}/cancel/")
+    assert res.status_code == 200 and res.json()["status"] == "paid"
+
+
+@JEKO
+def test_cancelling_works_while_jeko_is_unreachable(owner):
+    payment = _pending_wave(owner)
+    with mock.patch.object(jeko, "_call", side_effect=jeko.NoAnswer("timeout")):
+        res = owner.post(f"/api/v1/billing/payments/{payment.id}/cancel/")
+    assert res.status_code == 200 and res.json()["status"] == "cancelled"
+
+
+@JEKO
+@pytest.mark.parametrize("silence", [TimeoutError("read"), ConnectionResetError(), b"<html>"])
+def test_an_order_jeko_never_answered_is_kept_and_paid_later(free_company, owner, client, silence):
+    answer = mock.MagicMock()
+    answer.__enter__.return_value.read.return_value = silence
+    how = {"return_value": answer} if isinstance(silence, bytes) else {"side_effect": silence}
+    with mock.patch("urllib.request.urlopen", **how):
+        res = owner.post(
+            "/api/v1/billing/payments/order/",
+            {"kind": "subscription", "offer": "starter", "method": "wave", "phone": "0700000000"},
+            format="json",
+        )
+    assert res.status_code == 409 and res.json()["code"] == "payment_unconfirmed"
+    payment = Payment.objects.get()
+    assert payment.status == "pending" and payment.reference in res.json()["detail"]
+    assert _webhook(client, _completed(payment))[0].status_code == 200
+    payment.refresh_from_db()
+    assert payment.status == "paid"
+
+
+@JEKO
+def test_a_notification_received_before_the_order_is_recorded_is_not_lost(owner, client):
+    payment = _pending_wave(owner)
+    payload = _completed(payment)
+    # As if Jèko had notified while the order was still waiting for its answer.
+    Payment.objects.filter(id=payment.id).update(provider_reference="", reference="PQR-LATER")
+    assert _webhook(client, payload)[0].status_code == 404
+    Payment.objects.filter(id=payment.id).update(reference=payment.reference)
+    with mock.patch.object(jeko, "_call", return_value=_request("success")) as call:
+        assert check_pending_payments() == 1
+    call.assert_called_once_with("GET", "/partner_api/payment_requests/pr-1")
+
+
 # --- setup command --------------------------------------------------------------------------
 
 

@@ -1,5 +1,6 @@
 """Billing API: the client's orders, payments and invoices; the Finance team's checks."""
 
+import contextlib
 from typing import Any
 
 from django.conf import settings
@@ -105,7 +106,14 @@ class PaymentViewSet(
     @extend_schema(operation_id="billing_cancel", request=None, responses=PaymentSerializer)
     @action(detail=True, methods=["post"])
     def cancel(self, request: Request, pk: Any = None) -> Response:
-        return Response(PaymentSerializer(services.cancel(self.get_object())).data)
+        """An order already paid on the phone is activated instead of cancelled."""
+        payment = self.get_object()
+        before = payment.status
+        with contextlib.suppress(DomainError):  # provider unreachable: checked again later
+            payment = providers.refresh(payment)
+        if payment.status == before:
+            payment = services.cancel(payment)
+        return Response(PaymentSerializer(payment).data)
 
     @extend_schema(
         operation_id="billing_sandbox_complete", request=None, responses=InvoiceSerializer
@@ -172,7 +180,8 @@ class WebhookView(APIView):
             return Response({"ok": True})
         payment = providers.find(callback)
         if payment is None:
-            _webhook(provider, WebhookEvent.Outcome.UNKNOWN, callback=callback)
+            # Our reference is kept: an order still being recorded finds it (providers.refresh).
+            _webhook(provider, WebhookEvent.Outcome.UNKNOWN, callback, detail=callback.reference)
             raise DomainError("Paiement inconnu.", code="unknown_payment", status_code=404)
         try:
             providers.settle(payment, callback.status, callback.provider_reference)
