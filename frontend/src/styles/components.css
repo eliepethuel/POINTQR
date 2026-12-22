@@ -1,5 +1,6 @@
 /* Design-system primitives used by every screen (shared/ui). */
 
+/* ---- Buttons ------------------------------------------------------------------------------ */
 .pq-btn {
   display: inline-flex;
   align-items: center;
@@ -7,63 +8,112 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--pq-border);
-  background: var(--pq-surface-2);
+  border-radius: var(--pq-radius-sm);
+  border: 1px solid var(--pq-border-strong);
+  background: var(--pq-raised);
   color: var(--pq-text);
-  font: 600 0.875rem/1 var(--pq-font-body);
-  cursor: pointer;
+  font: 600 var(--pq-text-base) / 1.15 var(--pq-font-body);
+  text-align: center;
   text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--pq-dur-fast) var(--pq-ease-out-back),
-    opacity var(--pq-dur-fast);
+    background-color var(--pq-dur-fast) ease,
+    border-color var(--pq-dur-fast) ease,
+    color var(--pq-dur-fast) ease,
+    transform var(--pq-dur-fast) var(--pq-ease-out-expo),
+    opacity var(--pq-dur-fast) ease;
 }
-.pq-btn:hover {
-  transform: translateY(-1px);
+.pq-btn svg {
+  flex: none;
 }
-.pq-btn:active {
+.pq-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 .pq-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 .pq-btn-primary {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   border-color: transparent;
   color: var(--pq-accent-contrast);
 }
+/* Clocking in, and the main call of the public site: nothing else is lime. */
 .pq-btn-highlight {
-  background: var(--pq-highlight);
+  background: var(--pq-highlight-solid);
   border-color: transparent;
   color: var(--pq-highlight-contrast);
 }
 .pq-btn-danger {
   background: transparent;
-  border-color: var(--pq-danger);
+  border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
   color: var(--pq-danger);
+}
+.pq-btn-danger-fill {
+  background: var(--pq-danger);
+  border-color: transparent;
+  color: #0e0f1a;
+}
+:root[data-theme='light'] .pq-btn-danger-fill {
+  color: #fff;
 }
 .pq-btn-ghost {
   background: transparent;
   border-color: transparent;
 }
+@media (hover: hover) {
+  .pq-btn:hover:not(:disabled) {
+    background: var(--pq-surface-2);
+  }
+  .pq-btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pq-accent-fill) 88%, white);
+  }
+  .pq-btn-highlight:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pq-highlight-solid) 82%, white);
+  }
+  .pq-btn-danger:hover:not(:disabled) {
+    background: var(--pq-danger-soft);
+  }
+  .pq-btn-danger-fill:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pq-danger) 86%, white);
+  }
+  .pq-btn-ghost:hover:not(:disabled) {
+    background: var(--pq-hover);
+  }
+}
 .pq-btn-sm {
-  min-height: 32px;
+  min-height: 34px;
   padding: 0 12px;
-  font-size: 0.8125rem;
+  font-size: var(--pq-text-sm);
 }
 .pq-btn-icon {
   width: 40px;
   padding: 0;
 }
+/* A finger needs more room than a cursor. */
+@media (pointer: coarse) {
+  .pq-btn {
+    min-height: 44px;
+  }
+  .pq-btn-sm {
+    min-height: 40px;
+  }
+  .pq-btn-icon {
+    width: 44px;
+  }
+}
 
+/* ---- Fields ------------------------------------------------------------------------------- */
 .pq-field {
   display: grid;
+  align-content: start;
   gap: 6px;
+  min-width: 0;
 }
 .pq-label {
-  font-size: 0.8125rem;
+  font-size: var(--pq-text-sm);
   color: var(--pq-text-muted);
   font-weight: 500;
 }
@@ -71,16 +121,38 @@
 .pq-select,
 .pq-textarea {
   width: 100%;
+  min-width: 0;
   min-height: 42px;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border-radius: var(--pq-radius-sm);
-  border: 1px solid var(--pq-border);
-  background: var(--pq-surface);
+  border: 1px solid var(--pq-border-strong);
+  background-color: var(--pq-field);
   color: var(--pq-text);
-  font: 400 0.9375rem/1.3 var(--pq-font-body);
+  font: 400 0.9375rem/1.4 var(--pq-font-body);
   transition:
-    border-color var(--pq-dur-base) var(--pq-ease-out-expo),
-    box-shadow var(--pq-dur-base) var(--pq-ease-out-expo);
+    border-color var(--pq-dur-fast) ease,
+    box-shadow var(--pq-dur-fast) ease;
+}
+.pq-input::placeholder,
+.pq-textarea::placeholder {
+  color: color-mix(in srgb, var(--pq-text-muted) 82%, transparent);
+}
+.pq-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.pq-select {
+  appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239a9cb0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+.pq-select option {
+  background: var(--pq-raised);
+  color: var(--pq-text);
 }
 /* Safari on iPhone zooms into any field under 16 px when it is tapped, and the page then stays
    wider than the screen: on touch screens, fields use 16 px. */
@@ -88,18 +160,43 @@
   .pq-input,
   .pq-select,
   .pq-textarea {
+    min-height: 46px;
     font-size: 16px;
+  }
+}
+@media (hover: hover) {
+  .pq-input:hover:not(:focus, :disabled),
+  .pq-select:hover:not(:focus, :disabled),
+  .pq-textarea:hover:not(:focus, :disabled) {
+    border-color: color-mix(in srgb, var(--pq-text) 30%, transparent);
   }
 }
 .pq-input:focus,
 .pq-select:focus,
 .pq-textarea:focus {
   outline: none;
-  border-color: var(--pq-accent);
-  box-shadow: 0 0 0 4px rgb(124 92 255 / 0.22);
+  border-color: var(--pq-accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pq-accent) 32%, transparent);
+}
+.pq-input:disabled,
+.pq-select:disabled,
+.pq-textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .pq-input[aria-invalid='true'] {
   border-color: var(--pq-danger);
+}
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: var(--pq-accent-fill);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 /* Eye button over the right end of a password field (shared/ui/reveal-password.ts) */
 .pq-has-reveal {
@@ -116,18 +213,18 @@
   width: 38px;
   padding: 0;
   border: 0;
-  border-radius: var(--pq-radius-sm);
+  border-radius: var(--pq-radius-xs);
   background: none;
   color: var(--pq-text-muted);
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--pq-dur-fast) ease;
 }
 .pq-reveal:hover,
 .pq-reveal[aria-pressed='true'] {
   color: var(--pq-text);
 }
 .pq-reveal:focus-visible {
-  outline: 2px solid var(--pq-accent);
+  outline: 2px solid var(--pq-accent-text);
   outline-offset: -4px;
 }
 /* Edge and old browsers add their own eye: one is enough. */
@@ -135,136 +232,354 @@
   display: none;
 }
 .pq-hint {
-  font-size: 0.75rem;
+  font-size: var(--pq-text-xs);
   color: var(--pq-text-muted);
 }
 .pq-error-text {
-  font-size: 0.8125rem;
+  font-size: var(--pq-text-sm);
   color: var(--pq-danger);
 }
 
+/* ---- Surfaces ----------------------------------------------------------------------------- */
 .pq-card {
   background: var(--pq-surface);
   border: 1px solid var(--pq-border);
   border-radius: var(--pq-radius-lg);
-  padding: 20px;
+  padding: clamp(16px, 1.6vw, 20px);
+  min-width: 0;
+}
+.pq-card > h2:first-child {
+  margin-top: 0;
+}
+
+/* Messages in the page: information, success, warning, error. */
+.pq-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--pq-accent-line);
+  border-radius: var(--pq-radius);
+  background: var(--pq-accent-soft);
+  color: var(--pq-text);
+  font-size: var(--pq-text-base);
+  line-height: 1.45;
+}
+.pq-alert > :first-child {
+  flex: 1 1 220px;
+}
+.pq-alert-success {
+  border-color: color-mix(in srgb, var(--pq-success) 40%, transparent);
+  background: var(--pq-success-soft);
+}
+.pq-alert-warn {
+  border-color: color-mix(in srgb, var(--pq-highlight) 40%, transparent);
+  background: var(--pq-highlight-soft);
+}
+.pq-alert-danger {
+  border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
+  background: var(--pq-danger-soft);
 }
 
 .pq-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--pq-text-xs);
   font-weight: 600;
+  line-height: 1.4;
   background: var(--pq-surface-2);
-  color: var(--pq-text-muted);
+  color: color-mix(in srgb, var(--pq-text) 78%, transparent);
   white-space: nowrap;
 }
 .pq-badge-success {
-  background: rgb(61 220 151 / 0.14);
+  background: var(--pq-success-soft);
   color: var(--pq-success);
 }
 .pq-badge-danger {
-  background: rgb(255 107 74 / 0.14);
+  background: var(--pq-danger-soft);
   color: var(--pq-danger);
 }
 .pq-badge-accent {
-  background: rgb(124 92 255 / 0.16);
-  color: var(--pq-accent);
+  background: var(--pq-accent-soft);
+  color: var(--pq-accent-text);
 }
 .pq-badge-highlight {
-  background: rgb(212 255 58 / 0.14);
+  background: var(--pq-highlight-soft);
   color: var(--pq-highlight);
 }
 
+/* ---- Tables ------------------------------------------------------------------------------- */
 .pq-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--pq-text-base);
 }
 .pq-table th {
   text-align: left;
+  font-size: var(--pq-text-sm);
   font-weight: 500;
   color: var(--pq-text-muted);
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--pq-border);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pq-border-strong);
   white-space: nowrap;
 }
 .pq-table td {
-  padding: 12px;
+  padding: 11px 12px;
   border-bottom: 1px solid var(--pq-border);
+  vertical-align: middle;
+}
+.pq-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 .pq-table tbody tr {
-  transition: background var(--pq-dur-fast);
+  transition: background-color var(--pq-dur-fast) ease;
 }
-.pq-table tbody tr:hover {
-  background: rgb(124 92 255 / 0.06);
+@media (hover: hover) {
+  .pq-table tbody tr:hover {
+    background: var(--pq-hover);
+  }
 }
 .pq-row-button {
   cursor: pointer;
 }
-/* Phone: a wide table scrolls sideways inside its card, the page itself stays put. */
-@media (max-width: 720px) {
+/* Tablet: a wide table scrolls inside its card, the page itself stays put. */
+@media (max-width: 1200px) {
   .pq-table {
     display: block;
     max-width: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
-  .pq-table td {
-    white-space: nowrap;
+}
+/* Phone: each row becomes a labelled record (labels set by shared/ui/responsive-table.ts). */
+@media (max-width: 720px) {
+  .pq-table.pq-table-cards {
+    overflow: visible;
+  }
+  .pq-table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pq-table-cards tbody {
+    display: grid;
+  }
+  .pq-table-cards tr {
+    display: grid;
+    gap: 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--pq-border);
+  }
+  .pq-table-cards tr:first-child {
+    padding-top: 2px;
+  }
+  .pq-table-cards tr:last-child {
+    padding-bottom: 2px;
+    border-bottom: 0;
+  }
+  .pq-table-cards td {
+    display: grid;
+    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Everything of a cell sits in the second column, under one another. */
+  .pq-table-cards td > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .pq-table-cards td::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--pq-text-muted);
+    font-size: var(--pq-text-sm);
+  }
+  .pq-table-cards td:first-child,
+  .pq-table-cards td[data-label=''],
+  .pq-table-cards td[colspan] {
+    display: block;
+  }
+  .pq-table-cards td:first-child {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .pq-table-cards td:first-child::before,
+  .pq-table-cards td[data-label='']::before,
+  .pq-table-cards td[colspan]::before {
+    content: none;
+  }
+  .pq-table-cards td[data-label='']:not(:first-child) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .pq-table-cards td[data-empty] {
+    display: none;
   }
 }
 
+/* ---- Text and layout helpers -------------------------------------------------------------- */
 .pq-mono {
   font-family: var(--pq-font-mono);
   font-variant-numeric: tabular-nums;
+}
+.pq-num {
+  font-family: var(--pq-font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.pq-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .pq-grid-2 {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
 .pq-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 .pq-toolbar .pq-input {
   max-width: 320px;
 }
+@media (max-width: 480px) {
+  .pq-toolbar .pq-input {
+    max-width: none;
+  }
+}
 
+/* Exclusive choices side by side; scrolls sideways when the phone is too narrow. */
+.pq-segmented {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius);
+  background: var(--pq-field);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pq-segmented button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(var(--pq-radius) - 4px);
+  background: transparent;
+  color: var(--pq-text-muted);
+  font: 600 var(--pq-text-sm) var(--pq-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--pq-dur-base) var(--pq-ease-out-expo),
+    color var(--pq-dur-fast) ease;
+}
+.pq-segmented button:hover {
+  color: var(--pq-text);
+}
+.pq-segmented button.on {
+  background: var(--pq-surface-2);
+  color: var(--pq-text);
+  box-shadow: var(--pq-shadow-sm);
+}
+@media (pointer: coarse) {
+  .pq-segmented button {
+    min-height: 40px;
+  }
+}
+
+/* Floating menu (account, row actions). */
+.pq-menu {
+  z-index: var(--pq-z-menu);
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: var(--pq-radius);
+  background: var(--pq-raised);
+  box-shadow: var(--pq-shadow);
+  transform-origin: top right;
+  animation: pq-menu-in var(--pq-dur-fast) var(--pq-ease-out-expo) both;
+}
+.pq-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pq-radius-xs);
+  background: none;
+  color: var(--pq-text);
+  font: 500 var(--pq-text-base) var(--pq-font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pq-menu-item svg {
+  flex: none;
+  color: var(--pq-text-muted);
+}
+.pq-menu-item:hover {
+  background: var(--pq-hover);
+}
+@keyframes pq-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+/* ---- Feedback ----------------------------------------------------------------------------- */
 @keyframes pq-shake {
   0%,
   100% {
     transform: translateX(0);
   }
-  20% {
-    transform: translateX(-8px);
+  25% {
+    transform: translateX(-6px);
   }
-  40% {
-    transform: translateX(7px);
+  50% {
+    transform: translateX(5px);
   }
-  60% {
-    transform: translateX(-5px);
-  }
-  80% {
-    transform: translateX(3px);
+  75% {
+    transform: translateX(-3px);
   }
 }
 .pq-shake {
-  animation: pq-shake 420ms var(--pq-ease-out-expo);
+  animation: pq-shake 320ms ease-out;
 }
 
 @keyframes pq-pop-in {
   from {
     opacity: 0;
-    transform: translateY(calc(12px * var(--pq-motion-scale, 1))) scale(0.98);
+    transform: translateY(calc(8px * var(--pq-motion-scale, 1))) scale(0.985);
   }
   to {
     opacity: 1;
@@ -277,17 +592,37 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pq-shake,
-  .pq-pop-in {
+  .pq-pop-in,
+  .pq-menu {
     animation: none;
   }
 }
-:root[data-motion='reduced'] .pq-shake,
-:root[data-motion='reduced'] .pq-pop-in {
+:root[data-motion='reduced'] :is(.pq-shake, .pq-pop-in, .pq-menu) {
   animation: none;
 }
 
-/* View transitions: shared elements (agent avatar/name list → detail) */
-::view-transition-old(root),
+/* ---- Page transitions --------------------------------------------------------------------- *
+ * The menu and the top bar hold still (their own transition names, app-shell.css): only the
+ * content changes, out quickly and in with a short lift. */
+::view-transition-old(root) {
+  animation: pq-page-out 110ms ease-in both;
+}
 ::view-transition-new(root) {
-  animation-duration: var(--pq-dur-base);
+  animation: pq-page-in var(--pq-dur-base) var(--pq-ease-out-expo) 60ms both;
+}
+@keyframes pq-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pq-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* The theme switch reveals the new colours in a circle (core/theme): no fade on top. */
+:root[data-theme-switch]::view-transition-old(root),
+:root[data-theme-switch]::view-transition-new(root) {
+  animation: none;
 }

@@ -28,7 +28,7 @@ export class RevealOnScroll {
       const el = this.host.nativeElement;
       el.style.setProperty(
         '--pq-reveal-delay',
-        `${this.revealDelay() + this.revealIndex() * STAGGER_MS}ms`,
+        `${this.revealDelay() + Math.min(this.revealIndex(), 8) * STAGGER_MS}ms`,
       );
 
       if (typeof IntersectionObserver === 'undefined') {
@@ -46,7 +46,7 @@ export class RevealOnScroll {
             }
           }
         },
-        { rootMargin: '0px 0px -10% 0px', threshold: 0.12 },
+        { rootMargin: '0px 0px -4% 0px', threshold: 0.02 },
       );
       observer.observe(el);
       destroyRef.onDestroy(() => observer.disconnect());

@@ -31,7 +31,7 @@ describe('MotionService', () => {
     const motion = create();
     motion.setPreference('full');
     expect(motion.reduced()).toBe(false);
-    expect(motion.duration('slow')).toBe(600);
+    expect(motion.duration('slow')).toBe(380);
   });
 
   it('remembers the preference across sessions', () => {
