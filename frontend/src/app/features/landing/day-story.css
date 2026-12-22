@@ -1,0 +1,323 @@
+.story {
+  height: 380vh;
+  background: var(--pq-surface);
+  border-block: 1px solid var(--pq-border);
+}
+.stage {
+  position: sticky;
+  top: 64px;
+  box-sizing: border-box;
+  height: calc(100vh - 64px);
+  height: calc(100svh - 64px);
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  padding: 24px clamp(16px, 5vw, 64px);
+}
+h2 {
+  margin: 0 0 32px;
+  font: 700 clamp(1.6rem, 3.4vw, 2.75rem) / 1.1 var(--pq-font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* One line per moment; the current one opens. */
+li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  gap: 0 16px;
+  padding: 10px 0 10px 20px;
+}
+li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--pq-accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+}
+li.on::before {
+  transform: none;
+}
+.when {
+  font: 600 1rem / 1.6rem var(--pq-font-display);
+  color: var(--pq-text-muted);
+}
+h3 {
+  margin: 0;
+  font: 600 1.15rem / 1.6rem var(--pq-font-display);
+  color: var(--pq-text-muted);
+  transition: color var(--pq-dur-base) ease;
+}
+li.on h3,
+li.on .when {
+  color: var(--pq-text);
+}
+li p {
+  grid-column: 2;
+  max-height: 0;
+  margin: 0;
+  max-width: 46ch;
+  overflow: hidden;
+  line-height: 1.55;
+  color: var(--pq-text-muted);
+  opacity: 0;
+}
+/* The room is taken at once (no height animated), only the text fades in. */
+li.on p {
+  max-height: none;
+  margin-top: 4px;
+  opacity: 1;
+  animation: say var(--pq-dur-slow) var(--pq-ease-out-expo);
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Always the height of the longest text: the list never pushes the page. */
+ol {
+  min-height: 330px;
+}
+
+.picture {
+  container-type: inline-size;
+  justify-self: center;
+  width: min(100%, 560px, 78svh);
+}
+.sky {
+  container-type: size;
+  height: clamp(28px, 9svh, 80px);
+  margin: 0 14px 10px;
+}
+.sun {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  margin: 0 0 -13px -13px;
+  border-radius: 8px;
+  background: var(--pq-highlight-solid);
+}
+.sky {
+  position: relative;
+}
+.clock {
+  margin: 0 0 2cqi;
+  font: 700 clamp(3rem, 21cqi, 7.5rem) / 0.95 var(--pq-font-display);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.team {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.5cqi;
+}
+.team span {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 27%;
+  box-shadow: inset 0 0 0 1.5px var(--pq-border-strong);
+}
+/* The fill is a layer of its own: it grows without repainting the grid. */
+.team span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--pq-success);
+  transform: scale(0);
+  transition: transform 340ms var(--pq-ease-out-back);
+}
+.team :is([data-state='ontime'], [data-state='late'])::before {
+  transform: none;
+}
+.team [data-state='late']::before {
+  background: var(--pq-highlight);
+}
+.team [data-state='absent'] {
+  box-shadow: inset 0 0 0 2px var(--pq-danger);
+}
+.team [data-state='gone']::before {
+  background: var(--pq-accent);
+  transform: scale(0.42);
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 3.4cqi 0 0;
+}
+dt {
+  font-size: 0.875rem;
+  color: var(--pq-text-muted);
+}
+dd {
+  margin: 0;
+  font: 700 1.9rem / 1.15 var(--pq-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.here dd {
+  color: var(--pq-success);
+}
+.late dd {
+  color: var(--pq-highlight);
+}
+.absent dd {
+  color: var(--pq-danger);
+}
+.note {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--pq-text-muted);
+}
+
+/* Phones and tablets upright: the picture above, one moment at a time below. */
+@media (max-width: 860px) {
+  .story {
+    height: 340vh;
+  }
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 20px;
+  }
+  .words {
+    display: contents;
+  }
+  h2 {
+    order: -2;
+    margin: 0;
+  }
+  .picture {
+    order: -1;
+    justify-self: start;
+    width: min(100%, 460px, 52svh);
+  }
+  .story:not(.still) ol {
+    display: grid;
+    min-height: 128px;
+  }
+  .story:not(.still) li {
+    grid-area: 1 / 1;
+    align-content: start;
+    opacity: 0;
+  }
+  .story:not(.still) li.on {
+    opacity: 1;
+  }
+}
+/* Small phones: the figures and the sentence come first, the scenery goes. */
+@media (max-width: 860px) and (max-height: 740px) {
+  .stage {
+    gap: 12px;
+    padding-block: 12px;
+  }
+  h2 {
+    font-size: 1.35rem;
+  }
+  .sky,
+  .note {
+    display: none;
+  }
+  .picture {
+    width: min(100%, 44svh);
+  }
+  .clock {
+    font-size: 2.6rem;
+  }
+  dd {
+    font-size: 1.4rem;
+  }
+  li {
+    grid-template-columns: 56px 1fr;
+    gap: 0 10px;
+    padding-left: 14px;
+  }
+  h3 {
+    font-size: 1rem;
+  }
+  li p {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+}
+/* A phone held sideways: little height, everything side by side and smaller. */
+@media (max-height: 520px) {
+  .stage {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+    gap: 24px;
+    padding-block: 8px;
+  }
+  .words {
+    display: block;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1.35rem;
+  }
+  .picture {
+    order: 0;
+    width: min(100%, 92svh);
+  }
+  .sky,
+  .note {
+    display: none;
+  }
+  .clock {
+    font-size: 2.4rem;
+  }
+  dd {
+    font-size: 1.25rem;
+    line-height: 1.1;
+  }
+  .story:not(.still) ol {
+    display: grid;
+    min-height: 0;
+  }
+  .story:not(.still) li {
+    grid-area: 1 / 1;
+    align-content: start;
+    opacity: 0;
+  }
+  .story:not(.still) li.on {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: an ordinary section, every moment readable, the picture at 9:00. */
+.still {
+  height: auto;
+}
+.still .stage {
+  position: static;
+  height: auto;
+  padding-block: 56px;
+}
+.still li p {
+  max-height: none;
+  opacity: 1;
+  animation: none;
+}
+.still li h3 {
+  color: var(--pq-text);
+}
+.still li::before,
+.still .team span::before {
+  transition: none;
+}

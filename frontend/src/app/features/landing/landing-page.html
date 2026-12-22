@@ -67,20 +67,7 @@
       </div>
       <p class="reassure">Gratuit jusqu'à 5 employés · 14 jours d'essai complet · Sans carte</p>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="kiosk">
-        <p class="kiosk-label">Accueil — Siège</p>
-        <pq-qr-canvas [value]="heroQr()" [pixelSize]="8" label="Exemple de QR de pointage" />
-        <p class="kiosk-hint">Scannez pour pointer</p>
-      </div>
-      <div class="toast-card">
-        <span class="ok"><svg lucideCheck [size]="18"></svg></span>
-        <div>
-          <strong>Arrivée enregistrée</strong>
-          <p>Aya Kouassi · {{ clock() }} · À l'heure</p>
-        </div>
-      </div>
-    </div>
+    <pq-hero-scene />
   </section>
 
   <!-- 03 · Bénéfices -->
@@ -136,6 +123,9 @@
     </section>
   }
 
+  <!-- Une journée, racontée par le défilement -->
+  <pq-day-story />
+
   <!-- 05 · Comment ça marche -->
   <section id="comment" class="how" aria-labelledby="how-title">
     <h2 id="how-title">Comment ça marche ?</h2>
@@ -153,14 +143,12 @@
   <!-- 06 · Fonctionnalités -->
   <section id="fonctionnalites" class="features" aria-labelledby="features-title">
     <h2 id="features-title">Tout ce qu'il faut pour gérer les présences</h2>
-    <div class="grid-3">
-      @for (f of features; track f.title; let i = $index) {
-        <article class="feature" pqRevealOnScroll [revealIndex]="i">
-          <span class="icon"><svg [lucideIcon]="f.icon" [size]="22" aria-hidden="true"></svg></span>
-          <div>
-            <h3>{{ f.title }}</h3>
-            <p>{{ f.text }}</p>
-          </div>
+    <div class="bento">
+      @for (f of features; track f.title) {
+        <article class="pq-card feature" [class.wide]="f.wide" pqRevealOnScroll>
+          <pq-feature-scene [kind]="f.kind" />
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
         </article>
       }
     </div>
@@ -358,7 +346,12 @@
 
   <!-- 12 · Appel à l'action -->
   <section class="cta">
-    <pq-brand-mark />
+    <!-- Created when it comes on screen: its modules fly together in front of the visitor. -->
+    @defer (on viewport) {
+      <pq-brand-mark class="scattered" />
+    } @placeholder {
+      <div class="mark-room"></div>
+    }
     <h2>Le pointage qui ne ment pas.</h2>
     <p>
       Votre espace est prêt en quelques minutes, opérationnel en moins d'une journée. Gratuit

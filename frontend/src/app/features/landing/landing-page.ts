@@ -1,36 +1,24 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   inject,
   resource,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideChartColumn,
-  LucideCheck,
-  LucideClock,
-  LucideDynamicIcon,
-  type LucideIconInput,
-  LucideInbox,
-  LucideMapPin,
-  LucideQrCode,
-  LucideUsers,
-} from '@lucide/angular';
-
 import { Api } from '../../api/api';
 import { offersPublic } from '../../api/fn/offers/offers-public';
 import { siteContent } from '../../api/fn/site-content/site-content';
 import type { Offer } from '../../api/models/offer';
 import { Session, homeFor } from '../../core/auth/session';
-import { ServerStatus } from '../../core/system/server-status';
-import { QrCanvas } from '../../kiosk/qr-canvas';
 import { FEATURE_LABELS, fcfa } from '../../shared/offers';
 import { RevealOnScroll } from '../../shared/motion';
 import { BrandMark } from '../../shared/ui/brand-mark';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { DayStory } from './day-story';
+import { type FeatureKind, FeatureScene } from './feature-scene';
+import { HeroScene } from './hero-scene';
 
 /** Social networks: add { label, url } entries once the accounts exist. */
 const SOCIAL: readonly { label: string; url: string }[] = [];
@@ -52,15 +40,7 @@ const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = nul
  */
 @Component({
   selector: 'pq-landing-page',
-  imports: [
-    RouterLink,
-    RevealOnScroll,
-    QrCanvas,
-    BrandMark,
-    Skeleton,
-    LucideCheck,
-    LucideDynamicIcon,
-  ],
+  imports: [RouterLink, RevealOnScroll, BrandMark, Skeleton, DayStory, FeatureScene, HeroScene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.css',
@@ -68,7 +48,6 @@ const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = nul
 export class LandingPage {
   protected readonly demo = DEMO_VIDEO;
   private readonly api = inject(Api);
-  protected readonly server = inject(ServerStatus);
   private readonly session = inject(Session);
   /** Already signed in: « Mon espace » instead of the sign-in and sign-up buttons. */
   protected readonly myHome = computed(() => (this.session.user() ? homeFor(this.session) : null));
@@ -109,16 +88,6 @@ export class LandingPage {
     return Array.isArray(items) && items.some((i) => i.q)
       ? items.filter((i) => i.q)
       : this.defaultFaq;
-  });
-  /** The hero QR changes every 10 seconds, like on a real kiosk. */
-  protected readonly heroQr = signal('PQR1.pointqr.demo.0');
-  protected readonly clock = computed(() => {
-    const t = this.server.serverTime() ?? new Date();
-    return new Intl.DateTimeFormat('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Africa/Abidjan',
-    }).format(t);
   });
   protected readonly menuOpen = signal(false);
 
@@ -163,34 +132,37 @@ export class LandingPage {
     },
   ];
 
-  protected readonly features: readonly (Card & { icon: LucideIconInput })[] = [
+  protected readonly features: readonly (Card & { kind: FeatureKind; wide?: boolean })[] = [
     {
-      icon: LucideQrCode,
+      kind: 'qr',
+      wide: true,
       title: 'QR code dynamique',
       text: 'Affiché sur n’importe quel écran : PC d’accueil, télévision, ancien smartphone. Il change toutes les 10 secondes.',
     },
     {
-      icon: LucideUsers,
+      kind: 'people',
       title: 'Gestion des employés',
       text: 'Fiches, services, organigramme, import Excel et badges QR imprimables pour ceux qui n’ont pas de smartphone.',
     },
     {
-      icon: LucideClock,
+      kind: 'hours',
       title: 'Horaires',
       text: 'Horaires de journée, de nuit ou en rotation, tolérances de retard, jours fériés et périodes spéciales.',
     },
     {
-      icon: LucideChartColumn,
+      kind: 'reports',
+      wide: true,
       title: 'Rapports',
       text: 'Ponctualité, feuilles mensuelles et export pour la paie en Excel ou PDF, envoyés automatiquement si vous le souhaitez.',
     },
     {
-      icon: LucideMapPin,
+      kind: 'sites',
+      wide: true,
       title: 'Multi-sites',
       text: 'Chaque site a sa zone et sa borne. Suivez l’ensemble ou un site en particulier.',
     },
     {
-      icon: LucideInbox,
+      kind: 'requests',
       title: 'Demandes et justificatifs',
       text: 'Retard, absence, oubli de pointage : l’employé envoie sa demande, un administrateur la valide.',
     },
@@ -336,12 +308,5 @@ export class LandingPage {
 
   protected recommended(offer: Offer): boolean {
     return offer.code === 'business' || offer.code === 'business-education';
-  }
-
-  constructor() {
-    const destroyRef = inject(DestroyRef);
-    let n = 0;
-    const timer = setInterval(() => this.heroQr.set(`PQR1.pointqr.demo.${++n}`), 10_000);
-    destroyRef.onDestroy(() => clearInterval(timer));
   }
 }

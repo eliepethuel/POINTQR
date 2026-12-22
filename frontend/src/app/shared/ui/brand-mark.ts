@@ -56,6 +56,49 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     svg > :nth-child(7) {
       animation-delay: 300ms;
     }
+    /* Seen large: the modules come from further away, each from its own side. */
+    :host(.scattered) svg {
+      overflow: visible;
+    }
+    :host(.scattered) svg > * {
+      animation-name: gather;
+      animation-duration: 900ms;
+    }
+    :host(.scattered) :nth-child(1) {
+      --from: -190px, -120px;
+    }
+    :host(.scattered) :nth-child(2) {
+      --from: -330px, 10px;
+    }
+    :host(.scattered) :nth-child(3) {
+      --from: -240px, 140px;
+    }
+    :host(.scattered) :nth-child(4) {
+      --from: -120px, 250px;
+    }
+    :host(.scattered) :nth-child(5) {
+      --from: 260px, -190px;
+    }
+    :host(.scattered) :nth-child(6) {
+      --from: 330px, 90px;
+    }
+    :host(.scattered) :nth-child(7) {
+      --from: 210px, 230px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host(.scattered) svg > * {
+        animation: none;
+      }
+    }
+    :host-context([data-motion='reduced']) svg > * {
+      animation: none;
+    }
+    @keyframes gather {
+      from {
+        opacity: 0;
+        transform: translate(var(--from)) rotate(80deg) scale(0.5);
+      }
+    }
     @keyframes assemble {
       from {
         opacity: 0;
