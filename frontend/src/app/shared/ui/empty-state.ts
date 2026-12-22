@@ -1,16 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** Illustrated empty state: the modules of the logo assemble once, then a message. */
+import { Solid } from '../solid';
+
+/** Illustrated empty state: a few modules assemble once on their tray, then a message. */
 @Component({
   selector: 'pq-empty-state',
+  imports: [Solid],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="empty pq-pop-in">
-      <div class="glyph" aria-hidden="true">
-        @for (cell of cells; track $index) {
-          <span [style.animation-delay.ms]="cell * 40" [class.on]="cell % 3 !== 1"></span>
-        }
-      </div>
+      <pq-solid kind="empty" />
       <p class="title">{{ title() }}</p>
       @if (message()) {
         <p class="message">{{ message() }}</p>
@@ -26,27 +25,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       padding: clamp(28px, 6vw, 48px) 16px;
       text-align: center;
     }
-    .glyph {
-      display: grid;
-      grid-template-columns: repeat(3, 14px);
-      gap: 5px;
-      margin-bottom: 12px;
-    }
-    .glyph span {
-      width: 14px;
-      height: 14px;
-      border-radius: 4px;
-      background: var(--pq-surface-2);
-    }
-    .glyph span.on {
-      background: var(--pq-accent);
-      animation: settle 380ms var(--pq-ease-out-expo) backwards;
-    }
-    @keyframes settle {
-      from {
-        opacity: 0;
-        transform: scale(0.4);
-      }
+    pq-solid {
+      width: 104px;
+      margin-bottom: 4px;
     }
     .title {
       margin: 0;
@@ -58,15 +39,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       max-width: 420px;
       line-height: 1.5;
     }
-    @media (prefers-reduced-motion: reduce) {
-      .glyph span.on {
-        animation: none;
-      }
-    }
   `,
 })
 export class EmptyState {
   readonly title = input.required<string>();
   readonly message = input('');
-  protected readonly cells = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 }
