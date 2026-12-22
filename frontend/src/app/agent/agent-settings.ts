@@ -117,7 +117,7 @@ interface Draft {
         <h3 class="group">Préférences</h3>
         <section class="pq-card">
           <h2>Apparence</h2>
-          <div class="segmented" role="radiogroup" aria-label="Thème de l'application">
+          <div class="pq-segmented" role="radiogroup" aria-label="Thème de l'application">
             @for (option of themes; track option.mode) {
               <button
                 type="button"
@@ -220,10 +220,7 @@ interface Draft {
     }
     .group {
       margin: 10px 4px 0;
-      font: 600 0.75rem var(--pq-font-body);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--pq-text-muted);
+      font: 600 1.125rem var(--pq-font-display);
     }
     .form,
     .facts,
@@ -268,31 +265,6 @@ interface Draft {
     .ok {
       margin: 0;
       color: var(--pq-success);
-    }
-    .segmented {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 999px;
-      background: var(--pq-bg);
-      border: 1px solid var(--pq-border);
-    }
-    .segmented button {
-      min-height: 44px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--pq-text-muted);
-      font: 600 0.95rem var(--pq-font-body);
-      cursor: pointer;
-      transition:
-        background-color 0.2s,
-        color 0.2s;
-    }
-    .segmented button.on {
-      background: var(--pq-accent);
-      color: var(--pq-accent-contrast);
     }
   `,
 })

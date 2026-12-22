@@ -45,6 +45,9 @@ import { PaymentsPanel } from './payments-panel';
 import { RenewalsPanel } from './renewals-panel';
 import { PLATFORM_ROLES, TeamPanel } from './team-panel';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { ConfirmService } from '../../shared/ui/confirm';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
+import { RowMenu } from '../../shared/ui/row-menu';
 
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
 
@@ -85,6 +88,8 @@ const EVENT_LABELS: Record<string, string> = {
 @Component({
   selector: 'pq-platform-page',
   imports: [
+    RowMenu,
+    ResponsiveTable,
     DatePipe,
     UpperCasePipe,
     FormsModule,
@@ -102,6 +107,7 @@ const EVENT_LABELS: Record<string, string> = {
   styleUrl: './platform-page.css',
 })
 export class PlatformPage {
+  private readonly confirm = inject(ConfirmService);
   protected readonly statusLabels = COMPANY_STATUS;
   protected readonly featureLabels = FEATURE_LABELS;
   protected readonly features = Object.keys(FEATURE_LABELS) as FeaturesEnum[];
@@ -219,9 +225,12 @@ export class PlatformPage {
     const suspend = company.status === 'active' || company.status === 'pending';
     if (
       suspend &&
-      !confirm(
-        `Suspendre ${company.legal_name} ? Les pointages seront bloqués, les données conservées.`,
-      )
+      !(await this.confirm.ask({
+        title: `Suspendre ${company.legal_name} ?`,
+        message: 'Les pointages seront bloqués, les données conservées.',
+        action: 'Suspendre',
+        danger: true,
+      }))
     )
       return;
     try {

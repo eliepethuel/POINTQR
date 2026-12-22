@@ -30,7 +30,7 @@ function normalise(text: string): string {
         (ngModelChange)="query.set($event)"
       />
       @if (topics().length > 2) {
-        <div class="chips" role="group" aria-label="Rubriques">
+        <div class="pq-segmented" role="group" aria-label="Rubriques">
           <button type="button" [class.on]="topic() === null" (click)="topic.set(null)">
             Tout
           </button>
@@ -104,36 +104,13 @@ function normalise(text: string): string {
       display: grid;
       gap: 10px;
     }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .chips button {
-      padding: 6px 12px;
-      border: 1px solid var(--pq-border);
-      border-radius: 999px;
-      background: none;
-      color: var(--pq-text-muted);
-      font: inherit;
-      font-size: 0.8125rem;
-      cursor: pointer;
-    }
-    .chips button.on {
-      border-color: var(--pq-accent);
-      background: rgb(124 92 255 / 0.12);
-      color: var(--pq-text);
-    }
     .group {
       display: grid;
       gap: 8px;
     }
     h2 {
       margin: 6px 0 2px;
-      font: 600 0.75rem var(--pq-font-mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--pq-text-muted);
+      font: 600 1rem var(--pq-font-display);
     }
     .guide {
       border: 1px solid var(--pq-border);
@@ -141,17 +118,34 @@ function normalise(text: string): string {
       background: var(--pq-surface);
     }
     .guide[open] {
-      border-color: rgb(124 92 255 / 0.5);
+      border-color: color-mix(in srgb, var(--pq-accent) 50%, transparent);
     }
     summary {
+      position: relative;
       display: grid;
       gap: 2px;
-      padding: 14px 16px;
+      padding: 14px 44px 14px 16px;
       cursor: pointer;
       list-style: none;
     }
     summary::-webkit-details-marker {
       display: none;
+    }
+    summary::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 18px;
+      width: 8px;
+      height: 8px;
+      margin-top: -6px;
+      border: solid var(--pq-text-muted);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      transition: transform var(--pq-dur-fast) var(--pq-ease-out-expo);
+    }
+    .guide[open] summary::after {
+      transform: translateY(4px) rotate(-135deg);
     }
     .title {
       font-weight: 600;
@@ -196,7 +190,7 @@ function normalise(text: string): string {
       color: var(--pq-text-muted);
     }
     .empty a {
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
     }
   `,
 })

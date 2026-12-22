@@ -11,6 +11,7 @@ import type { TeamMember } from '../../api/models/team-member';
 import { problemMessage } from '../../core/http/problem';
 import { ToastService } from '../../shared/ui/toast';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
   superadmin: 'Super-administrateur',
@@ -23,7 +24,7 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
 /** Accounts of the PointQR team and their role (EF-49), for a super-administrator. */
 @Component({
   selector: 'pq-team-panel',
-  imports: [DatePipe, FormsModule, RevealPassword],
+  imports: [ResponsiveTable, DatePipe, FormsModule, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pq-card">
@@ -107,7 +108,7 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
                 </select>
               </td>
               <td>{{ m.last_login ? (m.last_login | date: 'dd/MM/yyyy HH:mm') : 'jamais' }}</td>
-              <td>
+              <td class="pq-row-actions">
                 <button
                   type="button"
                   class="pq-btn pq-btn-sm"
@@ -124,10 +125,15 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
     </section>
   `,
   styles: `
+    .head .muted {
+      flex: 1 1 320px;
+      max-width: 72ch;
+    }
     .head {
       display: flex;
       gap: 16px;
-      align-items: flex-start;
+      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
       margin-bottom: 14px;
     }

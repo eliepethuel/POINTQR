@@ -1,10 +1,8 @@
-<main class="kiosk pq-grain">
-  <div class="pq-aurora" aria-hidden="true"></div>
-
+<main class="kiosk">
   @if (!session.loaded()) {
     <p class="loading">Démarrage de la borne…</p>
   } @else if (!session.paired()) {
-    <section class="pair pq-glass pq-pop-in" aria-labelledby="pair-title">
+    <section class="pair pq-card pq-pop-in" aria-labelledby="pair-title">
       @if (session.revoked()) {
         <p class="pq-badge pq-badge-danger">Cette borne a été révoquée par l'administrateur.</p>
       }
@@ -40,32 +38,23 @@
         </div>
         <time class="clock pq-mono">{{ clock() }}</time>
       </header>
-      @if (canLeave()) {
-        <nav class="leave" aria-label="Mode borne">
-          <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="leave()">
-            Retour à l'administration
-          </button>
-          <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="stopHere()">
-            Arrêter la borne ici
-          </button>
-        </nav>
-      }
-
       <section class="stage">
-        <div class="qr-wrap">
-          @if (token(); as value) {
-            <pq-qr-canvas
-              [value]="value"
-              label="QR code de pointage, renouvelé toutes les 10 secondes"
-            />
-          }
-          <pq-countdown-ring [fraction]="fraction()" [remaining]="remaining()" />
+        <div class="qr-cell">
+          <div class="qr-wrap">
+            @if (token(); as value) {
+              <pq-qr-canvas
+                [value]="value"
+                label="QR code de pointage, renouvelé toutes les 10 secondes"
+              />
+            }
+            <pq-countdown-ring [fraction]="fraction()" [remaining]="remaining()" />
+          </div>
         </div>
-        <aside class="side">
+        <aside class="side" [class.scanning]="scanning()">
           <p class="instruction">Scannez ce code avec l'application PointQR</p>
           <p class="sub">Sans smartphone ? Présentez votre badge ou votre QR personnel.</p>
           @if (scanning()) {
-            <div class="scanner"><pq-qr-scanner [compact]="true" (scanned)="onScan($event)" /></div>
+            <div class="scanner"><pq-qr-scanner (scanned)="onScan($event)" /></div>
             <button type="button" class="pq-btn" (click)="scanning.set(false)">
               Fermer le lecteur de badge
             </button>
@@ -73,6 +62,16 @@
             <button type="button" class="pq-btn pq-btn-highlight big" (click)="scanning.set(true)">
               Scanner un badge
             </button>
+          }
+          @if (canLeave()) {
+            <nav class="leave" aria-label="Mode borne">
+              <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="leave()">
+                Retour à l'administration
+              </button>
+              <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="stopHere()">
+                Arrêter la borne ici
+              </button>
+            </nav>
           }
         </aside>
       </section>

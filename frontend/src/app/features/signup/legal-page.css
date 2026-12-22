@@ -23,7 +23,8 @@
   min-height: 64px;
 }
 .brand {
-  font: 700 1.25rem var(--pq-font-display);
+  display: inline-block;
+  font: 700 1.25rem / 44px var(--pq-font-display);
   color: var(--pq-text);
   text-decoration: none;
 }
@@ -36,7 +37,7 @@
   font-size: 0.875rem;
 }
 .bar nav a {
-  padding: 8px 0;
+  padding: 12px 0;
   color: var(--pq-text-muted);
   text-decoration: none;
   white-space: nowrap;
@@ -147,7 +148,7 @@ section h2 {
   gap: 12px;
 }
 section h2 span {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 article p {
   max-width: 68ch;
@@ -163,7 +164,7 @@ article li {
   margin-bottom: 6px;
 }
 article li::marker {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 table {
   width: 100%;
@@ -250,7 +251,9 @@ td:first-child {
     padding-top: 12px;
   }
   .bar nav {
-    gap: 16px;
+    /* The three titles are a little wider than the smallest phones. */
+    flex-wrap: wrap;
+    gap: 0 16px;
     font-size: 0.8125rem;
   }
   .hero {

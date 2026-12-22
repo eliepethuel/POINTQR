@@ -16,6 +16,7 @@ import { workdaysList } from '../../api/fn/workdays/workdays-list';
 import { workdaysSummary } from '../../api/fn/workdays/workdays-summary';
 import { duration } from '../../agent/history';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 export const STATUS_LABELS: Record<string, string> = {
   pending: 'En cours',
@@ -41,7 +42,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
 /** Agent file (EF-26): month history, cumulative lateness, absences. The avatar flies in from the list. */
 @Component({
   selector: 'pq-agent-detail-page',
-  imports: [DatePipe, RouterLink, CountUp, RevealOnScroll],
+  imports: [ResponsiveTable, DatePipe, RouterLink, CountUp, RevealOnScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="back" routerLink="/app/agents">← Agents</a>
@@ -62,7 +63,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
     <div class="month-nav">
       <button
         type="button"
-        class="pq-btn pq-btn-sm"
+        class="pq-btn pq-btn-icon"
         (click)="offset.set(offset() - 1)"
         aria-label="Mois précédent"
       >
@@ -71,7 +72,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
       <strong>{{ period().label | date: 'MMMM y' }}</strong>
       <button
         type="button"
-        class="pq-btn pq-btn-sm"
+        class="pq-btn pq-btn-icon"
         (click)="offset.set(offset() + 1)"
         [disabled]="offset() >= 0"
         aria-label="Mois suivant"
@@ -80,22 +81,22 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
       </button>
     </div>
     @if (summary.value(); as s) {
-      <div class="stats">
-        <div class="pq-card">
-          <p class="pq-mono v" [pqCountUp]="s.present"></p>
-          <p>jours présents</p>
+      <div class="pq-stats stats">
+        <div class="pq-stat">
+          <strong class="is-ok" [pqCountUp]="s.present"></strong>
+          <small>jours présents</small>
         </div>
-        <div class="pq-card">
-          <p class="pq-mono v late" [pqCountUp]="s.late_count"></p>
-          <p>retards · {{ span(s.late_minutes) }} cumulées</p>
+        <div class="pq-stat">
+          <strong [class.is-warn]="s.late_count" [pqCountUp]="s.late_count"></strong>
+          <small>retards · {{ span(s.late_minutes) }} cumulées</small>
         </div>
-        <div class="pq-card">
-          <p class="pq-mono v ko" [pqCountUp]="s.absences"></p>
-          <p>absences ({{ s.justified_absences }} justifiées)</p>
+        <div class="pq-stat">
+          <strong [class.is-bad]="s.absences" [pqCountUp]="s.absences"></strong>
+          <small>absences ({{ s.justified_absences }} justifiées)</small>
         </div>
-        <div class="pq-card">
-          <p class="pq-mono v" [pqCountUp]="hours()"></p>
-          <p>heures travaillées</p>
+        <div class="pq-stat">
+          <strong [pqCountUp]="hours()"></strong>
+          <small>heures travaillées</small>
         </div>
       </div>
     }
@@ -115,7 +116,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
           @for (d of days.value()?.results ?? []; track d.id; let i = $index) {
             <tr pqRevealOnScroll [revealIndex]="i % 15">
               <td>{{ d.date | date: 'EEE d' }}</td>
-              <td>
+              <td class="pq-corner">
                 <span class="pq-badge" [attr.data-status]="d.status">{{ labels[d.status] }}</span>
               </td>
               <td class="pq-mono">{{ (d.first_in | date: 'HH:mm') ?? '—' }}</td>
@@ -147,17 +148,24 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
       font: 700 1.2rem var(--pq-font-mono);
     }
     h1 {
       margin: 0;
-      font: 700 1.8rem var(--pq-font-display);
+      font: 700 var(--pq-text-xl) / 1.15 var(--pq-font-display);
     }
     .muted {
       margin: 4px 0 0;
       color: var(--pq-text-muted);
+    }
+    .stats {
+      margin-bottom: 16px;
+    }
+    .month-nav strong {
+      min-width: 9em;
+      text-align: center;
     }
     .month-nav {
       display: flex;
@@ -166,39 +174,17 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
       margin-bottom: 16px;
       text-transform: capitalize;
     }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .stats p {
-      margin: 0;
-      color: var(--pq-text-muted);
-      font-size: 0.875rem;
-    }
-    .stats .v {
-      font-size: 2rem;
-      font-weight: 700;
-      color: var(--pq-success);
-    }
-    .stats .v.late {
-      color: var(--pq-highlight);
-    }
-    .stats .v.ko {
-      color: var(--pq-danger);
-    }
     [data-status='late'],
     [data-status='incomplete'] {
-      background: rgb(212 255 58 / 0.14);
+      background: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
       color: var(--pq-highlight);
     }
     [data-status='absent'] {
-      background: rgb(255 107 74 / 0.14);
+      background: color-mix(in srgb, var(--pq-danger) 14%, transparent);
       color: var(--pq-danger);
     }
     [data-status='present'] {
-      background: rgb(61 220 151 / 0.14);
+      background: color-mix(in srgb, var(--pq-success) 14%, transparent);
       color: var(--pq-success);
     }
   `,

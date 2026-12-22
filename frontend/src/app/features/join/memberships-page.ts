@@ -22,6 +22,8 @@ import { Drawer } from '../../shared/ui/drawer';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const STATES: Record<string, string> = {
   active: 'actif',
@@ -36,12 +38,13 @@ const STATES: Record<string, string> = {
  */
 @Component({
   selector: 'pq-memberships-page',
-  imports: [DatePipe, FormsModule, Drawer, EmptyState, PageHeader],
+  imports: [ResponsiveTable, DatePipe, FormsModule, Drawer, EmptyState, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './memberships-page.html',
   styleUrl: './memberships-page.css',
 })
 export class MembershipsPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly states = STATES;
@@ -107,7 +110,14 @@ export class MembershipsPage {
   }
 
   protected async revoke(code: JoinCode): Promise<void> {
-    if (!confirm(`Révoquer le code ${code.code} ? Il ne permettra plus de rejoindre l'entreprise.`))
+    if (
+      !(await this.confirm.ask({
+        title: `Révoquer le code ${code.code} ?`,
+        message: "Il ne permettra plus de rejoindre l'entreprise.",
+        action: 'Révoquer',
+        danger: true,
+      }))
+    )
       return;
     try {
       await this.api.invoke(joinCodesRevoke, { id: code.id });
@@ -151,7 +161,16 @@ export class MembershipsPage {
   }
 
   protected async reject(agent: Agent): Promise<void> {
-    if (!confirm(`Refuser l'adhésion de ${agent.first_names} ${agent.last_name} ?`)) return;
+    if (
+      !(await this.confirm.ask({
+        title: `Refuser l'adhésion de ${agent.first_names} ${agent.last_name} ?`,
+        message:
+          'La personne ne pourra pas pointer. Elle pourra refaire une demande avec un code valide.',
+        action: 'Refuser',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await this.api.invoke(agentsRejectJoin, { id: agent.id });
       this.toast.success('Adhésion refusée.');

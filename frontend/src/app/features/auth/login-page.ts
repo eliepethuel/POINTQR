@@ -14,13 +14,13 @@ import QRCode from 'qrcode';
 
 import { type LoginStep, Session, homeFor } from '../../core/auth/session';
 import { asProblem, problemMessage } from '../../core/http/problem';
-import { Magnetic } from '../../shared/motion';
 import { OtpInput } from './otp-input';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { AuthLayout } from './auth-layout';
 
 @Component({
   selector: 'pq-login-page',
-  imports: [DatePipe, FormsModule, OtpInput, Magnetic, RouterLink, RevealPassword],
+  imports: [AuthLayout, DatePipe, FormsModule, OtpInput, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
@@ -54,8 +54,16 @@ export class LoginPage {
     return { over: left === 0, time };
   });
 
+  /** Opened without a network: a signed-in person lands here too, and deserves to know why. */
+  protected readonly offline = this.session.unreachable;
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.countdown));
+  }
+
+  /** Starts the page again: the session comes back by itself when it is still open. */
+  protected retry(): void {
+    window.location.reload();
   }
 
   protected async submit(): Promise<void> {

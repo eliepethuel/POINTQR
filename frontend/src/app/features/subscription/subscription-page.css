@@ -1,4 +1,5 @@
 :host {
+  --pq-head-gap: 4px;
   display: grid;
   /* One column that never grows past the screen: a wide table scrolls inside its card. */
   grid-template-columns: minmax(0, 1fr);
@@ -13,13 +14,6 @@ h3 {
   margin-bottom: 12px;
   font-size: 1rem;
 }
-.eyebrow {
-  margin: 0 0 4px;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--pq-text-muted);
-}
 .muted {
   color: var(--pq-text-muted);
   font-size: 0.8125rem;
@@ -29,59 +23,35 @@ h3 {
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  border-left: 4px solid var(--pq-success);
 }
-.status.is-trial,
-.status.is-grace {
-  border-left-color: var(--pq-highlight);
+.status h2 {
+  margin: 2px 0 4px;
+  font: 700 var(--pq-text-xl) / 1.15 var(--pq-font-display);
+  letter-spacing: -0.02em;
 }
-.status.is-read_only,
-.status.is-none {
-  border-left-color: var(--pq-danger);
+.status .muted {
+  margin: 0;
+}
+.meter > span::first-letter {
+  text-transform: uppercase;
+}
+.meter > span {
+  display: block; /* ::first-letter needs a block */
+}
+.meter .pq-meter {
+  margin-top: 6px;
+}
+.meter.warn .pq-meter span {
+  background: var(--pq-highlight-solid);
+}
+.meter.full .pq-meter span {
+  background: var(--pq-danger);
 }
 .state {
   max-width: 420px;
 }
 .state p {
   margin: 8px 0 0;
-}
-.usage {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-}
-.figure {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-.figure span {
-  font-size: 1rem;
-  color: var(--pq-text-muted);
-}
-.bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--pq-surface-2);
-  overflow: hidden;
-  margin-top: 10px;
-}
-.bar span {
-  display: block;
-  height: 100%;
-  background: var(--pq-success);
-  transform-origin: left;
-  transition: transform var(--pq-dur-base) var(--pq-ease-out-back);
-}
-.meter.warn .bar span {
-  background: var(--pq-highlight);
-}
-.meter.full .bar span {
-  background: var(--pq-danger);
-}
-.hint {
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
 }
 .features {
   list-style: none;
@@ -91,9 +61,13 @@ h3 {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 8px;
 }
+.features li {
+  display: flex;
+  gap: 8px;
+}
 .features li span {
-  display: inline-block;
-  width: 18px;
+  flex: none;
+  width: 14px;
   color: var(--pq-success);
   font-weight: 700;
 }
@@ -105,19 +79,31 @@ h3 {
 }
 .offers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 12px;
+  margin-top: 16px;
 }
 .offer {
   border: 1px solid var(--pq-border);
-  border-radius: 14px;
-  padding: 14px;
-  display: grid;
+  border-radius: var(--pq-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  align-content: start;
 }
 .offer.current {
   border-color: var(--pq-accent);
+  background: var(--pq-accent-soft);
+}
+.offer .muted {
+  padding-bottom: 8px;
+}
+.offer .pq-badge {
+  align-self: start;
+  margin-top: auto;
+}
+.offer h4 {
+  font: 600 1.0625rem var(--pq-font-display);
 }
 .offer p {
   margin: 0;
@@ -142,6 +128,6 @@ h3 {
 }
 
 .offer .pq-btn {
-  justify-self: start;
-  margin-top: 4px;
+  align-self: stretch;
+  margin-top: auto;
 }

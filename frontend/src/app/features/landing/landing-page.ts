@@ -8,6 +8,17 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  LucideChartColumn,
+  LucideCheck,
+  LucideClock,
+  LucideDynamicIcon,
+  type LucideIconInput,
+  LucideInbox,
+  LucideMapPin,
+  LucideQrCode,
+  LucideUsers,
+} from '@lucide/angular';
 
 import { Api } from '../../api/api';
 import { offersPublic } from '../../api/fn/offers/offers-public';
@@ -17,7 +28,9 @@ import { Session, homeFor } from '../../core/auth/session';
 import { ServerStatus } from '../../core/system/server-status';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { FEATURE_LABELS, fcfa } from '../../shared/offers';
-import { Magnetic, RevealOnScroll, Spotlight, Tilt3d } from '../../shared/motion';
+import { RevealOnScroll } from '../../shared/motion';
+import { BrandMark } from '../../shared/ui/brand-mark';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /** Social networks: add { label, url } entries once the accounts exist. */
 const SOCIAL: readonly { label: string; url: string }[] = [];
@@ -39,7 +52,15 @@ const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = nul
  */
 @Component({
   selector: 'pq-landing-page',
-  imports: [RouterLink, Magnetic, RevealOnScroll, Spotlight, Tilt3d, QrCanvas],
+  imports: [
+    RouterLink,
+    RevealOnScroll,
+    QrCanvas,
+    BrandMark,
+    Skeleton,
+    LucideCheck,
+    LucideDynamicIcon,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.css',
@@ -89,7 +110,7 @@ export class LandingPage {
       ? items.filter((i) => i.q)
       : this.defaultFaq;
   });
-  /** The hero QR changes every few seconds, like on a real kiosk. */
+  /** The hero QR changes every 10 seconds, like on a real kiosk. */
   protected readonly heroQr = signal('PQR1.pointqr.demo.0');
   protected readonly clock = computed(() => {
     const t = this.server.serverTime() ?? new Date();
@@ -123,57 +144,53 @@ export class LandingPage {
     'Des rapports mensuels prêts à exporter pour la paie',
   ];
 
-  protected readonly howItWorks: readonly (Card & { n: string })[] = [
+  protected readonly howItWorks: readonly Card[] = [
     {
-      n: '01',
       title: 'Configurez',
       text: 'Créez votre espace, ajoutez vos sites et vos horaires. Un assistant vous guide.',
     },
     {
-      n: '02',
       title: 'Enregistrez vos employés',
       text: 'Ajoutez-les un par un ou importez votre fichier Excel, puis envoyez les invitations.',
     },
     {
-      n: '03',
       title: 'Ils pointent',
       text: 'Un écran à l’entrée affiche le QR ; chaque employé le scanne avec son téléphone.',
     },
     {
-      n: '04',
       title: 'Analysez',
       text: 'Présences du jour, retards, absences et rapports du mois, en un coup d’œil.',
     },
   ];
 
-  protected readonly features: readonly (Card & { icon: string })[] = [
+  protected readonly features: readonly (Card & { icon: LucideIconInput })[] = [
     {
-      icon: 'qr',
+      icon: LucideQrCode,
       title: 'QR code dynamique',
       text: 'Affiché sur n’importe quel écran : PC d’accueil, télévision, ancien smartphone. Il change toutes les 10 secondes.',
     },
     {
-      icon: 'users',
+      icon: LucideUsers,
       title: 'Gestion des employés',
       text: 'Fiches, services, organigramme, import Excel et badges QR imprimables pour ceux qui n’ont pas de smartphone.',
     },
     {
-      icon: 'clock',
+      icon: LucideClock,
       title: 'Horaires',
       text: 'Horaires de journée, de nuit ou en rotation, tolérances de retard, jours fériés et périodes spéciales.',
     },
     {
-      icon: 'chart',
+      icon: LucideChartColumn,
       title: 'Rapports',
       text: 'Ponctualité, feuilles mensuelles et export pour la paie en Excel ou PDF, envoyés automatiquement si vous le souhaitez.',
     },
     {
-      icon: 'map',
+      icon: LucideMapPin,
       title: 'Multi-sites',
       text: 'Chaque site a sa zone et sa borne. Suivez l’ensemble ou un site en particulier.',
     },
     {
-      icon: 'inbox',
+      icon: LucideInbox,
       title: 'Demandes et justificatifs',
       text: 'Retard, absence, oubli de pointage : l’employé envoie sa demande, un administrateur la valide.',
     },
@@ -324,7 +341,7 @@ export class LandingPage {
   constructor() {
     const destroyRef = inject(DestroyRef);
     let n = 0;
-    const timer = setInterval(() => this.heroQr.set(`PQR1.pointqr.demo.${++n}`), 3500);
+    const timer = setInterval(() => this.heroQr.set(`PQR1.pointqr.demo.${++n}`), 10_000);
     destroyRef.onDestroy(() => clearInterval(timer));
   }
 }

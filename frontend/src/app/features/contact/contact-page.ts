@@ -6,6 +6,7 @@ import { Api } from '../../api/api';
 import { contactMessage } from '../../api/fn/system/contact-message';
 import type { TopicEnum } from '../../api/models/topic-enum';
 import { problemMessage } from '../../core/http/problem';
+import { AuthLayout } from '../auth/auth-layout';
 
 const TOPICS: { value: TopicEnum; label: string }[] = [
   { value: 'demo', label: 'Une démonstration' },
@@ -17,117 +18,111 @@ const TOPICS: { value: TopicEnum; label: string }[] = [
 /** Public contact form (demo, quote, question): the PointQR team receives it by e-mail. */
 @Component({
   selector: 'pq-contact-page',
-  imports: [FormsModule, RouterLink],
+  imports: [AuthLayout, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth/login-page.css', './contact-page.css'],
   template: `
-    <main class="login pq-grain">
-      <div class="pq-aurora" aria-hidden="true"></div>
-      <section class="card wide pq-glass pq-pop-in" aria-labelledby="contact-title">
-        <a class="brand" href="/">Point<span>QR</span></a>
-        <h1 id="contact-title">Parlons de votre pointage</h1>
-        @if (sent()) {
-          <p class="lead" role="status">
-            Merci, votre message est bien parti. L’équipe PointQR vous répond très vite, par e-mail
-            ou par téléphone.
-          </p>
-          <a class="pq-btn" routerLink="/">Retour à l’accueil</a>
-        } @else {
-          <p class="lead">Démonstration, devis ou simple question : écrivez-nous.</p>
-          <form class="form" (ngSubmit)="submit()" #f="ngForm">
+    <pq-auth-layout labelledby="contact-title" [wide]="true">
+      <h1 id="contact-title">Parlons de votre pointage</h1>
+      @if (sent()) {
+        <p class="lead" role="status">
+          Merci, votre message est bien parti. L’équipe PointQR vous répond très vite, par e-mail ou
+          par téléphone.
+        </p>
+        <a class="pq-btn" routerLink="/">Retour à l’accueil</a>
+      } @else {
+        <p class="lead">Démonstration, devis ou simple question : écrivez-nous.</p>
+        <form class="form" (ngSubmit)="submit()" #f="ngForm">
+          <label class="pq-field">
+            <span class="pq-label">Vous souhaitez</span>
+            <select class="pq-select" name="topic" [(ngModel)]="form.topic">
+              @for (t of topics; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </label>
+          <div class="pair">
             <label class="pq-field">
-              <span class="pq-label">Vous souhaitez</span>
-              <select class="pq-select" name="topic" [(ngModel)]="form.topic">
-                @for (t of topics; track t.value) {
-                  <option [value]="t.value">{{ t.label }}</option>
-                }
-              </select>
-            </label>
-            <div class="pair">
-              <label class="pq-field">
-                <span class="pq-label">Votre nom</span>
-                <input
-                  class="pq-input glow"
-                  name="name"
-                  autocomplete="name"
-                  maxlength="120"
-                  [(ngModel)]="form.name"
-                  required
-                />
-              </label>
-              <label class="pq-field">
-                <span class="pq-label">Entreprise ou école</span>
-                <input
-                  class="pq-input glow"
-                  name="company"
-                  autocomplete="organization"
-                  maxlength="150"
-                  [(ngModel)]="form.company"
-                />
-              </label>
-            </div>
-            <div class="pair">
-              <label class="pq-field">
-                <span class="pq-label">E-mail</span>
-                <input
-                  class="pq-input glow"
-                  name="email"
-                  type="email"
-                  autocomplete="email"
-                  [(ngModel)]="form.email"
-                />
-              </label>
-              <label class="pq-field">
-                <span class="pq-label">Téléphone / WhatsApp</span>
-                <input
-                  class="pq-input glow"
-                  name="phone"
-                  type="tel"
-                  inputmode="tel"
-                  autocomplete="tel"
-                  placeholder="07 00 00 00 00"
-                  [(ngModel)]="form.phone"
-                />
-              </label>
-            </div>
-            <label class="pq-field">
-              <span class="pq-label">Votre besoin</span>
-              <textarea
-                class="pq-textarea"
-                name="message"
-                rows="5"
-                maxlength="5000"
-                placeholder="Nombre d’employés, de sites, ce que vous voulez améliorer…"
-                [(ngModel)]="form.message"
+              <span class="pq-label">Votre nom</span>
+              <input
+                class="pq-input"
+                name="name"
+                autocomplete="name"
+                maxlength="120"
+                [(ngModel)]="form.name"
                 required
-              ></textarea>
+              />
             </label>
-            <!-- Left empty by people; bots fill it in. -->
-            <input
-              class="trap"
-              name="website"
-              tabindex="-1"
-              autocomplete="off"
-              aria-hidden="true"
-              [(ngModel)]="form.website"
-            />
-            @if (error(); as message) {
-              <p class="pq-error-text" role="alert">{{ message }}</p>
-            }
-            <button
-              class="pq-btn pq-btn-highlight submit"
-              type="submit"
-              [disabled]="busy() || !f.valid || !(form.email.trim() || form.phone.trim())"
-            >
-              {{ busy() ? 'Envoi…' : 'Envoyer' }}
-            </button>
-            <p class="pq-hint">
-              Laissez au moins un e-mail ou un téléphone pour qu’on vous réponde.
-            </p>
-          </form>
-        }
-      </section>
-    </main>
+            <label class="pq-field">
+              <span class="pq-label">Entreprise ou école</span>
+              <input
+                class="pq-input"
+                name="company"
+                autocomplete="organization"
+                maxlength="150"
+                [(ngModel)]="form.company"
+              />
+            </label>
+          </div>
+          <div class="pair">
+            <label class="pq-field">
+              <span class="pq-label">E-mail</span>
+              <input
+                class="pq-input"
+                name="email"
+                type="email"
+                autocomplete="email"
+                [(ngModel)]="form.email"
+              />
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Téléphone / WhatsApp</span>
+              <input
+                class="pq-input"
+                name="phone"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="07 00 00 00 00"
+                [(ngModel)]="form.phone"
+              />
+            </label>
+          </div>
+          <label class="pq-field">
+            <span class="pq-label">Votre besoin</span>
+            <textarea
+              class="pq-textarea"
+              name="message"
+              rows="5"
+              maxlength="5000"
+              placeholder="Nombre d’employés, de sites, ce que vous voulez améliorer…"
+              [(ngModel)]="form.message"
+              required
+            ></textarea>
+          </label>
+          <!-- Left empty by people; bots fill it in. -->
+          <input
+            class="trap"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+            [(ngModel)]="form.website"
+          />
+          @if (error(); as message) {
+            <p class="pq-error-text" role="alert">{{ message }}</p>
+          }
+          <button
+            class="pq-btn pq-btn-primary submit"
+            type="submit"
+            [disabled]="busy() || !f.valid || !(form.email.trim() || form.phone.trim())"
+          >
+            {{ busy() ? 'Envoi…' : 'Envoyer' }}
+          </button>
+          <p class="pq-hint">Laissez au moins un e-mail ou un téléphone pour qu’on vous réponde.</p>
+        </form>
+      }
+    </pq-auth-layout>
   `,
 })
 export class ContactPage {

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -11,10 +12,9 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import {
   LucideDynamicIcon,
-  LucideLogOut,
-  LucideMoon,
+  LucideMenu,
   LucidePanelLeft,
-  LucideSun,
+  LucideSearch,
   LucideX,
 } from '@lucide/angular';
 
@@ -24,26 +24,27 @@ import { ThemeService } from '../../core/theme/theme';
 import { NotificationBell } from '../../shared/ui/notification-bell';
 import { Toaster } from '../../shared/ui/toast';
 import { CommandPalette } from './command-palette';
-import { NAV, type NavItem, PLATFORM_NAV, SECTION_LABELS } from './nav';
+import { NAV, type NavItem, PLATFORM_NAV, QUICK_PATHS, SECTION_LABELS } from './nav';
 import { PlatformNotices } from './platform-notices';
-import { Avatar } from '../../shared/profile/avatar';
+import { AccountMenu } from './account-menu';
 import { MfaBanner } from './mfa-banner';
 import { SubscriptionBanner } from './subscription-banner';
 
 const COLLAPSE_KEY = 'pq.sidebar';
+/** Below this width the menu is a panel and the bottom bar appears (app-shell.css). */
+const NARROW = '(max-width: 900px)';
 
 @Component({
   selector: 'pq-app-shell',
   imports: [
-    Avatar,
+    AccountMenu,
     PlatformNotices,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
     LucideDynamicIcon,
-    LucideLogOut,
-    LucideMoon,
-    LucideSun,
+    LucideMenu,
+    LucideSearch,
     LucidePanelLeft,
     LucideX,
     Toaster,
@@ -59,7 +60,7 @@ const COLLAPSE_KEY = 'pq.sidebar';
 })
 export class AppShell {
   protected readonly session = inject(Session);
-  protected readonly theme = inject(ThemeService);
+  private readonly theme = inject(ThemeService);
   private readonly notifications = inject(NotificationCenter);
   private readonly router = inject(Router);
   protected readonly collapsed = signal(this.readCollapsed());
@@ -80,29 +81,41 @@ export class AppShell {
       'suivi',
       'organisation',
       'administration',
+      'aide',
     ];
     return order
       .map((s) => ({ label: SECTION_LABELS[s], items: items.filter((i) => i.section === s) }))
       .filter((s) => s.items.length > 0);
   });
 
-  /** The name in the top bar opens one's own profile (team) or settings (company). */
-  protected readonly profileLink = computed(() =>
-    this.session.isSuperadmin() ? '/plateforme/profil' : '/app/parametres',
-  );
-
   protected readonly flatItems = computed(() => this.sections().flatMap((s) => s.items));
 
-  protected readonly initials = computed(() => {
-    const name = this.session.user()?.display_name || this.session.user()?.username || '?';
-    return name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('');
+  /** Bottom bar: the first four daily pages this account may open. */
+  protected readonly quick = computed(() =>
+    QUICK_PATHS.map((path) => this.flatItems().find((i) => i.path === path))
+      .filter((i): i is NavItem => i !== undefined)
+      .slice(0, 4),
+  );
+
+  /** Something new behind « Menu », on a page the bottom bar does not show. */
+  protected readonly hiddenBadge = computed(() => {
+    const shown = new Set(this.quick().map((i) => i.path));
+    return this.flatItems().some((i) => !shown.has(i.path) && this.badge(i.path) > 0);
   });
 
+  protected readonly narrow = signal(false);
+
   constructor() {
+    const media = window.matchMedia?.(NARROW);
+    if (media) {
+      const follow = () => {
+        this.narrow.set(media.matches);
+        if (!media.matches) this.mobileOpen.set(false);
+      };
+      follow();
+      media.addEventListener('change', follow);
+      inject(DestroyRef).onDestroy(() => media.removeEventListener('change', follow));
+    }
     effect(() => {
       const company = this.session.company();
       this.theme.applyBranding(company?.primary_color, company?.highlight_color);
@@ -143,8 +156,10 @@ export class AppShell {
     }
   }
 
-  protected toggleTheme(event: MouseEvent): void {
-    this.theme.toggle({ x: event.clientX, y: event.clientY });
+  /** Keyboard users jump over the menu; no navigation, so no page transition. */
+  protected skip(event: Event): void {
+    event.preventDefault();
+    document.getElementById('contenu')?.focus();
   }
 
   private readCollapsed(): boolean {

@@ -12,21 +12,23 @@ import { problemMessage } from '../../core/http/problem';
 import { fcfa } from '../../shared/offers';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** Finance (EF-49, EF-61): transfers to check, then activated with their invoice. */
 @Component({
   selector: 'pq-payments-panel',
-  imports: [DatePipe, FormsModule, EmptyState],
+  imports: [ResponsiveTable, DatePipe, FormsModule, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pq-card">
-      <div class="filters" role="tablist" aria-label="État">
+      <div class="pq-segmented filters" role="tablist" aria-label="État">
         @for (f of filters; track f.key) {
           <button
             type="button"
             role="tab"
-            class="pq-btn pq-btn-sm"
-            [class.pq-btn-primary]="status() === f.key"
+            [attr.aria-selected]="status() === f.key"
+            [class.on]="status() === f.key"
             (click)="status.set(f.key)"
           >
             {{ f.label }}
@@ -71,7 +73,7 @@ import { ToastService } from '../../shared/ui/toast';
                   <strong>{{ fcfa(p.amount_ttc) }}</strong>
                 </td>
                 <td>{{ p.method }}</td>
-                <td class="actions">
+                <td class="pq-row-actions">
                   @if (p.status === 'pending') {
                     <input
                       class="pq-input ref"
@@ -114,19 +116,11 @@ import { ToastService } from '../../shared/ui/toast';
   `,
   styles: `
     .filters {
-      display: flex;
-      gap: 6px;
       margin-bottom: 14px;
     }
     .muted {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
-    }
-    .actions {
-      display: flex;
-      gap: 6px;
-      justify-content: flex-end;
-      align-items: center;
     }
     .ref {
       width: 130px;
@@ -135,6 +129,7 @@ import { ToastService } from '../../shared/ui/toast';
   `,
 })
 export class PaymentsPanel {
+  private readonly dialogs = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly fcfa = fcfa;
@@ -177,7 +172,14 @@ export class PaymentsPanel {
   }
 
   protected async reject(payment: Payment): Promise<void> {
-    if (!confirm(`Rejeter le paiement ${payment.reference} ?`)) return;
+    if (
+      !(await this.dialogs.ask({
+        title: `Rejeter le paiement ${payment.reference} ?`,
+        action: 'Rejeter',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await this.api.invoke(platformPaymentsReject, { id: payment.id });
       this.payments.reload();

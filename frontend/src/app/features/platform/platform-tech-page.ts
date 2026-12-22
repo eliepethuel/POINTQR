@@ -21,9 +21,11 @@ import { platformWebhooksList } from '../../api/fn/platform/platform-webhooks-li
 import type { Integration } from '../../api/models/integration';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const OUTCOMES: Record<string, string> = {
   processed: 'Traité',
@@ -36,7 +38,7 @@ const OUTCOMES: Record<string, string> = {
 /** Technical monitoring: requests, errors, database, queue, disk, backups and integrations. */
 @Component({
   selector: 'pq-platform-tech-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, PageHeader, EChart],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, EChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Surveillance technique" eyebrow="Console PointQR · Technique">
@@ -44,34 +46,32 @@ const OUTCOMES: Record<string, string> = {
     </pq-page-header>
 
     @if (monitoring.hasValue() ? monitoring.value() : undefined; as m) {
-      <section class="kpis">
-        <div class="pq-card kpi">
-          <span class="v pq-mono">{{ m.requests.requests_per_minute }}</span>
-          <span class="l">requêtes / minute (1 h)</span>
+      <section class="pq-stats" aria-label="Mesures">
+        <div class="pq-stat">
+          <strong>{{ m.requests.requests_per_minute }}</strong>
+          <small>requêtes / minute (1 h)</small>
         </div>
-        <div class="pq-card kpi">
-          <span class="v pq-mono">{{ m.requests.mean_ms }} ms</span>
-          <span class="l">temps de réponse moyen</span>
+        <div class="pq-stat">
+          <strong>{{ m.requests.mean_ms }} ms</strong>
+          <small>temps de réponse moyen</small>
         </div>
-        <div class="pq-card kpi">
-          <span class="v pq-mono" [class.bad]="m.requests.errors_5xx > 0">{{
-            m.requests.errors_5xx
-          }}</span>
-          <span class="l">erreurs serveur (5xx, 1 h)</span>
+        <div class="pq-stat">
+          <strong [class.is-bad]="m.requests.errors_5xx > 0">{{ m.requests.errors_5xx }}</strong>
+          <small>erreurs serveur (5xx, 1 h)</small>
         </div>
-        <div class="pq-card kpi">
-          <span class="v pq-mono">{{ m.requests.errors_4xx }}</span>
-          <span class="l">refus et erreurs client (4xx)</span>
+        <div class="pq-stat">
+          <strong>{{ m.requests.errors_4xx }}</strong>
+          <small>refus et erreurs client (4xx)</small>
         </div>
-        <div class="pq-card kpi">
-          <span class="v pq-mono" [class.warn]="(m.queue.waiting ?? 0) > 50">{{
+        <div class="pq-stat">
+          <strong [class.is-warn]="(m.queue.waiting ?? 0) > 50">{{
             m.queue.ok ? m.queue.waiting : '—'
-          }}</span>
-          <span class="l">tâches en attente</span>
+          }}</strong>
+          <small>tâches en attente</small>
         </div>
-        <div class="pq-card kpi">
-          <span class="v pq-mono" [class.bad]="m.disk.used_pct > 85">{{ m.disk.used_pct }} %</span>
-          <span class="l">disque utilisé · {{ size(m.disk.free_bytes) }} libres</span>
+        <div class="pq-stat">
+          <strong [class.is-bad]="m.disk.used_pct > 85">{{ m.disk.used_pct }} %</strong>
+          <small>disque utilisé · {{ size(m.disk.free_bytes) }} libres</small>
         </div>
       </section>
 
@@ -192,7 +192,7 @@ const OUTCOMES: Record<string, string> = {
               </td>
               <td>{{ i.provider }}</td>
               <td>{{ i.mode }}</td>
-              <td>
+              <td class="pq-corner">
                 <span
                   class="pq-badge"
                   [class.pq-badge-success]="i.configured"
@@ -203,7 +203,7 @@ const OUTCOMES: Record<string, string> = {
                   <small class="block" [class.ok]="r.ok" [class.bad]="!r.ok">{{ r.message }}</small>
                 }
               </td>
-              <td>
+              <td class="pq-row-actions">
                 @if (i.testable) {
                   <button type="button" class="pq-btn pq-btn-sm" (click)="test(i)">Tester</button>
                 }
@@ -240,7 +240,7 @@ const OUTCOMES: Record<string, string> = {
             ) {
               <tr>
                 <td class="nowrap">{{ w.received_at | date: 'dd/MM HH:mm:ss' }}</td>
-                <td>
+                <td class="pq-corner">
                   <span
                     class="pq-badge"
                     [class.pq-badge-success]="w.outcome === 'processed'"
@@ -260,23 +260,10 @@ const OUTCOMES: Record<string, string> = {
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-    }
-    .kpi {
-      display: grid;
-      gap: 4px;
-    }
-    .v {
-      font-size: 1.6rem;
-      font-weight: 700;
-    }
-    .l,
     .muted {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
@@ -308,9 +295,6 @@ const OUTCOMES: Record<string, string> = {
     }
     .bad {
       color: var(--pq-danger);
-    }
-    .warn {
-      color: var(--pq-highlight);
     }
     .backup {
       display: flex;
@@ -360,6 +344,7 @@ export class PlatformTechPage {
   protected readonly webhooks = resource({
     loader: () => this.api.invoke(platformWebhooksList, { limit: 30 }),
   });
+  private readonly theme = inject(ChartTheme);
   protected readonly tests = signal<Record<string, { ok: boolean; message: string }>>({});
   protected restoreDate = '';
   protected restoreNote = '';
@@ -367,29 +352,25 @@ export class PlatformTechPage {
     const series =
       (this.monitoring.hasValue() ? this.monitoring.value() : undefined)?.requests.series ?? [];
     const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const axis = { axisLine: { lineStyle: { color: '#9A9CB0' } }, axisLabel: { color: '#9A9CB0' } };
+    const { tooltip, category, value } = this.theme.base();
+    const c = this.theme.colors();
     return {
       grid: { left: 8, right: 8, top: 16, bottom: 8, containLabel: true },
-      tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: series.map((s) => time.format(s.minute * 1000)), ...axis },
-      yAxis: {
-        type: 'value',
-        minInterval: 1,
-        ...axis,
-        splitLine: { lineStyle: { color: 'rgba(154,156,176,0.15)' } },
-      },
+      tooltip: { ...tooltip, trigger: 'axis' },
+      xAxis: { ...category, data: series.map((s) => time.format(s.minute * 1000)) },
+      yAxis: { ...value, minInterval: 1 },
       series: [
         {
           name: 'Requêtes',
           type: 'bar',
           data: series.map((s) => s.requests),
-          itemStyle: { color: '#7C5CFF' },
+          itemStyle: { color: c.accent },
         },
         {
           name: 'Erreurs 5xx',
           type: 'line',
           data: series.map((s) => s.errors_5xx),
-          itemStyle: { color: '#FF6B4A' },
+          itemStyle: { color: c.danger },
         },
       ],
     };

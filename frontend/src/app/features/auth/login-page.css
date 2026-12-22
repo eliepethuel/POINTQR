@@ -1,31 +1,6 @@
-.login {
-  position: relative;
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  overflow: hidden;
-}
-
-.card {
-  position: relative;
-  width: min(440px, 100%);
-  padding: clamp(24px, 5vw, 40px);
-  display: grid;
-  gap: 16px;
-}
-
-.brand {
-  font: 700 1.25rem var(--pq-font-display);
-  color: var(--pq-text);
-  text-decoration: none;
-}
-.brand span {
-  color: var(--pq-accent);
-}
-
+/* Shared by the pages framed by <pq-auth-layout>. */
 h1 {
-  margin: 8px 0 0;
+  margin: 0;
   font: 700 1.75rem / 1.15 var(--pq-font-display);
   letter-spacing: -0.02em;
 }
@@ -41,13 +16,6 @@ h1 {
   gap: 14px;
 }
 
-/* Fields light up when focused */
-.glow:focus {
-  box-shadow:
-    0 0 0 4px rgb(124 92 255 / 0.22),
-    0 0 28px rgb(124 92 255 / 0.35);
-}
-
 .submit {
   margin-top: 6px;
   min-height: 48px;
@@ -55,7 +23,7 @@ h1 {
 
 .qr {
   justify-self: center;
-  border-radius: 12px;
+  border-radius: var(--pq-radius);
   background: #fff;
   padding: 8px;
 }
@@ -76,7 +44,7 @@ h1 {
   text-align: center;
 }
 .signup a {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
   font-weight: 600;
 }
 
@@ -86,7 +54,7 @@ h1 {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px dashed var(--pq-border);
+  border: 1px dashed var(--pq-border-strong);
   border-radius: var(--pq-radius);
   color: var(--pq-text);
   text-decoration: none;
@@ -98,7 +66,7 @@ h1 {
 }
 .kiosk-link svg {
   flex: none;
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .kiosk-link span {
   display: grid;
@@ -111,9 +79,10 @@ h1 {
 
 .forgot {
   justify-self: end;
-  margin-top: -6px;
-  font-size: 0.8125rem;
-  color: var(--pq-accent);
+  margin-block: -8px -4px;
+  padding-block: 8px;
+  font-size: var(--pq-text-sm);
+  color: var(--pq-accent-text);
 }
 .time {
   white-space: nowrap;

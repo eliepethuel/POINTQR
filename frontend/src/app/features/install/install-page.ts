@@ -21,15 +21,16 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
       @if (pwa.installed()) {
         <p class="pq-card done" role="status">PointQR est déjà installé sur cet appareil.</p>
       } @else if (pwa.canPrompt()) {
-        <button type="button" class="pq-btn pq-btn-highlight big" (click)="pwa.install()">
+        <button type="button" class="pq-btn pq-btn-primary big" (click)="pwa.install()">
           Installer l'application
         </button>
       }
 
-      <div class="tabs" role="tablist" aria-label="Appareil">
+      <div class="pq-segmented" role="tablist" aria-label="Appareil">
         <button
           type="button"
           role="tab"
+          [class.on]="shown() === 'ios'"
           [attr.aria-selected]="shown() === 'ios'"
           (click)="shown.set('ios')"
         >
@@ -38,6 +39,7 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
         <button
           type="button"
           role="tab"
+          [class.on]="shown() === 'android'"
           [attr.aria-selected]="shown() === 'android'"
           (click)="shown.set('android')"
         >
@@ -46,6 +48,7 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
         <button
           type="button"
           role="tab"
+          [class.on]="shown() === 'desktop'"
           [attr.aria-selected]="shown() === 'desktop'"
           (click)="shown.set('desktop')"
         >
@@ -56,13 +59,13 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
       @switch (shown()) {
         @case ('ios') {
           <ol class="steps">
-            <li class="pq-card">
+            <li>
               <span class="n">1</span>
               <p>
                 Ouvrez cette page dans <strong>Safari</strong> (pas dans Chrome ni dans WhatsApp).
               </p>
             </li>
-            <li class="pq-card">
+            <li>
               <span class="n">2</span>
               <p>
                 Touchez le bouton <strong>Partager</strong>
@@ -85,7 +88,7 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
                 en bas de l'écran.
               </p>
             </li>
-            <li class="pq-card">
+            <li>
               <span class="n">3</span>
               <p>
                 Choisissez <strong>Sur l'écran d'accueil</strong>
@@ -123,18 +126,18 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
         }
         @case ('android') {
           <ol class="steps">
-            <li class="pq-card">
+            <li>
               <span class="n">1</span>
               <p>Ouvrez cette page dans <strong>Chrome</strong>.</p>
             </li>
-            <li class="pq-card">
+            <li>
               <span class="n">2</span>
               <p>
                 Touchez <strong>Installer l'application</strong> ci-dessus, ou le menu
                 <strong>⋮</strong> puis <strong>Installer l'application</strong>.
               </p>
             </li>
-            <li class="pq-card">
+            <li>
               <span class="n">3</span>
               <p>Confirmez : l'icône PointQR apparaît sur l'écran d'accueil.</p>
             </li>
@@ -142,11 +145,11 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
         }
         @case ('desktop') {
           <ol class="steps">
-            <li class="pq-card">
+            <li>
               <span class="n">1</span>
               <p>Ouvrez PointQR dans <strong>Chrome</strong> ou <strong>Edge</strong>.</p>
             </li>
-            <li class="pq-card">
+            <li>
               <span class="n">2</span>
               <p>
                 Cliquez sur l'icône d'installation à droite de la barre d'adresse, ou sur
@@ -161,29 +164,30 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
         Si vous effacez les données du navigateur, votre téléphone devra être activé à nouveau : un
         administrateur validera la demande.
       </p>
-      <a class="pq-btn pq-btn-ghost" href="/agent">Aller au pointage</a>
+      <a class="pq-btn" href="/agent">Aller au pointage</a>
     </main>
   `,
   styles: `
     .install-page {
-      max-width: 34rem;
+      max-width: 36rem;
       margin: 0 auto;
-      padding: 2rem 1.25rem 3rem;
+      padding: max(20px, env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
       display: grid;
-      gap: 1rem;
+      gap: 18px;
     }
     .brand {
-      font-weight: 700;
+      display: inline-block;
+      font: 700 1.25rem / 44px var(--pq-font-display);
       text-decoration: none;
       color: inherit;
     }
     .brand span {
-      color: var(--pq-highlight);
+      color: var(--pq-accent);
     }
     h1 {
-      margin: 0;
-      font-size: 1.75rem;
-      font-weight: 700;
+      margin: 8px 0 0;
+      font: 700 clamp(1.75rem, 7vw, 2.25rem) / 1.1 var(--pq-font-display);
+      letter-spacing: -0.02em;
     }
     .lead,
     .note {
@@ -193,36 +197,24 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
     .big {
       justify-self: start;
     }
-    .tabs {
-      display: flex;
-      gap: 0.5rem;
-    }
-    .tabs button {
-      flex: 1;
-      padding: 0.5rem;
-      border-radius: 999px;
-      border: 1px solid currentColor;
-      background: none;
-      color: inherit;
-      opacity: 0.6;
-      cursor: pointer;
-    }
-    .tabs button[aria-selected='true'] {
-      opacity: 1;
-      font-weight: 600;
+    .pq-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      justify-self: stretch;
     }
     .steps {
       list-style: none;
       padding: 0;
       margin: 0;
       display: grid;
-      gap: 0.75rem;
+      gap: 0;
     }
     .steps li {
       display: flex;
       gap: 0.75rem;
       align-items: center;
-      padding: 0.875rem 1rem;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--pq-border);
     }
     .steps p {
       margin: 0;
@@ -235,11 +227,11 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
       flex: none;
       display: grid;
       place-items: center;
-      width: 2rem;
-      height: 2rem;
-      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
       font-weight: 700;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: #fff;
     }
   `,

@@ -11,7 +11,7 @@
 </pq-page-header>
 
 <div class="pq-toolbar">
-  <div class="segmented" role="radiogroup" aria-label="Filtre">
+  <div class="pq-segmented" role="radiogroup" aria-label="Filtre">
     <button type="button" [class.on]="filter() === 'pending'" (click)="filter.set('pending')">
       À traiter
     </button>
@@ -25,9 +25,9 @@
       <header>
         <div>
           <strong>{{ req.agent_name }}</strong>
-          <span class="muted">
-            · {{ categoryLabels[req.category] }} du {{ req.target_date | date: 'dd/MM/yyyy' }}</span
-          >
+          <p class="muted">
+            {{ categoryLabels[req.category] }} du {{ req.target_date | date: 'dd/MM/yyyy' }}
+          </p>
         </div>
         <span class="pq-badge" [attr.data-status]="req.status">{{
           statusLabels[req.status ?? '']

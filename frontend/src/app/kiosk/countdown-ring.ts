@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * 30-second countdown drawn as a rounded square around the kiosk QR card; turns coral in the
+ * Countdown drawn as a rounded square around the kiosk QR card; turns coral in the
  * last 5 seconds. It stays outside the card so it never touches the QR quiet zone (a circle
  * crossed the card corners and hindered scanning).
  */
@@ -42,7 +42,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       stroke-width: 1.6;
     }
     .track {
-      stroke: rgb(255 255 255 / 0.12);
+      stroke: var(--pq-border-strong);
     }
     .bar {
       stroke: var(--pq-highlight);
@@ -65,7 +65,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class CountdownRing {
-  /** 1 → 0 over the 30-second window. */
+  /** 1 → 0 over the validity window of the QR. */
   readonly fraction = input.required<number>();
   readonly remaining = input.required<number>();
 }

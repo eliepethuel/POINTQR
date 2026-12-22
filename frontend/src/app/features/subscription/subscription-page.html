@@ -7,7 +7,7 @@
 @if (state.value(); as s) {
   <section class="pq-card status" [class]="'is-' + s.status">
     <div>
-      <p class="eyebrow">Offre actuelle</p>
+      <p class="muted">Offre actuelle</p>
       <h2>{{ s.offer?.name ?? 'Aucune offre' }}</h2>
       @if (s.offer) {
         <p class="muted">{{ priceOf(s.offer) }}</p>
@@ -50,16 +50,16 @@
     </div>
   </section>
 
-  <section class="usage">
-    @for (limit of s.usage; track limit.resource; let i = $index) {
-      <article class="pq-card meter" pqRevealOnScroll [revealIndex]="i" [class]="tone(limit)">
-        <p class="eyebrow">{{ resourceLabels[limit.resource] }}</p>
-        <p class="figure pq-mono">
-          {{ limit.used }}<span> / {{ limitOf(limit.limit) }}</span>
-        </p>
+  <section class="pq-stats" aria-label="Usage de l'offre">
+    @for (limit of s.usage; track limit.resource) {
+      <div class="pq-stat meter" [class]="tone(limit)">
+        <span>{{ resourceLabels[limit.resource] }}</span>
+        <strong
+          >{{ limit.used }} <small>/ {{ limitOf(limit.limit) }}</small></strong
+        >
         @if (limit.limit) {
           <div
-            class="bar"
+            class="pq-meter"
             role="progressbar"
             [attr.aria-valuenow]="percent(limit)"
             aria-valuemin="0"
@@ -70,11 +70,11 @@
           </div>
         }
         @if (limit.blocked) {
-          <p class="hint">Limite atteinte : les ajouts sont bloqués.</p>
+          <small>Limite atteinte : les ajouts sont bloqués.</small>
         } @else if (tone(limit) === 'warn') {
-          <p class="hint">Plus de 80 % utilisés.</p>
+          <small>Plus de 80 % utilisés.</small>
         }
-      </article>
+      </div>
     }
   </section>
 
