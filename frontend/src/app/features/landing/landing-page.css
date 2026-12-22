@@ -63,6 +63,7 @@ article p,
   font: 700 1.25rem / 44px var(--pq-font-display);
   color: var(--pq-text);
   text-decoration: none;
+  white-space: nowrap;
 }
 .brand span {
   color: var(--pq-accent);
@@ -108,8 +109,7 @@ article p,
   opacity: 0.09;
   mask-image: radial-gradient(75% 70% at 70% 50%, #000, transparent);
 }
-.hero-text,
-.hero-visual {
+.hero-text {
   position: relative;
 }
 .kicker {
@@ -165,69 +165,8 @@ article p,
   font-size: 0.875rem;
   color: var(--pq-text-muted);
 }
-.hero-visual {
-  display: grid;
-  place-items: center;
-  padding-bottom: 58px;
-}
-.kiosk {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 20px 20px 18px;
-  width: min(34vw, 380px);
-  border-radius: 24px;
-  background: var(--pq-surface);
-  border: 1px solid var(--pq-border-strong);
-  box-shadow: var(--pq-shadow);
-}
-.kiosk pq-qr-canvas {
-  width: 100%;
-  border-radius: 14px;
-}
-.kiosk-label,
-.kiosk-hint {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--pq-text-muted);
-}
-.kiosk-hint {
-  color: var(--pq-text);
-  font-weight: 600;
-}
-/* The confirmation lands once, after the QR: the product in one gesture. */
-.toast-card {
-  position: absolute;
-  bottom: 0;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  width: max-content;
-  max-width: 94%;
-  padding: 12px 16px;
-  border-radius: var(--pq-radius-lg);
-  background: var(--pq-raised);
-  border: 1px solid var(--pq-border-strong);
-  box-shadow: var(--pq-shadow);
-  animation: land 380ms 700ms var(--pq-ease-out-expo) backwards;
-}
-.toast-card strong {
-  font-size: 0.9375rem;
-}
-.toast-card p {
-  margin: 2px 0 0;
-  font-size: 0.8125rem;
-  color: var(--pq-text-muted);
-}
-.toast-card .ok {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--pq-success);
-  color: var(--pq-bg);
+pq-hero-scene {
+  justify-self: center;
 }
 @keyframes land {
   from {
@@ -321,10 +260,24 @@ article p,
 }
 
 /* 06–09 · one shape per kind of content */
-.grid-3 {
+/* A wide card and a narrow one on each line, the wide one changing side. */
+.bento {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 36px 40px;
+  gap: 16px;
+}
+.feature {
+  padding: 12px 12px 22px;
+}
+.feature.wide {
+  grid-column: span 2;
+}
+.feature h3 {
+  margin: 18px 10px 6px;
+}
+.feature p {
+  max-width: 60ch;
+  margin-inline: 10px;
 }
 .grid-4 {
   display: grid;
@@ -334,20 +287,6 @@ article p,
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 28px 48px;
-}
-.feature {
-  display: flex;
-  gap: 16px;
-}
-.icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--pq-accent-soft);
-  color: var(--pq-accent-text);
 }
 .spaces {
   display: grid;
@@ -536,9 +475,11 @@ article p,
   justify-items: center;
   text-align: center;
 }
-.cta pq-brand-mark {
-  width: 84px;
-  margin-bottom: 24px;
+.cta pq-brand-mark,
+.mark-room {
+  width: 132px;
+  aspect-ratio: 1;
+  margin-bottom: 28px;
 }
 .cta p {
   max-width: 620px;
@@ -594,7 +535,7 @@ article p,
   .plans,
   .benefits,
   .how ol,
-  .grid-3 {
+  .bento {
     grid-template-columns: repeat(2, 1fr);
   }
   .grid-4 {
@@ -619,8 +560,8 @@ article p,
   .hero::before {
     inset: 45% 0 0;
   }
-  .kiosk {
-    width: min(78vw, 320px);
+  pq-hero-scene {
+    max-width: 420px;
   }
   .versus {
     grid-template-columns: minmax(0, 1fr);
@@ -665,9 +606,12 @@ article p,
   }
 }
 @media (max-width: 600px) {
+  .feature.wide {
+    grid-column: auto;
+  }
   .plans,
   .grid-2,
-  .grid-3,
+  .bento,
   .grid-4,
   .how ol {
     grid-template-columns: minmax(0, 1fr);
@@ -716,14 +660,30 @@ article p,
     padding: 0 0 0 18px;
   }
 }
+/* The smallest phones: the bar holds on one line. */
+@media (max-width: 359px) {
+  .nav {
+    gap: 6px;
+  }
+  .nav .brand {
+    font-size: 1.1rem;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+  .nav-actions .pq-btn-highlight {
+    padding: 0 9px;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .word > span,
-  .toast-card,
   .nav nav.open {
     animation: none;
   }
 }
-:host-context([data-motion='reduced']) :is(.word > span, .toast-card, .nav nav.open) {
+:host-context([data-motion='reduced']) :is(.word > span, .nav nav.open) {
   animation: none;
 }
 
