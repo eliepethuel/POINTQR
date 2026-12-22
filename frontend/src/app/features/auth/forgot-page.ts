@@ -18,7 +18,7 @@ import { AuthLayout } from './auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.css',
   template: `
-    <pq-auth-layout labelledby="forgot-title">
+    <pq-auth-layout labelledby="forgot-title" scene="lock">
       <h1 id="forgot-title">Mot de passe oublié</h1>
       @if (sent()) {
         <p class="lead" role="status">

@@ -1,20 +1,23 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import { BrandMark } from '../../shared/ui/brand-mark';
+import { Solid, type SolidKind } from '../../shared/solid';
 
 /**
  * Frame of every page around the account (sign-in, sign-up, activation, joining, contact): the
- * form on one side, the brand and what protects the user on the other. The brand side only
- * exists where the screen has room for it: on a phone the form comes first, alone.
+ * form on one side, an object of the page and what protects the user on the other. That side only
+ * exists where the screen has room for it: on a phone the object is small, beside the logo.
  */
 @Component({
   selector: 'pq-auth-layout',
-  imports: [BrandMark],
+  imports: [Solid],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
       <div class="side">
-        <a class="brand" href="/">Point<span>QR</span></a>
+        <div class="top">
+          <a class="brand" href="/">Point<span>QR</span></a>
+          <pq-solid [class.pq-shake]="shake()" [kind]="scene()" [built]="built()" />
+        </div>
         <section
           [class.wide]="wide()"
           [class.pq-shake]="shake()"
@@ -24,7 +27,7 @@ import { BrandMark } from '../../shared/ui/brand-mark';
         </section>
       </div>
       <aside aria-label="PointQR en bref">
-        <pq-brand-mark />
+        <pq-solid [class.pq-shake]="shake()" [kind]="scene()" [built]="built()" [follows]="true" />
         <p class="line">Le pointage qui ne ment pas.</p>
         <ul>
           <li>L’heure enregistrée est celle de PointQR, jamais celle du téléphone.</li>
@@ -47,8 +50,16 @@ import { BrandMark } from '../../shared/ui/brand-mark';
       padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
         max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .top pq-solid {
+      width: 72px;
+      margin-block: -6px;
+    }
     .brand {
-      justify-self: start;
       display: inline-block;
       font: 700 1.25rem / 44px var(--pq-font-display);
       color: var(--pq-text);
@@ -64,7 +75,8 @@ import { BrandMark } from '../../shared/ui/brand-mark';
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
-      animation: enter var(--pq-dur-slow) var(--pq-ease-out-expo) backwards;
+      transform-origin: 50% 0;
+      animation: enter 620ms var(--pq-ease-out-expo) backwards;
     }
     section.wide {
       width: min(560px, 100%);
@@ -75,7 +87,7 @@ import { BrandMark } from '../../shared/ui/brand-mark';
     @keyframes enter {
       from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: perspective(900px) translateY(24px) rotateX(-12deg);
       }
     }
     @media (min-width: 600px) {
@@ -101,8 +113,12 @@ import { BrandMark } from '../../shared/ui/brand-mark';
         background: var(--pq-surface);
         border-left: 1px solid var(--pq-border);
       }
-      pq-brand-mark {
-        width: min(200px, 24vh);
+      .top pq-solid {
+        display: none;
+      }
+      aside pq-solid {
+        width: min(100%, 440px, 46vh);
+        margin: -24px 0 -20px -24px;
       }
       .line {
         margin: 0;
@@ -136,9 +152,17 @@ import { BrandMark } from '../../shared/ui/brand-mark';
       }
     }
     @media (min-width: 900px) and (max-height: 620px) {
-      pq-brand-mark {
+      aside pq-solid {
         display: none;
       }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      section {
+        animation: none;
+      }
+    }
+    :host-context([data-motion='reduced']) section {
+      animation: none;
     }
   `,
 })
@@ -148,4 +172,7 @@ export class AuthLayout {
   /** For the longer forms, whose fields sit two by two. */
   readonly wide = input(false);
   readonly shake = input(false);
+  /** The object of the page, and how much of it is built (steps of a form). */
+  readonly scene = input<SolidKind>('logo');
+  readonly built = input(1);
 }

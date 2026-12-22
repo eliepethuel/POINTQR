@@ -22,7 +22,7 @@ const TOPICS: { value: TopicEnum; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth/login-page.css', './contact-page.css'],
   template: `
-    <pq-auth-layout labelledby="contact-title" [wide]="true">
+    <pq-auth-layout labelledby="contact-title" scene="chat" [wide]="true">
       <h1 id="contact-title">Parlons de votre pointage</h1>
       @if (sent()) {
         <p class="lead" role="status">
