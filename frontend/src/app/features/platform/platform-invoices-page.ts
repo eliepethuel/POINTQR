@@ -50,7 +50,7 @@ const MAX_ROWS = 500;
         (ngModelChange)="search.set($event)"
       />
       <select
-        class="pq-input"
+        class="pq-input year"
         aria-label="Année"
         [ngModel]="year()"
         (ngModelChange)="year.set(+$event)"
@@ -98,7 +98,7 @@ const MAX_ROWS = 500;
               <th>Paiement</th>
               <th class="num">HT</th>
               <th class="num">TTC</th>
-              <th></th>
+              <th class="num">Facture</th>
             </tr>
           </thead>
           <tbody>
@@ -120,9 +120,19 @@ const MAX_ROWS = 500;
                 </td>
                 <td class="num pq-mono">{{ i.amount_ht | number: '1.0-0' }}</td>
                 <td class="num pq-mono">{{ i.amount_ttc | number: '1.0-0' }}</td>
-                <td>
-                  <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="pdf(i)">
-                    PDF
+                <td class="num">
+                  <button
+                    type="button"
+                    class="pq-btn pq-btn-sm"
+                    title="Télécharger la facture en PDF"
+                    [attr.aria-label]="'Télécharger la facture ' + i.number + ' en PDF'"
+                    [disabled]="downloading() === i.id"
+                    (click)="pdf(i)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
+                    </svg>
+                    Télécharger
                   </button>
                 </td>
               </tr>
@@ -156,6 +166,20 @@ const MAX_ROWS = 500;
     }
     .search {
       flex: 1 1 280px;
+    }
+    .year {
+      flex: 0 0 120px;
+      width: auto;
+    }
+    .pq-btn svg {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
     .totals {
       display: grid;
@@ -197,6 +221,9 @@ export class PlatformInvoicesPage {
   protected readonly year = signal(this.thisYear);
   protected readonly search = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
 
+  /** The invoice being fetched. */
+  protected readonly downloading = signal<string | null>(null);
+
   protected readonly invoices = resource({
     params: () => ({ year: this.year(), search: this.search().trim() || undefined }),
     loader: ({ params }) =>
@@ -217,11 +244,15 @@ export class PlatformInvoicesPage {
   }
 
   protected async pdf(invoice: PlatformInvoice): Promise<void> {
+    this.downloading.set(invoice.id);
     try {
       const blob = await this.api.invoke(platformInvoicePdf, { id: invoice.id });
       save(blob, `facture-${invoice.number}.pdf`);
+      this.toast.success(`Facture ${invoice.number} téléchargée.`);
     } catch (err) {
       this.toast.error(problemMessage(err, 'PDF indisponible.'));
+    } finally {
+      this.downloading.set(null);
     }
   }
 

@@ -96,6 +96,8 @@ SIMPLE_JWT = {
 REFRESH_COOKIE_SECURE = env.bool("REFRESH_COOKIE_SECURE", default=not DEBUG)
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = timedelta(minutes=15)
+# Trying again while locked does not start the 15 minutes over: the announced time is the real one.
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
 # An account is locked for the address that fails, not for its owner elsewhere. Locking by IP alone
 # would lock a whole office behind one NAT address; IPs are rate-limited by DRF.
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]

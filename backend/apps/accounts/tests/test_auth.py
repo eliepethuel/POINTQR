@@ -1,7 +1,11 @@
 """Login, MFA (ENF-09), lockout after 5 failures (ENF-11), refresh rotation (ENF-10)."""
 
+from datetime import timedelta
+
 import pytest
+from axes.models import AccessAttempt
 from django.urls import reverse
+from django.utils import timezone
 from django_otp.oath import TOTP
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework.settings import api_settings
@@ -118,6 +122,29 @@ def test_guessing_from_many_addresses_ends_up_locked(company_x, settings):
     for n in range(8):
         assert _login(f"203.0.113.{n}", "wrong").status_code == 401
     assert _login("198.51.100.4", PASSWORD).json()["code"] == "account_locked"
+    assert _login("198.51.100.4", PASSWORD).json()["retry_after"] > 0
+
+
+def test_trying_again_while_locked_shows_the_time_left(company_x):
+    make_user(company_x, Role.AGENT, username="patron")
+    for _ in range(5):
+        locked = _login("203.0.113.9", "wrong")
+    assert locked.status_code == 429
+    assert 890 <= locked.json()["retry_after"] <= 900
+    assert "15 minutes" in locked.json()["detail"]
+
+    AccessAttempt.objects.update(attempt_time=timezone.now() - timedelta(minutes=5))
+    for password in ("wrong", PASSWORD):  # a new try does not start the 15 minutes over
+        again = _login("203.0.113.9", password)
+        assert again.status_code == 429
+        assert 590 <= again.json()["retry_after"] <= 600
+        assert again["Retry-After"] == str(again.json()["retry_after"])
+        assert "10 minutes" in again.json()["detail"]
+
+    AccessAttempt.objects.update(attempt_time=timezone.now() - timedelta(minutes=14, seconds=30))
+    assert "moins d'une minute" in _login("203.0.113.9", "wrong").json()["detail"]
+    AccessAttempt.objects.update(attempt_time=timezone.now() - timedelta(minutes=15, seconds=1))
+    assert _login("203.0.113.9", PASSWORD).status_code == 200
 
 
 def test_a_whole_team_joins_from_one_office(company_x):
