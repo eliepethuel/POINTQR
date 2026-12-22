@@ -23,8 +23,6 @@
   --pq-highlight: var(--pq-highlight-solid);
   --pq-success: #3ddc97;
   --pq-danger: #ff6b4a;
-  --pq-glass: rgb(26 28 43 / 0.62);
-  --pq-grain-opacity: 0.06;
 
   /* Neutrals: a field sinks into its card, a menu floats above it */
   --pq-field: #131523;
@@ -126,8 +124,6 @@
   --pq-highlight: color-mix(in srgb, var(--pq-highlight-solid) 40%, black);
   --pq-success: #0c7a50;
   --pq-danger: #c23616;
-  --pq-glass: rgb(255 255 255 / 0.7);
-  --pq-grain-opacity: 0.03;
   --pq-shadow-sm: 0 1px 2px rgb(14 15 26 / 0.06);
   --pq-shadow: 0 16px 48px -16px rgb(14 15 26 / 0.28), 0 2px 8px rgb(14 15 26 / 0.06);
 }

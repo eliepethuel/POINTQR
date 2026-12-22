@@ -27,7 +27,7 @@ import { Session } from '../../core/auth/session';
 import { DashboardSocket, type LiveEvent } from '../../core/realtime/dashboard-socket';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
-import { CountUp, MotionService, loadFlip } from '../../shared/motion';
+import { CountUp, MotionService } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
@@ -247,7 +247,7 @@ export class DashboardPage {
       refusal_code: String(p['refusal_code'] ?? ''),
       fresh: true,
     };
-    void this.animateFeed(() =>
+    this.animateFeed(() =>
       this.feed.set([item, ...this.feedItems().map((i) => ({ ...i, fresh: false }))].slice(0, 25)),
     );
     // KPIs are recomputed server side; batch reloads when check-ins pour in at 07:30.
@@ -255,16 +255,24 @@ export class DashboardPage {
     this.reloadTimer = setTimeout(() => this.data.reload(), 2500);
   }
 
-  /** New check-ins slide in at the top while the others move down (GSAP Flip). */
-  private async animateFeed(update: () => void): Promise<void> {
+  /** New check-ins arrive at the top while the others slide down to their new place. */
+  private animateFeed(update: () => void): void {
     const list = this.feedList()?.nativeElement;
     if (!list || this.motion.reduced()) {
       update();
       return;
     }
-    const { Flip } = await loadFlip();
-    const state = Flip.getState(list.children);
+    const before = new Map([...list.children].map((el) => [el, el.getBoundingClientRect().top]));
     update();
-    requestAnimationFrame(() => Flip.from(state, { duration: 0.35, ease: 'expo.out' }));
+    requestAnimationFrame(() => {
+      for (const [el, top] of before) {
+        const shift = top - el.getBoundingClientRect().top;
+        if (!shift || !el.isConnected) continue;
+        el.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], {
+          duration: 320,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        });
+      }
+    });
   }
 }

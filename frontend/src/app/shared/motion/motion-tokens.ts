@@ -9,16 +9,6 @@ export const DURATION = {
 
 export type DurationToken = keyof typeof DURATION;
 
-/** GSAP easing names matching the CSS cubic-bezier tokens. */
-export const EASE = {
-  outExpo: 'expo.out',
-  outBack: 'back.out(1.4)',
-  inOutQuart: 'power4.inOut',
-  spring: 'elastic.out(1, 0.6)',
-} as const;
-
-export type EaseToken = keyof typeof EASE;
-
 /** Default delay between siblings in staggered entrances (ms). */
 export const STAGGER_MS = 35;
 

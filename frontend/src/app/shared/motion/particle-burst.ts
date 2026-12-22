@@ -53,7 +53,10 @@ export class ParticleBurst {
       canvas.height = canvas.clientHeight * ratio;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const colors = ['#3DDC97', '#D4FF3A', '#7C5CFF', '#F4F4F6'];
+      const style = getComputedStyle(canvas);
+      const colors = ['--pq-success', '--pq-highlight-solid', '--pq-accent', '--pq-text'].map(
+        (name) => style.getPropertyValue(name).trim(),
+      );
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       // Fewer, slower particles on a phone or a modest device; the burst fits its canvas.
@@ -68,7 +71,7 @@ export class ParticleBurst {
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           size: (3 + Math.random() * 4) * ratio,
-          color: colors[i % colors.length] ?? '#3DDC97',
+          color: colors[i % colors.length] ?? 'currentColor',
         };
       });
       const start = performance.now();
