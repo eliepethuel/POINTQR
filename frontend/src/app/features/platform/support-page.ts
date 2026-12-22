@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { AuthLayout } from '../auth/auth-layout';
 
 /**
  * Opens a support access in this tab (EF-48). The token comes in the URL fragment, which the
@@ -10,23 +11,20 @@ import { problemMessage } from '../../core/http/problem';
  */
 @Component({
   selector: 'pq-support-page',
-  imports: [RouterLink],
+  imports: [AuthLayout, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../auth/login-page.css',
   template: `
-    <main class="login pq-grain">
-      <section class="card pq-glass" aria-labelledby="support-title">
-        <a class="brand" href="/">Point<span>QR</span></a>
-        @if (error(); as message) {
-          <h1 id="support-title">Accès d'assistance impossible</h1>
-          <p class="pq-error-text" role="alert">{{ message }}</p>
-          <a class="pq-btn" routerLink="/plateforme">Retour à la console</a>
-        } @else {
-          <h1 id="support-title">Ouverture de l'accès d'assistance…</h1>
-          <p class="lead">Lecture seule, inscrite au journal d'audit du client.</p>
-        }
-      </section>
-    </main>
+    <pq-auth-layout labelledby="support-title">
+      @if (error(); as message) {
+        <h1 id="support-title">Accès d'assistance impossible</h1>
+        <p class="pq-error-text" role="alert">{{ message }}</p>
+        <a class="pq-btn" routerLink="/plateforme">Retour à la console</a>
+      } @else {
+        <h1 id="support-title">Ouverture de l'accès d'assistance…</h1>
+        <p class="lead">Lecture seule, inscrite au journal d'audit du client.</p>
+      }
+    </pq-auth-layout>
   `,
 })
 export class SupportPage {

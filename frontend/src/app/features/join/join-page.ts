@@ -15,6 +15,7 @@ import { authJoinCheck } from '../../api/fn/auth/auth-join-check';
 import type { JoinResult } from '../../api/models/join-result';
 import { problemMessage } from '../../core/http/problem';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { AuthLayout } from '../auth/auth-layout';
 
 /**
  * An employee joins their company with the collective QR or code shown by an administrator
@@ -22,170 +23,166 @@ import { RevealPassword } from '../../shared/ui/reveal-password';
  */
 @Component({
   selector: 'pq-join-page',
-  imports: [FormsModule, RouterLink, RevealPassword],
+  imports: [AuthLayout, FormsModule, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth/login-page.css', '../signup/signup-page.css'],
   template: `
-    <main class="login pq-grain">
-      <div class="pq-aurora" aria-hidden="true"></div>
-      <section class="card pq-glass pq-pop-in" aria-labelledby="join-title">
-        <a class="brand" href="/">Point<span>QR</span></a>
-        @if (done(); as d) {
-          @if (d.state === 'confirm_email') {
-            <h1 id="join-title">Confirmez votre adresse</h1>
-            <p class="lead">
-              Un lien vient d'être envoyé à <strong>{{ d.username }}</strong>. Ouvrez-le dans les 48
-              heures : votre accès sera activé aussitôt.
-            </p>
-          } @else {
-            <h1 id="join-title">Demande envoyée</h1>
-            <p class="lead">
-              Un administrateur de {{ info.value()?.company }} va valider votre adhésion. Vous
-              recevrez un e-mail ; vous pourrez alors pointer.
-            </p>
-          }
+    <pq-auth-layout labelledby="join-title">
+      @if (done(); as d) {
+        @if (d.state === 'confirm_email') {
+          <h1 id="join-title">Confirmez votre adresse</h1>
           <p class="lead">
-            Votre identifiant : <strong class="pq-mono">{{ d.username }}</strong> · code entreprise
-            <strong class="pq-mono">{{ companyCode }}</strong>
+            Un lien vient d'être envoyé à <strong>{{ d.username }}</strong>. Ouvrez-le dans les 48
+            heures : votre accès sera activé aussitôt.
           </p>
-          <a
-            class="pq-btn pq-btn-highlight submit"
-            routerLink="/connexion"
-            [queryParams]="{ entreprise: companyCode, identifiant: d.username }"
-            >Se connecter</a
-          >
-        } @else if (manual()) {
-          <h1 id="join-title">Rejoindre mon entreprise</h1>
-          <p class="lead">Saisissez les codes affichés par votre administrateur.</p>
-          <form class="form" (ngSubmit)="useCodes()" #codes="ngForm">
-            <label class="pq-field">
-              <span class="pq-label">Code entreprise</span>
-              <input
-                class="pq-input glow pq-mono"
-                name="company"
-                [(ngModel)]="companyCode"
-                maxlength="12"
-                required
-              />
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Code d'adhésion</span>
-              <input
-                class="pq-input glow pq-mono"
-                name="code"
-                [(ngModel)]="code"
-                maxlength="12"
-                required
-              />
-            </label>
-            <button class="pq-btn pq-btn-highlight submit" type="submit" [disabled]="!codes.valid">
-              Continuer
-            </button>
-          </form>
-        } @else if (info.isLoading()) {
-          <p class="lead">Vérification du code…</p>
-        } @else if (info.error()) {
-          <h1 id="join-title">Code inutilisable</h1>
-          <p class="pq-error-text" role="alert">{{ infoError() }}</p>
-          <button type="button" class="pq-btn" (click)="manual.set(true)">
-            Saisir un autre code
-          </button>
-        } @else if (info.value(); as i) {
-          <h1 id="join-title">Rejoindre {{ i.company }}</h1>
+        } @else {
+          <h1 id="join-title">Demande envoyée</h1>
           <p class="lead">
-            Créez votre accès PointQR. Un administrateur validera votre adhésion avant votre premier
-            pointage.
+            Un administrateur de {{ info.value()?.company }} va valider votre adhésion. Vous
+            recevrez un e-mail ; vous pourrez alors pointer.
           </p>
-          <form class="form" (ngSubmit)="submit()" #form="ngForm">
-            <div class="pair">
-              <label class="pq-field">
-                <span class="pq-label">Nom</span>
-                <input
-                  class="pq-input glow"
-                  name="last_name"
-                  [(ngModel)]="lastName"
-                  autocomplete="family-name"
-                  required
-                />
-              </label>
-              <label class="pq-field">
-                <span class="pq-label">Prénoms</span>
-                <input
-                  class="pq-input glow"
-                  name="first_names"
-                  [(ngModel)]="firstNames"
-                  autocomplete="given-name"
-                  required
-                />
-              </label>
-            </div>
-            <label class="pq-field">
-              <span class="pq-label">E-mail (ce sera votre identifiant)</span>
-              <input
-                class="pq-input glow"
-                type="email"
-                name="email"
-                [(ngModel)]="email"
-                autocomplete="email"
-                required
-                email
-              />
-              @if (i.email_domain) {
-                <span class="hint"
-                  >Avec une adresse en &#64;{{ i.email_domain }}, votre accès est validé dès la
-                  confirmation de l'e-mail.</span
-                >
-              }
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Téléphone (facultatif)</span>
-              <input
-                class="pq-input glow"
-                type="tel"
-                name="phone"
-                [(ngModel)]="phone"
-                autocomplete="tel"
-              />
-            </label>
-            <div class="pair">
-              <label class="pq-field">
-                <span class="pq-label">Mot de passe</span>
-                <input
-                  class="pq-input glow"
-                  type="password"
-                  name="password"
-                  [(ngModel)]="password"
-                  autocomplete="new-password"
-                  minlength="10"
-                  required
-                />
-              </label>
-              <label class="pq-field">
-                <span class="pq-label">Confirmation</span>
-                <input
-                  class="pq-input glow"
-                  type="password"
-                  name="confirm"
-                  [(ngModel)]="confirm"
-                  autocomplete="new-password"
-                  required
-                />
-              </label>
-            </div>
-            @if (error(); as message) {
-              <p class="pq-error-text" role="alert">{{ message }}</p>
-            }
-            <button
-              class="pq-btn pq-btn-highlight submit"
-              type="submit"
-              [disabled]="busy() || !form.valid"
-            >
-              {{ busy() ? 'Envoi…' : 'Rejoindre' }}
-            </button>
-          </form>
         }
-      </section>
-    </main>
+        <p class="lead">
+          Votre identifiant : <strong class="pq-mono">{{ d.username }}</strong> · code entreprise
+          <strong class="pq-mono">{{ companyCode }}</strong>
+        </p>
+        <a
+          class="pq-btn pq-btn-primary submit"
+          routerLink="/connexion"
+          [queryParams]="{ entreprise: companyCode, identifiant: d.username }"
+          >Se connecter</a
+        >
+      } @else if (manual()) {
+        <h1 id="join-title">Rejoindre mon entreprise</h1>
+        <p class="lead">Saisissez les codes affichés par votre administrateur.</p>
+        <form class="form" (ngSubmit)="useCodes()" #codes="ngForm">
+          <label class="pq-field">
+            <span class="pq-label">Code entreprise</span>
+            <input
+              class="pq-input pq-mono"
+              name="company"
+              [(ngModel)]="companyCode"
+              maxlength="12"
+              required
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Code d'adhésion</span>
+            <input
+              class="pq-input pq-mono"
+              name="code"
+              [(ngModel)]="code"
+              maxlength="12"
+              required
+            />
+          </label>
+          <button class="pq-btn pq-btn-primary submit" type="submit" [disabled]="!codes.valid">
+            Continuer
+          </button>
+        </form>
+      } @else if (info.isLoading()) {
+        <p class="lead">Vérification du code…</p>
+      } @else if (info.error()) {
+        <h1 id="join-title">Code inutilisable</h1>
+        <p class="pq-error-text" role="alert">{{ infoError() }}</p>
+        <button type="button" class="pq-btn" (click)="manual.set(true)">
+          Saisir un autre code
+        </button>
+      } @else if (info.value(); as i) {
+        <h1 id="join-title">Rejoindre {{ i.company }}</h1>
+        <p class="lead">
+          Créez votre accès PointQR. Un administrateur validera votre adhésion avant votre premier
+          pointage.
+        </p>
+        <form class="form" (ngSubmit)="submit()" #form="ngForm">
+          <div class="pair">
+            <label class="pq-field">
+              <span class="pq-label">Nom</span>
+              <input
+                class="pq-input"
+                name="last_name"
+                [(ngModel)]="lastName"
+                autocomplete="family-name"
+                required
+              />
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Prénoms</span>
+              <input
+                class="pq-input"
+                name="first_names"
+                [(ngModel)]="firstNames"
+                autocomplete="given-name"
+                required
+              />
+            </label>
+          </div>
+          <label class="pq-field">
+            <span class="pq-label">E-mail (ce sera votre identifiant)</span>
+            <input
+              class="pq-input"
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              autocomplete="email"
+              required
+              email
+            />
+            @if (i.email_domain) {
+              <span class="hint"
+                >Avec une adresse en &#64;{{ i.email_domain }}, votre accès est validé dès la
+                confirmation de l'e-mail.</span
+              >
+            }
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Téléphone (facultatif)</span>
+            <input
+              class="pq-input"
+              type="tel"
+              name="phone"
+              [(ngModel)]="phone"
+              autocomplete="tel"
+            />
+          </label>
+          <div class="pair">
+            <label class="pq-field">
+              <span class="pq-label">Mot de passe</span>
+              <input
+                class="pq-input"
+                type="password"
+                name="password"
+                [(ngModel)]="password"
+                autocomplete="new-password"
+                minlength="10"
+                required
+              />
+            </label>
+            <label class="pq-field">
+              <span class="pq-label">Confirmation</span>
+              <input
+                class="pq-input"
+                type="password"
+                name="confirm"
+                [(ngModel)]="confirm"
+                autocomplete="new-password"
+                required
+              />
+            </label>
+          </div>
+          @if (error(); as message) {
+            <p class="pq-error-text" role="alert">{{ message }}</p>
+          }
+          <button
+            class="pq-btn pq-btn-primary submit"
+            type="submit"
+            [disabled]="busy() || !form.valid"
+          >
+            {{ busy() ? 'Envoi…' : 'Rejoindre' }}
+          </button>
+        </form>
+      }
+    </pq-auth-layout>
   `,
 })
 export class JoinPage {

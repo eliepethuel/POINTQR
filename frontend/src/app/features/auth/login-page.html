@@ -1,145 +1,138 @@
-<main class="login pq-grain">
-  <div class="pq-aurora" aria-hidden="true"></div>
-
-  <section class="card pq-glass pq-pop-in" [class.pq-shake]="shake()" aria-labelledby="login-title">
-    <a class="brand" href="/">Point<span>QR</span></a>
-
-    @switch (step()?.kind) {
-      @case ('mfa_required') {
-        <h1 id="login-title">Vérification en deux étapes</h1>
-        <p class="lead">Saisissez le code à 6 chiffres de votre application d'authentification.</p>
-        <pq-otp-input [disabled]="busy()" [shake]="shake()" (completed)="verify($event)" />
-        <button type="button" class="pq-btn pq-btn-ghost link" (click)="back()">
-          Changer de compte
-        </button>
+<pq-auth-layout labelledby="login-title" [shake]="shake()">
+  @switch (step()?.kind) {
+    @case ('mfa_required') {
+      <h1 id="login-title">Vérification en deux étapes</h1>
+      <p class="lead">Saisissez le code à 6 chiffres de votre application d'authentification.</p>
+      <pq-otp-input [disabled]="busy()" [shake]="shake()" (completed)="verify($event)" />
+      <button type="button" class="pq-btn pq-btn-ghost link" (click)="back()">
+        Changer de compte
+      </button>
+    }
+    @case ('mfa_setup') {
+      <h1 id="login-title">Activez la double authentification</h1>
+      <p class="lead">
+        Obligatoire pour les administrateurs et le service RH. Scannez ce code avec Google
+        Authenticator, Microsoft Authenticator ou FreeOTP, puis saisissez le code affiché.
+      </p>
+      @if (qrDataUrl(); as qr) {
+        <img
+          class="qr"
+          [src]="qr"
+          width="220"
+          height="220"
+          alt="QR code d'enrôlement de l'authentificateur"
+        />
       }
-      @case ('mfa_setup') {
-        <h1 id="login-title">Activez la double authentification</h1>
-        <p class="lead">
-          Obligatoire pour les administrateurs et le service RH. Scannez ce code avec Google
-          Authenticator, Microsoft Authenticator ou FreeOTP, puis saisissez le code affiché.
-        </p>
-        @if (qrDataUrl(); as qr) {
-          <img
-            class="qr"
-            [src]="qr"
-            width="220"
-            height="220"
-            alt="QR code d'enrôlement de l'authentificateur"
-          />
+      @if (step(); as s) {
+        @if (s.kind === 'mfa_setup') {
+          <p class="secret">
+            Clé manuelle : <code class="pq-mono">{{ s.secret }}</code>
+          </p>
         }
-        @if (step(); as s) {
-          @if (s.kind === 'mfa_setup') {
-            <p class="secret">
-              Clé manuelle : <code class="pq-mono">{{ s.secret }}</code>
-            </p>
-          }
-        }
-        <pq-otp-input [disabled]="busy()" [shake]="shake()" (completed)="verify($event)" />
-        @if (step(); as s) {
-          @if (s.kind === 'mfa_setup' && s.skipUntil) {
-            <button
-              type="button"
-              class="pq-btn pq-btn-ghost link"
-              [disabled]="busy()"
-              (click)="later()"
-            >
-              Plus tard (au plus tard le {{ s.skipUntil | date: 'dd/MM/yyyy' }})
-            </button>
-          }
-        }
-        <button type="button" class="pq-btn pq-btn-ghost link" (click)="back()">Retour</button>
       }
-      @default {
-        <h1 id="login-title">Connexion</h1>
-        <p class="lead">Le pointage qui ne ment pas.</p>
-        <form class="form" (ngSubmit)="submit()" #form="ngForm">
-          <label class="pq-field">
-            <span class="pq-label">Code entreprise</span>
-            <input
-              class="pq-input glow"
-              name="companyCode"
-              [(ngModel)]="companyCode"
-              autocomplete="organization"
-              placeholder="ex. MINX (vide pour l'équipe PointQR)"
-              maxlength="12"
-            />
-          </label>
-          <label class="pq-field">
-            <span class="pq-label">Identifiant</span>
-            <input
-              class="pq-input glow"
-              name="username"
-              [(ngModel)]="username"
-              autocomplete="username"
-              required
-            />
-          </label>
-          <label class="pq-field">
-            <span class="pq-label">Mot de passe</span>
-            <input
-              class="pq-input glow"
-              type="password"
-              name="password"
-              [(ngModel)]="password"
-              autocomplete="current-password"
-              required
-            />
-          </label>
-          <a
-            class="forgot"
-            routerLink="/mot-de-passe-oublie"
-            [queryParams]="{ entreprise: companyCode || null }"
-            >Mot de passe oublié ?</a
-          >
+      <pq-otp-input [disabled]="busy()" [shake]="shake()" (completed)="verify($event)" />
+      @if (step(); as s) {
+        @if (s.kind === 'mfa_setup' && s.skipUntil) {
           <button
-            class="pq-btn pq-btn-highlight submit"
-            type="submit"
-            pqMagnetic
-            [disabled]="busy() || !form.valid"
+            type="button"
+            class="pq-btn pq-btn-ghost link"
+            [disabled]="busy()"
+            (click)="later()"
           >
-            {{ busy() ? 'Connexion…' : 'Se connecter' }}
+            Plus tard (au plus tard le {{ s.skipUntil | date: 'dd/MM/yyyy' }})
           </button>
-        </form>
-        <p class="lead signup">
-          Pas encore de compte ? <a routerLink="/inscription">Créer mon entreprise</a>
-        </p>
-        <a class="kiosk-link" routerLink="/kiosk">
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="4" y="2" width="16" height="20" rx="2" />
-            <path d="M9 7h2v2H9zM13 7h2v2h-2zM9 11h2v2H9zM13 11h2v2h-2z" />
-            <path d="M11 18h2" />
-          </svg>
-          <span>
-            <strong>Connecter une borne</strong>
-            <small>Cet appareil restera à l'entrée et affichera le QR de pointage.</small>
-          </span>
-        </a>
+        }
       }
+      <button type="button" class="pq-btn pq-btn-ghost link" (click)="back()">Retour</button>
     }
+    @default {
+      <h1 id="login-title">Connexion</h1>
+      <p class="lead">Accédez à votre espace.</p>
+      <form class="form" (ngSubmit)="submit()" #form="ngForm">
+        <label class="pq-field">
+          <span class="pq-label">Code entreprise</span>
+          <input
+            class="pq-input"
+            name="companyCode"
+            [(ngModel)]="companyCode"
+            autocomplete="organization"
+            placeholder="ex. MINX (vide pour l'équipe PointQR)"
+            maxlength="12"
+          />
+        </label>
+        <label class="pq-field">
+          <span class="pq-label">Identifiant</span>
+          <input
+            class="pq-input"
+            name="username"
+            [(ngModel)]="username"
+            autocomplete="username"
+            required
+          />
+        </label>
+        <label class="pq-field">
+          <span class="pq-label">Mot de passe</span>
+          <input
+            class="pq-input"
+            type="password"
+            name="password"
+            [(ngModel)]="password"
+            autocomplete="current-password"
+            required
+          />
+        </label>
+        <a
+          class="forgot"
+          routerLink="/mot-de-passe-oublie"
+          [queryParams]="{ entreprise: companyCode || null }"
+          >Mot de passe oublié ?</a
+        >
+        <button
+          class="pq-btn pq-btn-primary submit"
+          type="submit"
+          [disabled]="busy() || !form.valid"
+        >
+          {{ busy() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </form>
+      <p class="lead signup">
+        Pas encore de compte ? <a routerLink="/inscription">Créer mon entreprise</a>
+      </p>
+      <a class="kiosk-link" routerLink="/kiosk">
+        <svg
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <path d="M9 7h2v2H9zM13 7h2v2h-2zM9 11h2v2H9zM13 11h2v2h-2z" />
+          <path d="M11 18h2" />
+        </svg>
+        <span>
+          <strong>Connecter une borne</strong>
+          <small>Cet appareil restera à l'entrée et affichera le QR de pointage.</small>
+        </span>
+      </a>
+    }
+  }
 
-    @if (error(); as message) {
-      <p class="pq-error-text" role="alert">{{ message }}</p>
+  @if (error(); as message) {
+    <p class="pq-error-text" role="alert">{{ message }}</p>
+  }
+  @if (lock(); as l) {
+    @if (l.over) {
+      <p class="lead" role="status">Vous pouvez réessayer maintenant.</p>
+    } @else {
+      <p class="pq-error-text" role="alert">
+        Compte bloqué après trop d'échecs. Réessayez dans
+        <strong class="time" role="timer" aria-live="off">{{ l.time }}</strong>.
+      </p>
     }
-    @if (lock(); as l) {
-      @if (l.over) {
-        <p class="lead" role="status">Vous pouvez réessayer maintenant.</p>
-      } @else {
-        <p class="pq-error-text" role="alert">
-          Compte bloqué après trop d'échecs. Réessayez dans
-          <strong class="time" role="timer" aria-live="off">{{ l.time }}</strong>.
-        </p>
-      }
-    }
-  </section>
-</main>
+  }
+</pq-auth-layout>

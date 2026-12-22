@@ -15,6 +15,7 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { AuthLayout } from './auth-layout';
 
 /**
  * EF-09: the agent opens the link of their invitation (e-mail or QR shown by HR), chooses a
@@ -23,67 +24,63 @@ import { RevealPassword } from '../../shared/ui/reveal-password';
  */
 @Component({
   selector: 'pq-activation-page',
-  imports: [FormsModule, PasswordRule, RouterLink, RevealPassword],
+  imports: [AuthLayout, FormsModule, PasswordRule, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.css',
   template: `
-    <main class="login pq-grain">
-      <div class="pq-aurora" aria-hidden="true"></div>
-      <section class="card pq-glass pq-pop-in" aria-labelledby="activation-title">
-        <a class="brand" href="/">Point<span>QR</span></a>
-        @if (info.isLoading()) {
-          <p class="lead">Vérification du lien…</p>
-        } @else if (info.error() || !hasLink) {
-          <h1 id="activation-title">Lien inutilisable</h1>
-          <p class="pq-error-text" role="alert">{{ linkError() }}</p>
-          <a class="pq-btn" routerLink="/connexion">Aller à la connexion</a>
-        } @else if (info.value(); as i) {
-          <h1 id="activation-title">Bonjour {{ i.first_name }}</h1>
-          <p class="lead">Choisissez votre mot de passe PointQR chez {{ i.company }}.</p>
-          <p class="lead">
-            Votre identifiant : <strong class="pq-mono">{{ i.username }}</strong>
-          </p>
-          <form class="form" (ngSubmit)="submit()" #form="ngForm">
-            <label class="pq-field">
-              <span class="pq-label">Mot de passe</span>
-              <input
-                class="pq-input glow"
-                type="password"
-                name="password"
-                [(ngModel)]="password"
-                [attr.aria-invalid]="password && !passwordAccepted(password) ? true : null"
-                autocomplete="new-password"
-                minlength="10"
-                required
-              />
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Confirmez le mot de passe</span>
-              <input
-                class="pq-input glow"
-                type="password"
-                name="confirm"
-                [(ngModel)]="confirm"
-                [attr.aria-invalid]="confirm && confirm !== password ? true : null"
-                autocomplete="new-password"
-                required
-              />
-            </label>
-            <pq-password-rule [password]="password" [confirm]="confirm" />
-            @if (error(); as message) {
-              <p class="pq-error-text" role="alert">{{ message }}</p>
-            }
-            <button
-              class="pq-btn pq-btn-highlight submit"
-              type="submit"
-              [disabled]="busy() || !form.valid"
-            >
-              {{ busy() ? 'Enregistrement…' : 'Enregistrer mon mot de passe' }}
-            </button>
-          </form>
-        }
-      </section>
-    </main>
+    <pq-auth-layout labelledby="activation-title">
+      @if (info.isLoading()) {
+        <p class="lead">Vérification du lien…</p>
+      } @else if (info.error() || !hasLink) {
+        <h1 id="activation-title">Lien inutilisable</h1>
+        <p class="pq-error-text" role="alert">{{ linkError() }}</p>
+        <a class="pq-btn" routerLink="/connexion">Aller à la connexion</a>
+      } @else if (info.value(); as i) {
+        <h1 id="activation-title">Bonjour {{ i.first_name }}</h1>
+        <p class="lead">Choisissez votre mot de passe PointQR chez {{ i.company }}.</p>
+        <p class="lead">
+          Votre identifiant : <strong class="pq-mono">{{ i.username }}</strong>
+        </p>
+        <form class="form" (ngSubmit)="submit()" #form="ngForm">
+          <label class="pq-field">
+            <span class="pq-label">Mot de passe</span>
+            <input
+              class="pq-input"
+              type="password"
+              name="password"
+              [(ngModel)]="password"
+              [attr.aria-invalid]="password && !passwordAccepted(password) ? true : null"
+              autocomplete="new-password"
+              minlength="10"
+              required
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Confirmez le mot de passe</span>
+            <input
+              class="pq-input"
+              type="password"
+              name="confirm"
+              [(ngModel)]="confirm"
+              [attr.aria-invalid]="confirm && confirm !== password ? true : null"
+              autocomplete="new-password"
+              required
+            />
+          </label>
+          <pq-password-rule [password]="password" [confirm]="confirm" />
+          @if (error(); as message) {
+            <p class="pq-error-text" role="alert">{{ message }}</p>
+          }
+          <button
+            class="pq-btn pq-btn-primary submit"
+            type="submit"
+            [disabled]="busy() || !form.valid"
+          >
+            {{ busy() ? 'Enregistrement…' : 'Enregistrer mon mot de passe' }}
+          </button>
+        </form>
+      }
+    </pq-auth-layout>
   `,
 })
 export class ActivationPage {

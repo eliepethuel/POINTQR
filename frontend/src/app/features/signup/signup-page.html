@@ -1,267 +1,258 @@
-<main class="login pq-grain">
-  <div class="pq-aurora" aria-hidden="true"></div>
-  <section class="card wide pq-glass pq-pop-in" aria-labelledby="signup-title">
-    <a class="brand" href="/">Point<span>QR</span></a>
-
-    @if (step() === 'sent') {
-      <h1 id="signup-title">Vérifiez votre boîte mail</h1>
-      <p class="lead">
-        Un lien de confirmation vient d'être envoyé à <strong>{{ form.email }}</strong>. Ouvrez-le
-        dans les 48 heures pour créer l'espace de {{ form.legal_name }}.
+<pq-auth-layout labelledby="signup-title" [wide]="true">
+  @if (step() === 'sent') {
+    <h1 id="signup-title">Vérifiez votre boîte mail</h1>
+    <p class="lead">
+      Un lien de confirmation vient d'être envoyé à <strong>{{ form.email }}</strong>. Ouvrez-le
+      dans les 48 heures pour créer l'espace de {{ form.legal_name }}.
+    </p>
+    <p class="lead">Rien reçu ? Regardez dans les indésirables, ou renvoyez le lien.</p>
+    <button type="button" class="pq-btn" [disabled]="busy()" (click)="resend()">
+      {{ busy() ? 'Envoi…' : 'Renvoyer le lien' }}
+    </button>
+    <a class="pq-btn pq-btn-ghost" routerLink="/connexion">Aller à la connexion</a>
+  } @else {
+    <ol class="steps" aria-label="Étapes">
+      <li [class.current]="step() === 0" [class.done]="step() === 1">1. Votre organisation</li>
+      <li [class.current]="step() === 1">2. Votre compte</li>
+    </ol>
+    <h1 id="signup-title">Créer mon entreprise</h1>
+    @if (status.value()?.signup_open === false) {
+      <p class="pq-error-text" role="alert">
+        Les inscriptions sont momentanément fermées. Écrivez-nous depuis la page Contact : l'équipe
+        PointQR crée votre espace.
       </p>
-      <p class="lead">Rien reçu ? Regardez dans les indésirables, ou renvoyez le lien.</p>
-      <button type="button" class="pq-btn" [disabled]="busy()" (click)="resend()">
-        {{ busy() ? 'Envoi…' : 'Renvoyer le lien' }}
-      </button>
-      <a class="pq-btn pq-btn-ghost" routerLink="/connexion">Aller à la connexion</a>
-    } @else {
-      <ol class="steps" aria-label="Étapes">
-        <li [class.current]="step() === 0" [class.done]="step() === 1">
-          <span class="pq-mono">1</span> Votre organisation
-        </li>
-        <li [class.current]="step() === 1"><span class="pq-mono">2</span> Votre compte</li>
-      </ol>
-      <h1 id="signup-title">Créer mon entreprise</h1>
-      @if (status.value()?.signup_open === false) {
-        <p class="pq-error-text" role="alert">
-          Les inscriptions sont momentanément fermées. Écrivez-nous depuis la page Contact :
-          l'équipe PointQR crée votre espace.
-        </p>
-      }
-      @if (legal.value(); as l) {
-        <p class="lead">
-          Gratuit pour toujours jusqu'à 5 agents, avec {{ l.trial_days }} jours d'essai de toutes
-          les fonctions. Sans carte bancaire.
-        </p>
-      }
+    }
+    @if (legal.value(); as l) {
+      <p class="lead">
+        Gratuit pour toujours jusqu'à 5 agents, avec {{ l.trial_days }} jours d'essai de toutes les
+        fonctions. Sans carte bancaire.
+      </p>
+    }
 
-      @if (step() === 0) {
-        <form class="form" (ngSubmit)="next()" #org="ngForm">
-          <label class="pq-field">
-            <span class="pq-label">Nom de l'entreprise ou de l'école</span>
+    @if (step() === 0) {
+      <form class="form" (ngSubmit)="next()" #org="ngForm">
+        <label class="pq-field">
+          <span class="pq-label">Nom de l'entreprise ou de l'école</span>
+          <input
+            class="pq-input"
+            name="legal_name"
+            [(ngModel)]="form.legal_name"
+            autocomplete="organization"
+            maxlength="200"
+            required
+          />
+        </label>
+        <fieldset class="kind">
+          <legend class="pq-label">Vous êtes</legend>
+          <label [class.on]="range() === 'general'">
             <input
-              class="pq-input glow"
-              name="legal_name"
-              [(ngModel)]="form.legal_name"
-              autocomplete="organization"
-              maxlength="200"
-              required
+              type="radio"
+              name="offer_range"
+              value="general"
+              [checked]="range() === 'general'"
+              (change)="setRange('general')"
+            />
+            Une entreprise ou une administration
+          </label>
+          <label [class.on]="range() === 'education'">
+            <input
+              type="radio"
+              name="offer_range"
+              value="education"
+              [checked]="range() === 'education'"
+              (change)="setRange('education')"
+            />
+            Une école
+          </label>
+        </fieldset>
+        <label class="pq-field">
+          <span class="pq-label">Combien d'agents vont pointer ?</span>
+          <select
+            class="pq-select"
+            name="expected_agents"
+            [ngModel]="agents()"
+            (ngModelChange)="agents.set($event === null ? null : +$event)"
+            [disabled]="!brackets().length"
+            required
+          >
+            <option [ngValue]="null" disabled>
+              {{ offers.isLoading() ? 'Chargement des offres…' : 'Choisissez une tranche' }}
+            </option>
+            @for (b of brackets(); track b.agents) {
+              <option [ngValue]="b.agents">{{ b.label }}</option>
+            }
+          </select>
+        </label>
+        @if (bracket(); as b) {
+          <aside class="offer pq-pop-in" aria-live="polite" aria-label="Offre recommandée">
+            <p class="offer-eyebrow">Offre recommandée</p>
+            <p class="offer-name">
+              {{ b.offer.name }} <span class="offer-price pq-mono">{{ priceOf(b.offer) }}</span>
+            </p>
+            <p class="offer-cap">{{ capacityOf(b.offer) }}</p>
+            <p class="offer-note">
+              @if (b.offer.is_free) {
+                Gratuit pour toujours, avec {{ legal.value()?.trial_days ?? 14 }} jours d'essai de
+                toutes les fonctions.
+              } @else if (b.offer.on_quote) {
+                Tarif sur devis : vous démarrez avec {{ legal.value()?.trial_days ?? 14 }} jours
+                d'essai, puis l'équipe PointQR vous recontacte.
+              } @else {
+                {{ legal.value()?.trial_days ?? 14 }} jours d'essai gratuit de cette offre, sans
+                carte bancaire. Vous la changez quand vous voulez.
+              }
+            </p>
+          </aside>
+        } @else if (offers.error()) {
+          <p class="pq-error-text" role="alert">
+            Offres indisponibles pour le moment : rechargez la page.
+          </p>
+        }
+        <div class="pair">
+          <label class="pq-field">
+            <span class="pq-label">Secteur</span>
+            <input
+              class="pq-input"
+              name="sector"
+              [(ngModel)]="form.sector"
+              placeholder="ex. Santé, École, BTP"
             />
           </label>
-          <fieldset class="kind">
-            <legend class="pq-label">Vous êtes</legend>
-            <label [class.on]="range() === 'general'">
-              <input
-                type="radio"
-                name="offer_range"
-                value="general"
-                [checked]="range() === 'general'"
-                (change)="setRange('general')"
-              />
-              Une entreprise ou une administration
-            </label>
-            <label [class.on]="range() === 'education'">
-              <input
-                type="radio"
-                name="offer_range"
-                value="education"
-                [checked]="range() === 'education'"
-                (change)="setRange('education')"
-              />
-              Une école
-            </label>
-          </fieldset>
           <label class="pq-field">
-            <span class="pq-label">Combien d'agents vont pointer ?</span>
-            <select
-              class="pq-select"
-              name="expected_agents"
-              [ngModel]="agents()"
-              (ngModelChange)="agents.set($event === null ? null : +$event)"
-              [disabled]="!brackets().length"
-              required
-            >
-              <option [ngValue]="null" disabled>
-                {{ offers.isLoading() ? 'Chargement des offres…' : 'Choisissez une tranche' }}
-              </option>
-              @for (b of brackets(); track b.agents) {
-                <option [ngValue]="b.agents">{{ b.label }}</option>
+            <span class="pq-label">Pays</span>
+            <select class="pq-select" name="country" [(ngModel)]="form.country">
+              @for (c of countries; track c.code) {
+                <option [value]="c.code">{{ c.name }}</option>
               }
             </select>
           </label>
-          @if (bracket(); as b) {
-            <aside class="offer pq-pop-in" aria-live="polite" aria-label="Offre recommandée">
-              <p class="offer-eyebrow">Offre recommandée</p>
-              <p class="offer-name">
-                {{ b.offer.name }} <span class="offer-price pq-mono">{{ priceOf(b.offer) }}</span>
-              </p>
-              <p class="offer-cap">{{ capacityOf(b.offer) }}</p>
-              <p class="offer-note">
-                @if (b.offer.is_free) {
-                  Gratuit pour toujours, avec {{ legal.value()?.trial_days ?? 14 }} jours d'essai de
-                  toutes les fonctions.
-                } @else if (b.offer.on_quote) {
-                  Tarif sur devis : vous démarrez avec {{ legal.value()?.trial_days ?? 14 }} jours
-                  d'essai, puis l'équipe PointQR vous recontacte.
-                } @else {
-                  {{ legal.value()?.trial_days ?? 14 }} jours d'essai gratuit de cette offre, sans
-                  carte bancaire. Vous la changez quand vous voulez.
-                }
-              </p>
-            </aside>
-          } @else if (offers.error()) {
-            <p class="pq-error-text" role="alert">
-              Offres indisponibles pour le moment : rechargez la page.
-            </p>
-          }
-          <div class="pair">
-            <label class="pq-field">
-              <span class="pq-label">Secteur</span>
-              <input
-                class="pq-input glow"
-                name="sector"
-                [(ngModel)]="form.sector"
-                placeholder="ex. Santé, École, BTP"
-              />
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Pays</span>
-              <select class="pq-select" name="country" [(ngModel)]="form.country">
-                @for (c of countries; track c.code) {
-                  <option [value]="c.code">{{ c.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Téléphone</span>
-              <input
-                class="pq-input glow"
-                type="tel"
-                name="phone"
-                [(ngModel)]="form.phone"
-                autocomplete="tel"
-                placeholder="+225 07 00 00 00 00"
-                required
-              />
-            </label>
-          </div>
           <label class="pq-field">
-            <span class="pq-label">E-mail de l'organisation (facultatif)</span>
+            <span class="pq-label">Téléphone</span>
             <input
-              class="pq-input glow"
-              type="email"
-              name="company_email"
-              [(ngModel)]="form.company_email"
-              placeholder="contact@exemple.ci"
+              class="pq-input"
+              type="tel"
+              name="phone"
+              [(ngModel)]="form.phone"
+              autocomplete="tel"
+              placeholder="+225 07 00 00 00 00"
+              required
             />
           </label>
+        </div>
+        <label class="pq-field">
+          <span class="pq-label">E-mail de l'organisation (facultatif)</span>
+          <input
+            class="pq-input"
+            type="email"
+            name="company_email"
+            [(ngModel)]="form.company_email"
+            placeholder="contact@exemple.ci"
+          />
+        </label>
+        <button
+          class="pq-btn pq-btn-highlight submit"
+          type="submit"
+          [disabled]="!org.valid || !bracket()"
+        >
+          Continuer
+        </button>
+      </form>
+    } @else {
+      <form class="form" (ngSubmit)="submit()" #account="ngForm">
+        <label class="pq-field">
+          <span class="pq-label">Vos nom et prénoms</span>
+          <input
+            class="pq-input"
+            name="full_name"
+            [(ngModel)]="form.full_name"
+            autocomplete="name"
+            required
+          />
+        </label>
+        <label class="pq-field">
+          <span class="pq-label">Votre e-mail (ce sera votre identifiant)</span>
+          <input
+            class="pq-input"
+            type="email"
+            name="email"
+            [(ngModel)]="form.email"
+            autocomplete="email"
+            required
+            email
+          />
+        </label>
+        <div class="pair">
+          <label class="pq-field">
+            <span class="pq-label">Mot de passe</span>
+            <input
+              class="pq-input"
+              type="password"
+              name="password"
+              [(ngModel)]="form.password"
+              [attr.aria-invalid]="form.password && !passwordAccepted(form.password) ? true : null"
+              autocomplete="new-password"
+              minlength="10"
+              required
+            />
+          </label>
+          <label class="pq-field">
+            <span class="pq-label">Confirmation</span>
+            <input
+              class="pq-input"
+              type="password"
+              name="confirm"
+              [(ngModel)]="confirmPassword"
+              [attr.aria-invalid]="
+                confirmPassword && confirmPassword !== form.password ? true : null
+              "
+              autocomplete="new-password"
+              required
+            />
+          </label>
+        </div>
+        <pq-password-rule [password]="form.password" [confirm]="confirmPassword" />
+        <!-- Honeypot: hidden from people and screen readers, filled in by robots. -->
+        <input
+          class="trap"
+          name="website"
+          [(ngModel)]="form.website"
+          tabindex="-1"
+          autocomplete="off"
+          aria-hidden="true"
+        />
+        <label class="check">
+          <input type="checkbox" name="terms" [(ngModel)]="form.accept_terms" required />
+          <span
+            >J'accepte les
+            <a routerLink="/cgu" target="_blank">conditions générales d'utilisation</a></span
+          >
+        </label>
+        <label class="check">
+          <input type="checkbox" name="dpa" [(ngModel)]="form.accept_dpa" required />
+          <span
+            >J'accepte le
+            <a routerLink="/traitement-des-donnees" target="_blank"
+              >contrat de traitement des données</a
+            >
+            (PointQR traite les données de pointage pour le compte de mon organisation)</span
+          >
+        </label>
+        <div class="actions">
+          <button type="button" class="pq-btn pq-btn-ghost" (click)="step.set(0)">Retour</button>
           <button
             class="pq-btn pq-btn-highlight submit"
             type="submit"
-            [disabled]="!org.valid || !bracket()"
+            [disabled]="busy() || !account.valid || !form.accept_terms || !form.accept_dpa"
           >
-            Continuer
+            {{ busy() ? 'Création…' : 'Créer mon entreprise' }}
           </button>
-        </form>
-      } @else {
-        <form class="form" (ngSubmit)="submit()" #account="ngForm">
-          <label class="pq-field">
-            <span class="pq-label">Vos nom et prénoms</span>
-            <input
-              class="pq-input glow"
-              name="full_name"
-              [(ngModel)]="form.full_name"
-              autocomplete="name"
-              required
-            />
-          </label>
-          <label class="pq-field">
-            <span class="pq-label">Votre e-mail (ce sera votre identifiant)</span>
-            <input
-              class="pq-input glow"
-              type="email"
-              name="email"
-              [(ngModel)]="form.email"
-              autocomplete="email"
-              required
-              email
-            />
-          </label>
-          <div class="pair">
-            <label class="pq-field">
-              <span class="pq-label">Mot de passe</span>
-              <input
-                class="pq-input glow"
-                type="password"
-                name="password"
-                [(ngModel)]="form.password"
-                [attr.aria-invalid]="
-                  form.password && !passwordAccepted(form.password) ? true : null
-                "
-                autocomplete="new-password"
-                minlength="10"
-                required
-              />
-            </label>
-            <label class="pq-field">
-              <span class="pq-label">Confirmation</span>
-              <input
-                class="pq-input glow"
-                type="password"
-                name="confirm"
-                [(ngModel)]="confirmPassword"
-                [attr.aria-invalid]="
-                  confirmPassword && confirmPassword !== form.password ? true : null
-                "
-                autocomplete="new-password"
-                required
-              />
-            </label>
-          </div>
-          <pq-password-rule [password]="form.password" [confirm]="confirmPassword" />
-          <!-- Honeypot: hidden from people and screen readers, filled in by robots. -->
-          <input
-            class="trap"
-            name="website"
-            [(ngModel)]="form.website"
-            tabindex="-1"
-            autocomplete="off"
-            aria-hidden="true"
-          />
-          <label class="check">
-            <input type="checkbox" name="terms" [(ngModel)]="form.accept_terms" required />
-            <span
-              >J'accepte les
-              <a routerLink="/cgu" target="_blank">conditions générales d'utilisation</a></span
-            >
-          </label>
-          <label class="check">
-            <input type="checkbox" name="dpa" [(ngModel)]="form.accept_dpa" required />
-            <span
-              >J'accepte le
-              <a routerLink="/traitement-des-donnees" target="_blank"
-                >contrat de traitement des données</a
-              >
-              (PointQR traite les données de pointage pour le compte de mon organisation)</span
-            >
-          </label>
-          <div class="actions">
-            <button type="button" class="pq-btn pq-btn-ghost" (click)="step.set(0)">Retour</button>
-            <button
-              class="pq-btn pq-btn-highlight submit"
-              type="submit"
-              [disabled]="busy() || !account.valid || !form.accept_terms || !form.accept_dpa"
-            >
-              {{ busy() ? 'Création…' : 'Créer mon entreprise' }}
-            </button>
-          </div>
-        </form>
-      }
-
-      @if (error(); as message) {
-        <p class="pq-error-text" role="alert">{{ message }}</p>
-      }
-      <p class="lead small">Déjà inscrit ? <a routerLink="/connexion">Se connecter</a></p>
+        </div>
+      </form>
     }
-  </section>
-</main>
+
+    @if (error(); as message) {
+      <p class="pq-error-text" role="alert">{{ message }}</p>
+    }
+    <p class="lead small">Déjà inscrit ? <a routerLink="/connexion">Se connecter</a></p>
+  }
+</pq-auth-layout>

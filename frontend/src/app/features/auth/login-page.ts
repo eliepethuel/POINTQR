@@ -14,13 +14,13 @@ import QRCode from 'qrcode';
 
 import { type LoginStep, Session, homeFor } from '../../core/auth/session';
 import { asProblem, problemMessage } from '../../core/http/problem';
-import { Magnetic } from '../../shared/motion';
 import { OtpInput } from './otp-input';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { AuthLayout } from './auth-layout';
 
 @Component({
   selector: 'pq-login-page',
-  imports: [DatePipe, FormsModule, OtpInput, Magnetic, RouterLink, RevealPassword],
+  imports: [AuthLayout, DatePipe, FormsModule, OtpInput, RouterLink, RevealPassword],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',

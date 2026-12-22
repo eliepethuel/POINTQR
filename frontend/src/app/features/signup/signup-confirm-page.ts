@@ -4,46 +4,43 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { signupConfirm } from '../../api/fn/signup/signup-confirm';
 import { problemMessage } from '../../core/http/problem';
+import { AuthLayout } from '../auth/auth-layout';
 
 /** EF-51: the link of the e-mail activates the company and starts the 14-day trial. */
 @Component({
   selector: 'pq-signup-confirm-page',
-  imports: [RouterLink],
+  imports: [AuthLayout, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../auth/login-page.css',
   template: `
-    <main class="login pq-grain">
-      <div class="pq-aurora" aria-hidden="true"></div>
-      <section class="card pq-glass pq-pop-in" aria-labelledby="confirm-title">
-        <a class="brand" href="/">Point<span>QR</span></a>
-        @if (result.isLoading()) {
-          <p class="lead">Création de votre espace…</p>
-        } @else if (result.value(); as r) {
-          <h1 id="confirm-title">{{ r.company_name }} est prête</h1>
-          <p class="lead">Notez ces informations : elles servent à chaque connexion.</p>
-          <dl class="facts">
-            <dt>Code entreprise</dt>
-            <dd class="pq-mono">{{ r.company_code }}</dd>
-            <dt>Identifiant</dt>
-            <dd class="pq-mono">{{ r.username }}</dd>
-          </dl>
-          <p class="lead">
-            À la première connexion, vous activerez la double authentification avec une application
-            comme Google Authenticator. Un assistant vous guidera ensuite.
-          </p>
-          <a
-            class="pq-btn pq-btn-highlight submit"
-            routerLink="/connexion"
-            [queryParams]="{ entreprise: r.company_code, identifiant: r.username }"
-            >Se connecter</a
-          >
-        } @else {
-          <h1 id="confirm-title">Lien inutilisable</h1>
-          <p class="pq-error-text" role="alert">{{ error() }}</p>
-          <a class="pq-btn" routerLink="/inscription">Recommencer l'inscription</a>
-        }
-      </section>
-    </main>
+    <pq-auth-layout labelledby="confirm-title">
+      @if (result.isLoading()) {
+        <p class="lead">Création de votre espace…</p>
+      } @else if (result.value(); as r) {
+        <h1 id="confirm-title">{{ r.company_name }} est prête</h1>
+        <p class="lead">Notez ces informations : elles servent à chaque connexion.</p>
+        <dl class="facts">
+          <dt>Code entreprise</dt>
+          <dd class="pq-mono">{{ r.company_code }}</dd>
+          <dt>Identifiant</dt>
+          <dd class="pq-mono">{{ r.username }}</dd>
+        </dl>
+        <p class="lead">
+          À la première connexion, vous activerez la double authentification avec une application
+          comme Google Authenticator. Un assistant vous guidera ensuite.
+        </p>
+        <a
+          class="pq-btn pq-btn-primary submit"
+          routerLink="/connexion"
+          [queryParams]="{ entreprise: r.company_code, identifiant: r.username }"
+          >Se connecter</a
+        >
+      } @else {
+        <h1 id="confirm-title">Lien inutilisable</h1>
+        <p class="pq-error-text" role="alert">{{ error() }}</p>
+        <a class="pq-btn" routerLink="/inscription">Recommencer l'inscription</a>
+      }
+    </pq-auth-layout>
   `,
   styles: `
     .facts {
