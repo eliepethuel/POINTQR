@@ -1,9 +1,10 @@
 """Single error format for the whole API: RFC 7807 « problem details ».
 
 Every error body has: ``type``, ``title``, ``status``, ``detail``, ``code`` and, for validation
-errors, ``errors`` (field -> list of messages).
+errors, ``errors`` (field -> list of messages). When the caller has to wait: ``retry_after``, in seconds.
 """
 
+import math
 from typing import Any
 
 from django.core.exceptions import PermissionDenied
@@ -35,10 +36,16 @@ class DomainError(exceptions.APIException):
     default_detail = "Opération impossible."
 
     def __init__(
-        self, detail: str | None = None, code: str | None = None, status_code: int | None = None
+        self,
+        detail: str | None = None,
+        code: str | None = None,
+        status_code: int | None = None,
+        wait: int | None = None,
     ) -> None:
         if status_code is not None:
             self.status_code = status_code
+        #: Seconds before trying again: sent as ``Retry-After`` and ``retry_after``.
+        self.wait = wait
         super().__init__(detail=detail, code=code)
 
 
@@ -92,6 +99,8 @@ def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Respon
     else:
         detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
         body = problem(response.status_code, str(detail), _flatten_codes(exc.get_codes()))
+        if wait := getattr(exc, "wait", None):
+            body["retry_after"] = math.ceil(wait)
 
     response.data = body
     response.content_type = PROBLEM_CONTENT_TYPE

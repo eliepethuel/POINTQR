@@ -1,6 +1,7 @@
 """Authentication flows: password step, TOTP enrolment / verification, refresh rotation."""
 
 import contextlib
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Literal
@@ -9,7 +10,6 @@ from axes.models import AccessAttempt
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core import signing
-from django.db.models import Sum
 from django.http import HttpRequest
 from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
@@ -21,6 +21,7 @@ from apps.audit.services import record
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
 from common.exceptions import DomainError
+from common.request import client_ip
 
 from .models import User, build_login
 from .tokens import IssuedTokens, issue_tokens, mfa_challenge, read_mfa_challenge
@@ -60,16 +61,39 @@ def resolve_login_company(request_company: Company | None, company_code: str) ->
     return company
 
 
-def _attacked(login_name: str) -> bool:
-    """Too many failures on this account from all addresses together (ENF-11).
+def _wait(login_name: str, limit: int, ip: str | None = None) -> int:
+    """Seconds until fewer than ``limit`` failures are left in the lockout window (0: not locked).
 
-    django-axes locks one address after 5 failures; this stops guessing from many addresses.
+    Failures leave the window oldest first, AXES_COOLOFF_TIME after they happened.
     """
-    since = timezone.now() - settings.AXES_COOLOFF_TIME
-    failures = AccessAttempt.objects.filter(username=login_name, attempt_time__gte=since).aggregate(
-        total=Sum("failures_since_start")
-    )["total"]
-    return (failures or 0) >= settings.ACCOUNT_FAILURE_LIMIT
+    now = timezone.now()
+    attempts = AccessAttempt.objects.filter(
+        username=login_name, attempt_time__gt=now - settings.AXES_COOLOFF_TIME
+    )
+    if ip is not None:
+        attempts = attempts.filter(ip_address=ip)
+    rows = list(
+        attempts.order_by("attempt_time").values_list("attempt_time", "failures_since_start")
+    )
+    left = sum(failures for _, failures in rows)
+    free_at = now
+    for attempt_time, failures in rows:
+        if left < limit:
+            break
+        left -= failures
+        free_at = attempt_time + settings.AXES_COOLOFF_TIME
+    return max(0, math.ceil((free_at - now).total_seconds()))
+
+
+def _locked(wait: int) -> DomainError:
+    minutes = math.ceil(wait / 60)
+    delay = f"{minutes} minutes" if minutes > 1 else "moins d'une minute"
+    return DomainError(
+        f"Compte bloqué après trop d'échecs. Réessayez dans {delay}.",
+        code="account_locked",
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        wait=wait,
+    )
 
 
 def login(
@@ -91,9 +115,15 @@ def login(
     # Super-admin lookup needs the platform scope; company users are looked up inside their tenant.
     # Errors are raised *after* the block so the failed-attempt counter (django-axes) is committed.
     with tenant_context(company.id if company else None, platform=company is None):
-        locked = _attacked(login_name)
+        # django-axes locks one address after 5 failures; the account limit stops guessing from
+        # many addresses (ENF-11).
+        wait = _wait(login_name, settings.ACCOUNT_FAILURE_LIMIT)
+        locked = wait > 0
         user = None if locked else authenticate(request, username=login_name, password=password)
         locked = locked or bool(getattr(request, "axes_locked_out", False))
+        if locked:
+            own = _wait(login_name, settings.AXES_FAILURE_LIMIT, client_ip(request))
+            wait = max(wait, own, 1)
         valid = (
             isinstance(user, User)
             and user.is_active
@@ -103,11 +133,7 @@ def login(
             outcome = _second_step(request, user)
 
     if locked:
-        raise DomainError(
-            "Compte bloqué après 5 échecs. Réessayez dans 15 minutes.",
-            code="account_locked",
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
+        raise _locked(wait)
     if outcome is None:
         raise _invalid()
     return outcome
