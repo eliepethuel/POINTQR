@@ -344,6 +344,10 @@ input[type='radio'] {
     background: var(--pq-hover);
   }
 }
+.pq-end {
+  text-align: right !important;
+  white-space: nowrap;
+}
 .pq-row-button {
   cursor: pointer;
 }
@@ -384,38 +388,55 @@ input[type='radio'] {
     padding-bottom: 2px;
     border-bottom: 0;
   }
+  /* Two columns of « label over value »; the title and the actions take the whole width. */
+  .pq-table-cards tr {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
   .pq-table-cards td {
-    display: grid;
-    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
-    align-items: baseline;
-    gap: 2px 12px;
     padding: 0;
     border: 0;
     overflow-wrap: anywhere;
+    text-align: left;
   }
-  /* Everything of a cell sits in the second column, under one another. */
-  .pq-table-cards td > * {
-    grid-column: 2;
-    justify-self: start;
-    max-width: 100%;
+  .pq-table-cards td.pq-end:not(.pq-corner) {
+    text-align: left !important;
   }
   .pq-table-cards td::before {
     content: attr(data-label);
-    grid-column: 1;
-    grid-row: 1;
+    display: block;
+    margin-bottom: 2px;
     color: var(--pq-text-muted);
-    font-size: var(--pq-text-sm);
+    font: 400 var(--pq-text-xs) var(--pq-font-body);
   }
   .pq-table-cards td:first-child,
+  .pq-table-cards td.pq-wide,
   .pq-table-cards td[data-label=''],
-  .pq-table-cards td[colspan] {
-    display: block;
+  .pq-table-cards td[colspan],
+  .pq-table-cards th[colspan] {
+    grid-column: 1 / -1;
   }
   .pq-table-cards td:first-child {
     font-size: 0.9375rem;
     font-weight: 600;
   }
+  /* The state of the record sits beside its title. */
+  .pq-table-cards tr:has(> td.pq-corner) td:first-child {
+    padding-right: 118px;
+  }
+  .pq-table-cards td.pq-corner {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    max-width: 112px;
+    text-align: right;
+  }
+  .pq-table-cards tr:first-child td.pq-corner {
+    top: 2px;
+  }
   .pq-table-cards td:first-child::before,
+  .pq-table-cards td.pq-corner::before,
   .pq-table-cards td[data-label='']::before,
   .pq-table-cards td[colspan]::before {
     content: none;
@@ -423,12 +444,148 @@ input[type='radio'] {
   .pq-table-cards td[data-label='']:not(:first-child) {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-start;
     gap: 8px;
-    padding-top: 4px;
   }
   .pq-table-cards td[data-empty] {
     display: none;
   }
+}
+
+/* Actions at the end of a row. */
+.pq-row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.pq-row-actions > :not(:first-child) {
+  margin-left: 6px;
+}
+@media (max-width: 720px) {
+  .pq-row-actions > :not(:first-child) {
+    margin-left: 0;
+  }
+}
+
+/* ---- Key figures: one band divided in cells, instead of a wall of cards ------------------- */
+.pq-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius-lg);
+  background: var(--pq-border);
+}
+.pq-stat {
+  position: relative;
+  margin: 0;
+  display: grid;
+  flex: 1 1 172px;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--pq-surface);
+  color: inherit;
+  text-decoration: none;
+}
+.pq-stat strong {
+  font: 700 1.625rem / 1.15 var(--pq-font-display);
+  letter-spacing: -0.02em;
+}
+.pq-stat span {
+  font-size: var(--pq-text-sm);
+}
+.pq-stat small {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+  line-height: 1.4;
+}
+.pq-stat .is-ok {
+  color: var(--pq-success);
+}
+.pq-stat .is-warn {
+  color: var(--pq-highlight);
+}
+.pq-stat .is-bad {
+  color: var(--pq-danger);
+}
+a.pq-stat {
+  transition: background-color var(--pq-dur-fast) ease;
+}
+@media (hover: hover) {
+  a.pq-stat:hover {
+    background: var(--pq-surface-2);
+  }
+}
+a.pq-stat:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 480px) {
+  .pq-stat {
+    flex-basis: 140px;
+    padding: 14px;
+  }
+  .pq-stat strong {
+    font-size: 1.375rem;
+  }
+}
+
+/* A small bar: a share, a quota, a progress. */
+.pq-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--pq-surface-2);
+}
+.pq-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pq-accent-fill);
+  transform-origin: left;
+  transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+}
+
+/* Titles inside cards, wherever a page says nothing more precise. */
+:where(.pq-card) :where(h2, h3, h4) {
+  font-family: var(--pq-font-display);
+  font-weight: 600;
+}
+
+/* Sliders: the browser's own track turns white on our dark surfaces. */
+input[type='range'] {
+  appearance: none;
+  height: 28px;
+  background: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pq-border-strong);
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pq-border-strong);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 3px solid var(--pq-surface);
+  border-radius: 8px;
+  background: var(--pq-accent-fill);
+  box-shadow: 0 0 0 1px var(--pq-border-strong);
+}
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--pq-surface);
+  border-radius: 8px;
+  background: var(--pq-accent-fill);
 }
 
 /* ---- Text and layout helpers -------------------------------------------------------------- */
@@ -455,24 +612,59 @@ input[type='radio'] {
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
+/* Search and filters above a list. */
 .pq-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
-.pq-toolbar .pq-input {
-  max-width: 320px;
+.pq-toolbar .pq-input,
+.pq-toolbar .pq-select {
+  flex: 0 1 200px;
+  width: auto;
 }
-@media (max-width: 480px) {
-  .pq-toolbar .pq-input {
+.pq-toolbar .pq-input[type='search'] {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.pq-toolbar .pq-count {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+.pq-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+@media (max-width: 720px) {
+  .pq-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pq-toolbar > * {
+    min-width: 0;
+  }
+  .pq-toolbar > :is(.pq-segmented, .pq-count, .pq-input[type='search'], .pq-wide) {
+    grid-column: 1 / -1;
     max-width: none;
+  }
+  .pq-toolbar :is(.pq-input, .pq-select) {
+    width: 100%;
+    min-width: 0;
+  }
+  .pq-toolbar label {
+    display: grid;
+    gap: 4px;
   }
 }
 
 /* Exclusive choices side by side; scrolls sideways when the phone is too narrow. */
 .pq-segmented {
   display: inline-flex;
+  justify-self: start;
   max-width: 100%;
   gap: 2px;
   padding: 3px;
@@ -482,7 +674,7 @@ input[type='radio'] {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.pq-segmented button {
+.pq-segmented :is(button, label) {
   flex: none;
   min-height: 34px;
   padding: 0 14px;
@@ -497,16 +689,32 @@ input[type='radio'] {
     background-color var(--pq-dur-base) var(--pq-ease-out-expo),
     color var(--pq-dur-fast) ease;
 }
-.pq-segmented button:hover {
+.pq-segmented label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.pq-segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pq-segmented label:focus-within {
+  outline: 2px solid var(--pq-accent-text);
+  outline-offset: -2px;
+}
+.pq-segmented :is(button, label):hover {
   color: var(--pq-text);
 }
-.pq-segmented button.on {
+.pq-segmented :is(button, label).on {
   background: var(--pq-surface-2);
   color: var(--pq-text);
   box-shadow: var(--pq-shadow-sm);
 }
 @media (pointer: coarse) {
-  .pq-segmented button {
+  .pq-segmented :is(button, label) {
     min-height: 40px;
   }
 }
@@ -547,6 +755,9 @@ input[type='radio'] {
 }
 .pq-menu-item:hover {
   background: var(--pq-hover);
+}
+.pq-menu-item.is-danger {
+  color: var(--pq-danger);
 }
 @keyframes pq-menu-in {
   from {

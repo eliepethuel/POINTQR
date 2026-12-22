@@ -24,7 +24,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       gap: 14px 24px;
       align-items: flex-end;
       justify-content: space-between;
-      margin-bottom: 20px;
+      margin-bottom: var(--pq-head-gap, 20px);
     }
     .titles {
       flex: 1 1 280px;
