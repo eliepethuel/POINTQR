@@ -1,4 +1,5 @@
 :host {
+  --pq-head-gap: 4px;
   display: grid;
   /* One column that never grows past the screen: a wide table scrolls inside its card. */
   grid-template-columns: minmax(0, 1fr);
@@ -12,11 +13,6 @@ h2 {
   margin: 0 0 12px;
   color: var(--pq-text-muted);
   font-size: 0.8125rem;
-}
-.actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
 }
 .form {
   display: grid;

@@ -1,28 +1,10 @@
 .pq-toolbar {
   margin-bottom: 16px;
 }
-.segmented {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--pq-surface-2);
-}
-.segmented button {
-  border: 0;
-  background: transparent;
-  color: var(--pq-text-muted);
-  padding: 8px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-  font: 600 0.8125rem var(--pq-font-body);
-}
-.segmented button.on {
-  background: var(--pq-accent-fill);
-  color: var(--pq-accent-contrast);
-}
 .list {
   display: grid;
   gap: 12px;
+  max-width: 960px;
 }
 .item {
   display: grid;
@@ -32,7 +14,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  align-items: center;
+  align-items: flex-start;
 }
 .muted {
   color: var(--pq-text-muted);
@@ -58,8 +40,22 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.decide {
+  padding-top: 14px;
+  border-top: 1px solid var(--pq-border);
+}
 .decide .pq-input {
-  max-width: 320px;
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+@media (max-width: 480px) {
+  .decide .pq-input {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .decide .pq-btn {
+    flex: 1;
+  }
 }
 [data-status='approved'] {
   background: color-mix(in srgb, var(--pq-success) 14%, transparent);
@@ -94,12 +90,9 @@
   text-align: center;
   color: var(--pq-text-muted);
   cursor: pointer;
-  transition:
-    border-color var(--pq-dur-base),
-    transform var(--pq-dur-base) var(--pq-ease-out-back);
+  transition: border-color var(--pq-dur-base);
 }
 .drop.dragging,
 .drop:hover {
   border-color: var(--pq-accent);
-  transform: scale(1.01);
 }

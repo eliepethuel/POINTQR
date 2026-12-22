@@ -31,7 +31,7 @@
             </td>
             <td>{{ agent.email }}</td>
             <td>{{ agent.phone || '—' }}</td>
-            <td class="actions">
+            <td class="pq-row-actions">
               <button
                 type="button"
                 class="pq-btn pq-btn-sm pq-btn-primary"
@@ -84,12 +84,12 @@
             </td>
             <td>{{ code.uses }}{{ code.max_uses ? ' / ' + code.max_uses : '' }}</td>
             <td>{{ code.expires_at | date: 'dd/MM/yyyy HH:mm' }}</td>
-            <td>
+            <td class="pq-corner">
               <span class="pq-badge" [class.pq-badge-success]="code.state === 'active'">{{
                 states[code.state] ?? code.state
               }}</span>
             </td>
-            <td class="actions">
+            <td class="pq-row-actions">
               @if (code.state === 'active') {
                 <button type="button" class="pq-btn pq-btn-sm" (click)="show(code)">
                   Afficher
