@@ -1,0 +1,248 @@
+/* Sizes follow the width of the scene (cqi): the same picture from 280 to 520 px. */
+:host {
+  position: relative;
+  display: block;
+  width: min(100%, 520px);
+  container-type: inline-size;
+}
+p {
+  margin: 0;
+}
+.scene {
+  position: relative;
+  height: 104cqi;
+}
+.kiosk {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqi;
+  width: 72cqi;
+  padding: 4cqi;
+  border-radius: 5cqi;
+  background: var(--pq-surface);
+  border: 1px solid var(--pq-border-strong);
+  box-shadow: var(--pq-shadow);
+  font-size: clamp(0.75rem, 2.8cqi, 0.875rem);
+}
+.kiosk pq-qr-canvas {
+  width: 100%;
+  border-radius: 3cqi;
+}
+.label {
+  color: var(--pq-text-muted);
+}
+.hint {
+  font-weight: 600;
+}
+
+/* The team's board: one module per person, as on the dashboard. */
+.board {
+  position: absolute;
+  top: 3cqi;
+  right: 0;
+  width: 33cqi;
+  padding: 3cqi;
+  border-radius: 4cqi;
+  background: var(--pq-raised);
+  border: 1px solid var(--pq-border-strong);
+  box-shadow: var(--pq-shadow);
+  font-size: clamp(0.6875rem, 2.6cqi, 0.8125rem);
+  line-height: 1.3;
+  color: var(--pq-text-muted);
+}
+.board strong {
+  display: block;
+  font: 700 7cqi / 1 var(--pq-font-display);
+  color: var(--pq-text);
+  font-variant-numeric: tabular-nums;
+}
+.modules {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1cqi;
+  margin-top: 2.4cqi;
+}
+.modules span {
+  aspect-ratio: 1;
+  border-radius: 28%;
+  box-shadow: inset 0 0 0 1.5px var(--pq-border-strong);
+}
+.modules [data-state='ontime'],
+.modules [data-state='late'] {
+  background: var(--pq-success);
+  box-shadow: none;
+  animation: pop 420ms var(--pq-ease-out-back) backwards;
+}
+.modules [data-state='late'] {
+  background: var(--pq-highlight);
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* The phone rests beside the kiosk, then leans towards the code. */
+.phone {
+  position: absolute;
+  right: 3cqi;
+  bottom: 0;
+  width: 32cqi;
+  aspect-ratio: 9 / 17.5;
+  padding: 1.6cqi;
+  border-radius: 6cqi;
+  background: #05060c;
+  border: 1px solid var(--pq-border-strong);
+  box-shadow: var(--pq-shadow);
+  transform: rotate(5deg);
+  transition: transform 1100ms var(--pq-ease-out-expo);
+}
+[data-phase='aim'] .phone,
+[data-phase='read'] .phone {
+  transform: translate(-12cqi, -11cqi) rotate(-3deg);
+}
+[data-phase='done'] .phone {
+  transform: translate(-3cqi, -3cqi) rotate(0deg);
+}
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4.6cqi;
+  background: #1a1c2b;
+}
+.finder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.finder pq-qr-canvas {
+  width: 15cqi;
+  padding: 0;
+  border-radius: 1cqi;
+  opacity: 0.25;
+  transform: scale(0.7);
+  transition:
+    opacity 500ms ease,
+    transform 1100ms var(--pq-ease-out-expo);
+}
+:is([data-phase='aim'], [data-phase='read']) .finder pq-qr-canvas {
+  opacity: 1;
+  transform: none;
+}
+/* Four corners that close on the code. */
+.finder i {
+  position: absolute;
+  width: 5cqi;
+  height: 5cqi;
+  border: 0.8cqi solid #fff;
+  border-radius: 1.6cqi 0 0 0;
+  border-right: 0;
+  border-bottom: 0;
+  transform: rotate(var(--turn)) translate(-10cqi, -10cqi);
+  transition:
+    transform 320ms var(--pq-ease-out-back),
+    border-color 120ms ease;
+}
+.finder i:nth-of-type(2) {
+  --turn: 90deg;
+}
+.finder i:nth-of-type(3) {
+  --turn: 180deg;
+}
+.finder i:nth-of-type(4) {
+  --turn: 270deg;
+}
+.finder i:nth-of-type(1) {
+  --turn: 0deg;
+}
+[data-phase='read'] .finder i {
+  border-color: #3ddc97;
+  transform: rotate(var(--turn)) translate(-7.6cqi, -7.6cqi);
+}
+
+.result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.2cqi;
+  padding: 2cqi;
+  text-align: center;
+  background: var(--pq-raised);
+  color: var(--pq-text);
+  font-size: clamp(0.625rem, 2.6cqi, 0.8125rem);
+  line-height: 1.25;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+[data-phase='done'] .result {
+  opacity: 1;
+}
+.result b {
+  font: 700 7.4cqi / 1.1 var(--pq-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.result small {
+  padding: 0.8cqi 2cqi;
+  border-radius: 2cqi;
+  font-size: inherit;
+  font-weight: 600;
+  background: var(--pq-success-soft);
+  color: var(--pq-success);
+}
+.result.late small {
+  background: var(--pq-highlight-soft);
+  color: var(--pq-highlight);
+}
+.ok {
+  display: grid;
+  place-items: center;
+  width: 11cqi;
+  height: 11cqi;
+  margin-bottom: 1.6cqi;
+  border-radius: 3.2cqi;
+  background: var(--pq-success);
+  color: var(--pq-bg);
+}
+.ok svg {
+  width: 60%;
+  height: 60%;
+}
+[data-phase='done'] .ok {
+  animation: pop 420ms 80ms var(--pq-ease-out-back) backwards;
+}
+
+.toggle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: var(--pq-radius-sm);
+  background: var(--pq-surface);
+  color: var(--pq-text-muted);
+  cursor: pointer;
+}
+.toggle:hover {
+  color: var(--pq-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:host-context([data-motion='reduced']) .scene * {
+  animation: none !important;
+  transition: none !important;
+}
