@@ -54,7 +54,12 @@ export class EChart {
       ]);
       this.chart = core.init(this.host().nativeElement, undefined, { renderer: 'svg' });
       this.render();
-      observer = new ResizeObserver(() => this.chart?.resize());
+      observer = new ResizeObserver(() =>
+        // Next frame: resizing inside the callback makes the browser report a loop.
+        requestAnimationFrame(() => {
+          if (!destroyed) this.chart?.resize();
+        }),
+      );
       observer.observe(this.host().nativeElement);
     });
     effect(() => {
