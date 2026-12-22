@@ -46,6 +46,9 @@
   padding-left: 8px;
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font: 700 1.2rem var(--pq-font-display);
   color: var(--pq-text);
   text-decoration: none;
