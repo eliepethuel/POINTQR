@@ -1,18 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import { SplitTextDirective } from '../motion/split-text';
-
 @Component({
   selector: 'pq-page-header',
-  imports: [SplitTextDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
-      <div>
+      <div class="titles">
         @if (eyebrow()) {
           <p class="eyebrow">{{ eyebrow() }}</p>
         }
-        <h1 pqSplitText splitBy="words">{{ title() }}</h1>
+        <h1>{{ title() }}</h1>
         @if (subtitle()) {
           <p class="subtitle">{{ subtitle() }}</p>
         }
@@ -24,32 +21,42 @@ import { SplitTextDirective } from '../motion/split-text';
     .head {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 14px 24px;
       align-items: flex-end;
       justify-content: space-between;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
+    }
+    .titles {
+      flex: 1 1 280px;
+      min-width: 0;
     }
     .eyebrow {
-      margin: 0 0 6px;
-      font: 500 0.75rem var(--pq-font-mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--pq-highlight);
+      margin: 0 0 4px;
+      font-size: var(--pq-text-sm);
+      color: var(--pq-text-muted);
     }
     h1 {
       margin: 0;
-      font: 700 clamp(1.6rem, 3vw, 2.2rem) / 1.1 var(--pq-font-display);
+      font: 700 var(--pq-text-xl) / 1.15 var(--pq-font-display);
       letter-spacing: -0.02em;
-      overflow: hidden;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
     }
     .subtitle {
       margin: 6px 0 0;
+      max-width: 68ch;
       color: var(--pq-text-muted);
+      font-size: 0.9375rem;
+      line-height: 1.5;
     }
     .actions {
       display: flex;
+      align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+    }
+    .actions:empty {
+      display: none;
     }
   `,
 })

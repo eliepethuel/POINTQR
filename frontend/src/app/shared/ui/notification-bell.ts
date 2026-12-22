@@ -164,7 +164,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
     .link {
       border: 0;
       background: none;
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
       font: 600 0.8125rem var(--pq-font-body);
       cursor: pointer;
     }
@@ -219,7 +219,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       background: var(--pq-surface-2);
     }
     li button.unread {
-      background: rgb(124 92 255 / 0.12);
+      background: color-mix(in srgb, var(--pq-accent) 12%, transparent);
     }
     li button.unread .title::before {
       content: '';
@@ -228,7 +228,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       height: 8px;
       margin-right: 6px;
       border-radius: 50%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       vertical-align: middle;
     }
     .title {

@@ -1,10 +1,11 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LucideX } from '@lucide/angular';
 
-/** Side panel that springs in from the right; traps focus and closes on Escape or backdrop. */
+/** Side panel (a sheet from the bottom on phones); traps focus, closes on Escape or backdrop. */
 @Component({
   selector: 'pq-drawer',
-  imports: [A11yModule],
+  imports: [A11yModule, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'open() && closed.emit()' },
   template: `
@@ -26,7 +27,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
             (click)="closed.emit()"
             aria-label="Fermer"
           >
-            ×
+            <svg lucideX [size]="20"></svg>
           </button>
         </header>
         <div class="body"><ng-content /></div>
@@ -37,29 +38,30 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .backdrop {
       position: fixed;
       inset: 0;
-      z-index: 900;
-      background: rgb(0 0 0 / 0.45);
-      animation: fade 240ms ease both;
+      z-index: var(--pq-z-drawer);
+      background: var(--pq-scrim);
+      animation: fade var(--pq-dur-base) ease both;
     }
     .panel {
       position: fixed;
       top: 0;
       right: 0;
       bottom: 0;
-      z-index: 901;
+      z-index: calc(var(--pq-z-drawer) + 1);
       width: min(520px, 100vw);
       display: flex;
       flex-direction: column;
       background: var(--pq-surface);
       border-left: 1px solid var(--pq-border);
       box-shadow: var(--pq-shadow);
-      animation: slide 560ms var(--pq-ease-spring) both;
+      animation: slide 340ms var(--pq-ease-out-expo) both;
     }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 18px 20px;
+      gap: 12px;
+      padding: 12px 12px 12px 20px;
       border-bottom: 1px solid var(--pq-border);
     }
     h2 {
@@ -67,13 +69,31 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       font: 600 1.15rem var(--pq-font-display);
     }
     .body {
-      padding: 20px;
+      padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
       overflow: auto;
+      overscroll-behavior: contain;
       flex: 1;
+    }
+    @media (max-width: 720px) {
+      .panel {
+        top: auto;
+        left: 0;
+        width: auto;
+        max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+        border-left: 0;
+        border-top: 1px solid var(--pq-border-strong);
+        border-radius: 20px 20px 0 0;
+        animation-name: rise;
+      }
     }
     @keyframes slide {
       from {
         transform: translateX(100%);
+      }
+    }
+    @keyframes rise {
+      from {
+        transform: translateY(100%);
       }
     }
     @keyframes fade {
