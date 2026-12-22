@@ -87,3 +87,20 @@ test('une adresse inconnue affiche la page 404 et ramène à l’accueil', async
   await page.getByRole('link', { name: 'Retour à l’accueil' }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test('l’objet de l’inscription est à moitié construit à la première étape', async ({ page }) => {
+  await page.goto('/inscription');
+  const blocks = page.locator('aside pq-solid .block');
+  await expect(blocks).toHaveCount(5);
+  await expect(page.locator('aside pq-solid')).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('sans animation, les objets 3D sont posés tout de suite', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/connexion');
+  const block = page.locator('aside pq-solid .block').first();
+  await expect(block).toBeAttached();
+  expect(await block.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  await context.close();
+});

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/r
 import { Api } from '../../api/api';
 import { signupLegal } from '../../api/fn/signup/signup-legal';
 import { DPA, PRIVACY, PRIVACY_SUMMARY, PRIVACY_VERSION, TERMS } from './legal-content';
+import { Solid } from '../../shared/solid';
 
 type Kind = 'cgu' | 'dpa' | 'privacy';
 
@@ -12,16 +13,19 @@ const DOCUMENTS = {
     title: "Conditions générales d'utilisation",
     lead: 'Les règles qui encadrent l’utilisation de PointQR par votre organisation et vos équipes.',
     sections: TERMS,
+    object: 'document',
   },
   dpa: {
     title: 'Contrat de traitement des données',
     lead: 'Les engagements de PointQR lorsqu’il traite les données de vos agents pour votre compte.',
     sections: DPA,
+    object: 'server',
   },
   privacy: {
     title: 'Politique de confidentialité',
     lead: 'Quelles données nous collectons, à quoi elles servent, et comment nous les protégeons.',
     sections: PRIVACY,
+    object: 'shield',
   },
 } as const;
 
@@ -39,7 +43,7 @@ function frenchDate(version: string): string {
 /** Terms, data processing agreement and privacy policy: one layout for the three public texts. */
 @Component({
   selector: 'pq-legal-page',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [Solid, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './legal-page.css',
   template: `
@@ -60,6 +64,7 @@ function frenchDate(version: string): string {
 
     <main class="page">
       <div class="hero">
+        <pq-solid [kind]="doc.object" />
         <h1>{{ doc.title }}</h1>
         <p class="lead">{{ doc.lead }}</p>
         @if (updated(); as date) {

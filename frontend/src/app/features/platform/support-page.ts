@@ -15,7 +15,7 @@ import { AuthLayout } from '../auth/auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../auth/login-page.css',
   template: `
-    <pq-auth-layout labelledby="support-title">
+    <pq-auth-layout labelledby="support-title" scene="shield">
       @if (error(); as message) {
         <h1 id="support-title">Accès d'assistance impossible</h1>
         <p class="pq-error-text" role="alert">{{ message }}</p>

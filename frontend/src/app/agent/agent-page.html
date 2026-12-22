@@ -47,6 +47,7 @@
 
     @if (!bound()) {
       <section class="pq-card activate pq-pop-in">
+        <pq-solid kind="phone" />
         @switch (phoneState()) {
           @case ('change_pending') {
             <h2>Changement de téléphone demandé</h2>

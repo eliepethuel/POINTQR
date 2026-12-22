@@ -48,7 +48,7 @@ header {
   height: 0.72em;
   border: 0.13em solid var(--pq-accent);
   border-radius: 0.2em;
-  animation: appear var(--pq-dur-slow) var(--pq-ease-out-expo) backwards;
+  animation: appear 1000ms var(--pq-ease-out-expo) backwards;
 }
 .pupil {
   width: 0.24em;
@@ -110,7 +110,7 @@ h1 {
 @keyframes appear {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: perspective(5em) rotateY(-150deg) scale(0.7);
   }
 }
 /* A phone held sideways. */

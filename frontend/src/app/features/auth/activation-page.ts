@@ -28,7 +28,7 @@ import { AuthLayout } from './auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.css',
   template: `
-    <pq-auth-layout labelledby="activation-title">
+    <pq-auth-layout labelledby="activation-title" scene="lock">
       @if (info.isLoading()) {
         <p class="lead">Vérification du lien…</p>
       } @else if (info.error() || !hasLink) {

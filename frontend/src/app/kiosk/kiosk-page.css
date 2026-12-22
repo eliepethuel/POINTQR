@@ -195,6 +195,10 @@
     opacity: 0;
   }
 }
+.pair pq-solid {
+  width: 120px;
+  margin: -6px auto -4px;
+}
 .flash-card {
   position: relative;
   padding: 28px 40px;
@@ -203,7 +207,7 @@
   box-shadow: var(--pq-shadow);
   border: 1px solid var(--pq-border);
   text-align: center;
-  animation: pop var(--pq-dur-base) var(--pq-ease-out-expo) both;
+  animation: pop 420ms var(--pq-ease-out-expo) both;
 }
 .flash-title {
   margin: 0;
@@ -221,7 +225,7 @@
 }
 @keyframes pop {
   from {
-    transform: scale(0.94);
+    transform: perspective(900px) rotateX(-55deg);
     opacity: 0;
   }
 }

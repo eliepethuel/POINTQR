@@ -475,11 +475,11 @@ pq-hero-scene {
   justify-items: center;
   text-align: center;
 }
-.cta pq-brand-mark,
+.cta pq-solid,
 .mark-room {
-  width: 132px;
+  width: 220px;
   aspect-ratio: 1;
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
 .cta p {
   max-width: 620px;

@@ -1,10 +1,15 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
+
+import { Solid, solidFor } from '../solid';
 
 @Component({
   selector: 'pq-page-header',
+  imports: [Solid],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
+      <pq-solid [kind]="object" />
       <div class="titles">
         @if (eyebrow()) {
           <p class="eyebrow">{{ eyebrow() }}</p>
@@ -22,12 +27,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       flex-wrap: wrap;
       gap: 14px 24px;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       margin-bottom: var(--pq-head-gap, 20px);
     }
+    pq-solid {
+      flex: none;
+      width: 76px;
+      margin: -6px -10px -6px -6px;
+    }
     .titles {
-      flex: 1 1 280px;
+      flex: 1 1 220px;
       min-width: 0;
     }
     .eyebrow {
@@ -58,10 +68,25 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .actions:empty {
       display: none;
     }
+    @media (max-width: 600px) {
+      .head {
+        gap: 12px 14px;
+      }
+      pq-solid {
+        width: 56px;
+        align-self: flex-start;
+        margin: 0 -4px 0 -4px;
+      }
+      .titles {
+        flex-basis: calc(100% - 80px);
+      }
+    }
   `,
 })
 export class PageHeader {
   readonly title = input.required<string>();
   readonly eyebrow = input('');
   readonly subtitle = input('');
+  /** Each page has its object, found from its address. */
+  protected readonly object = solidFor(inject(Router).url);
 }

@@ -1,4 +1,9 @@
-<pq-auth-layout labelledby="signup-title" [wide]="true">
+<pq-auth-layout
+  labelledby="signup-title"
+  [scene]="step() === 'sent' ? 'chat' : 'building'"
+  [built]="step() === 0 ? 0.55 : 1"
+  [wide]="true"
+>
   @if (step() === 'sent') {
     <h1 id="signup-title">Vérifiez votre boîte mail</h1>
     <p class="lead">

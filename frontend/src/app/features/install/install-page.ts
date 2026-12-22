@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
+import { Solid } from '../../shared/solid';
 
 /**
  * `/installer`: how to put PointQR on the home screen (EF-57). Safari on iPhone has no install
@@ -8,10 +9,12 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
  */
 @Component({
   selector: 'pq-install-page',
+  imports: [Solid],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="install-page">
       <a class="brand" href="/">Point<span>QR</span></a>
+      <pq-solid kind="phone" />
       <h1>Installer PointQR</h1>
       <p class="lead">
         PointQR s'installe depuis le navigateur, sans passer par un store. Une fois installé, il a
@@ -168,6 +171,10 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
     </main>
   `,
   styles: `
+    pq-solid {
+      width: 132px;
+      margin: 4px 0 -4px -10px;
+    }
     .install-page {
       max-width: 36rem;
       margin: 0 auto;

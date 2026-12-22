@@ -310,3 +310,8 @@ td:first-child {
     display: block;
   }
 }
+
+.hero pq-solid {
+  width: 116px;
+  margin: 0 0 8px -8px;
+}
