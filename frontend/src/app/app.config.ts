@@ -44,8 +44,6 @@ export const appConfig: ApplicationConfig = {
         skipInitialTransition: true,
         // Reduced motion: plain navigation, no cross-fade between pages.
         onViewTransitionCreated: ({ transition }) => {
-          // Skipping rejects `ready`; a page opened before the end of a transition skips it too.
-          transition.ready.catch(() => undefined);
           if (inject(MotionService).reduced()) transition.skipTransition();
         },
       }),
