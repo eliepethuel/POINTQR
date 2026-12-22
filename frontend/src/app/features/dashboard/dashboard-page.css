@@ -56,7 +56,8 @@ ol {
   opacity: 0.6;
 }
 .board > * {
-  animation: rise var(--pq-dur-slow) var(--pq-ease-out-expo) backwards;
+  transform-origin: 50% 100%;
+  animation: rise 560ms var(--pq-ease-out-expo) backwards;
 }
 .board > :nth-child(2) {
   animation-delay: 40ms;
@@ -71,7 +72,8 @@ ol {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(calc(10px * var(--pq-motion-scale, 1)));
+    transform: perspective(1100px) translateY(calc(22px * var(--pq-motion-scale, 1)))
+      rotateX(calc(14deg * var(--pq-motion-scale, 1)));
   }
 }
 

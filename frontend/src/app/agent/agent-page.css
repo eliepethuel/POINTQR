@@ -199,12 +199,19 @@ h2 {
   border: 1px solid var(--pq-border);
   text-align: center;
 }
+.activate pq-solid {
+  width: 116px;
+  margin: -4px 0 0 -8px;
+}
 /* Drawn by the page itself: nothing to download between the scan and the answer. */
 .check rect {
   fill: var(--pq-success);
   transform-box: fill-box;
   transform-origin: center;
-  animation: check-in 260ms var(--pq-ease-out-expo) backwards;
+}
+/* The answer turns over like a coin. Short: the next person is waiting. */
+.check {
+  animation: check-in 420ms var(--pq-ease-out-expo) backwards;
 }
 .check path {
   fill: none;
@@ -213,11 +220,11 @@ h2 {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
-  animation: check-draw 260ms 120ms ease-out backwards;
+  animation: check-draw 260ms 200ms ease-out backwards;
 }
 @keyframes check-in {
   from {
-    transform: scale(0.7);
+    transform: perspective(420px) rotateY(-110deg);
     opacity: 0;
   }
 }
@@ -259,10 +266,10 @@ h2 {
 }
 @keyframes shake-in {
   0% {
-    transform: scale(0.4) rotate(-20deg);
+    transform: perspective(420px) rotateX(-100deg);
   }
   60% {
-    transform: scale(1.08) rotate(6deg);
+    transform: perspective(420px) rotateX(14deg);
   }
   100% {
     transform: none;
@@ -270,11 +277,12 @@ h2 {
 }
 @media (prefers-reduced-motion: reduce) {
   .cross,
+  .check,
   .check > * {
     animation: none;
   }
 }
-:host-context([data-motion='reduced']) :is(.cross, .check > *) {
+:host-context([data-motion='reduced']) :is(.cross, .check, .check > *) {
   animation: none;
 }
 

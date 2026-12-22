@@ -346,9 +346,9 @@
 
   <!-- 12 · Appel à l'action -->
   <section class="cta">
-    <!-- Created when it comes on screen: its modules fly together in front of the visitor. -->
+    <!-- Created when it comes on screen: its modules fall into place in front of the visitor. -->
     @defer (on viewport) {
-      <pq-brand-mark class="scattered" />
+      <pq-solid kind="logo" [follows]="true" />
     } @placeholder {
       <div class="mark-room"></div>
     }

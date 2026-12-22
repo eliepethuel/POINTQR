@@ -97,15 +97,16 @@ p {
   background: #05060c;
   border: 1px solid var(--pq-border-strong);
   box-shadow: var(--pq-shadow);
-  transform: rotate(5deg);
+  transform: perspective(110cqi) rotateY(-24deg) rotate(4deg);
   transition: transform 1100ms var(--pq-ease-out-expo);
 }
 [data-phase='aim'] .phone,
 [data-phase='read'] .phone {
-  transform: translate(-12cqi, -11cqi) rotate(-3deg);
+  transform: perspective(110cqi) translate(-12cqi, -11cqi) rotateX(10deg) rotateY(18deg)
+    rotate(-3deg);
 }
 [data-phase='done'] .phone {
-  transform: translate(-3cqi, -3cqi) rotate(0deg);
+  transform: perspective(110cqi) translate(-3cqi, -3cqi);
 }
 .screen {
   position: relative;

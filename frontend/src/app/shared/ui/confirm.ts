@@ -144,7 +144,7 @@ export class ConfirmService {
     @keyframes rise {
       from {
         opacity: 0;
-        transform: translateY(12px) scale(0.98);
+        transform: perspective(900px) translateY(20px) rotateX(-18deg);
       }
     }
     @keyframes fade {

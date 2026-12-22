@@ -79,3 +79,28 @@ test('la barre du site tient sur une ligne sur le plus petit téléphone', async
   const bar = await page.getByRole('banner').boundingBox();
   expect(bar!.height).toBeLessThan(70);
 });
+
+test('une adresse inconnue affiche la page 404 et ramène à l’accueil', async ({ page }) => {
+  await page.goto('/une-page/qui-n-existe-pas');
+  await expect(page.getByRole('heading', { name: 'Cette page n’existe pas' })).toBeVisible();
+  await expect(page).toHaveURL(/qui-n-existe-pas/); // the address stays, to be corrected
+  await page.getByRole('link', { name: 'Retour à l’accueil' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('l’objet de l’inscription est à moitié construit à la première étape', async ({ page }) => {
+  await page.goto('/inscription');
+  const blocks = page.locator('aside pq-solid .block');
+  await expect(blocks).toHaveCount(5);
+  await expect(page.locator('aside pq-solid')).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('sans animation, les objets 3D sont posés tout de suite', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/connexion');
+  const block = page.locator('aside pq-solid .block').first();
+  await expect(block).toBeAttached();
+  expect(await block.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  await context.close();
+});

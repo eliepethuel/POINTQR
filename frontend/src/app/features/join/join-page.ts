@@ -27,7 +27,7 @@ import { AuthLayout } from '../auth/auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth/login-page.css', '../signup/signup-page.css'],
   template: `
-    <pq-auth-layout labelledby="join-title">
+    <pq-auth-layout labelledby="join-title" scene="people">
       @if (done(); as d) {
         @if (d.state === 'confirm_email') {
           <h1 id="join-title">Confirmez votre adresse</h1>

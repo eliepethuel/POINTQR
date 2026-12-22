@@ -13,7 +13,7 @@ import { AuthLayout } from '../auth/auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../auth/login-page.css',
   template: `
-    <pq-auth-layout labelledby="jc-title">
+    <pq-auth-layout labelledby="jc-title" scene="people">
       @if (result.isLoading()) {
         <p class="lead">Confirmation…</p>
       } @else if (result.value(); as r) {

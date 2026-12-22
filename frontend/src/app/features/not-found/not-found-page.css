@@ -1,0 +1,138 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+:host(.embedded) {
+  min-height: min(70dvh, 640px);
+}
+header {
+  padding: 10px var(--pq-gutter);
+}
+.brand {
+  display: inline-block;
+  font: 700 1.25rem / 44px var(--pq-font-display);
+  color: var(--pq-text);
+  text-decoration: none;
+}
+.brand span {
+  color: var(--pq-accent);
+}
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px var(--pq-gutter) 64px;
+  text-align: center;
+}
+:host(.embedded) .content {
+  padding: 24px 0;
+}
+.number {
+  display: flex;
+  align-items: center;
+  gap: 0.1em;
+  margin-bottom: 28px;
+  font: 700 clamp(6rem, min(28vw, 30vh), 13rem) / 0.8 var(--pq-font-display);
+  color: var(--pq-text);
+}
+:host(.embedded) .number {
+  font-size: clamp(5rem, min(20vw, 22vh), 8rem);
+}
+.eye {
+  display: grid;
+  place-items: center;
+  width: 0.72em;
+  height: 0.72em;
+  border: 0.13em solid var(--pq-accent);
+  border-radius: 0.2em;
+  animation: appear 1000ms var(--pq-ease-out-expo) backwards;
+}
+.pupil {
+  width: 0.24em;
+  height: 0.24em;
+  border-radius: 0.06em;
+  background: var(--pq-highlight-solid);
+  animation: search 2.6s 300ms var(--pq-ease-in-out-quart) backwards;
+}
+h1 {
+  margin: 0;
+  font: 700 clamp(1.75rem, 5vw, 2.75rem) / 1.1 var(--pq-font-display);
+  text-wrap: balance;
+}
+.lead {
+  max-width: 44ch;
+  margin: 14px 0 0;
+  line-height: 1.6;
+  color: var(--pq-text-muted);
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.help {
+  margin: 28px 0 0;
+  font-size: 0.9375rem;
+  color: var(--pq-text-muted);
+}
+.help a {
+  display: inline-block;
+  padding-block: 4px;
+  color: var(--pq-accent-text);
+}
+/* It looks around once, then settles: nothing keeps moving. */
+@keyframes search {
+  0% {
+    transform: none;
+  }
+  20%,
+  32% {
+    transform: translate(-0.1em, -0.07em);
+  }
+  52%,
+  64% {
+    transform: translate(0.1em, -0.07em);
+  }
+  80%,
+  88% {
+    transform: translate(0.05em, 0.1em);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: perspective(5em) rotateY(-150deg) scale(0.7);
+  }
+}
+/* A phone held sideways. */
+@media (max-height: 480px) {
+  .number {
+    font-size: 5rem;
+    margin-bottom: 16px;
+  }
+  .content {
+    padding-block: 8px 24px;
+  }
+  .actions,
+  .help {
+    margin-top: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eye,
+  .pupil {
+    animation: none;
+  }
+}
+:host-context([data-motion='reduced']) :is(.eye, .pupil) {
+  animation: none;
+}

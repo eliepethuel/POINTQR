@@ -69,6 +69,12 @@ for (const role of Object.keys(PAGES)) {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForLoadState('networkidle');
     }
+    // An unknown address inside the space: the message, with the menu still there.
+    await page.goto('/app/page-inconnue');
+    await expect(page.getByRole('heading', { name: 'Cette page n’existe pas' })).toBeVisible();
+    await expect(nav).toBeVisible();
+    await page.getByRole('link', { name: 'Retour à mon espace' }).click();
+    await expect(page).toHaveURL(/tableau-de-bord/);
     expect(problems, problems.join('\n')).toEqual([]);
     await context.close();
   });

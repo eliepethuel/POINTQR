@@ -1,4 +1,4 @@
-<pq-auth-layout labelledby="login-title" [shake]="shake()">
+<pq-auth-layout labelledby="login-title" [scene]="step() ? 'phone' : 'lock'" [shake]="shake()">
   @switch (step()?.kind) {
     @case ('mfa_required') {
       <h1 id="login-title">Vérification en deux étapes</h1>

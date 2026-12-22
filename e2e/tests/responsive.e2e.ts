@@ -39,6 +39,7 @@ const PUBLIC = [
   '/traitement-des-donnees',
   '/confidentialite',
   '/kiosk',
+  '/page-inconnue',
 ];
 const COMPANY = [
   'tableau-de-bord',
