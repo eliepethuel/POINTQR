@@ -40,17 +40,19 @@
 
 @if (report(); as r) {
   <section class="pq-card result pq-pop-in" aria-live="polite">
-    <div class="stats">
-      <p><strong class="pq-mono" [pqCountUp]="r.total"></strong> lignes lues</p>
-      <p>
-        <strong class="pq-mono ok" [pqCountUp]="r.created"></strong>
-        {{ r.dry_run ? 'à créer' : 'créés' }}
+    <div class="pq-stats">
+      <p class="pq-stat"><strong [pqCountUp]="r.total"></strong> <small>lignes lues</small></p>
+      <p class="pq-stat">
+        <strong class="is-ok" [pqCountUp]="r.created"></strong>
+        <small>{{ r.dry_run ? 'à créer' : 'créés' }}</small>
       </p>
-      <p>
-        <strong class="pq-mono ok" [pqCountUp]="r.updated"></strong>
-        {{ r.dry_run ? 'à mettre à jour' : 'mis à jour' }}
+      <p class="pq-stat">
+        <strong class="is-ok" [pqCountUp]="r.updated"></strong>
+        <small>{{ r.dry_run ? 'à mettre à jour' : 'mis à jour' }}</small>
       </p>
-      <p><strong class="pq-mono ko" [pqCountUp]="r.line_errors.length"></strong> erreurs</p>
+      <p class="pq-stat">
+        <strong class="is-bad" [pqCountUp]="r.line_errors.length"></strong> <small>erreurs</small>
+      </p>
     </div>
 
     @if (r.line_errors.length) {
@@ -67,12 +69,7 @@
         }
       </ol>
     } @else if (r.dry_run) {
-      <button
-        type="button"
-        class="pq-btn pq-btn-highlight"
-        (click)="send(false)"
-        [disabled]="busy()"
-      >
+      <button type="button" class="pq-btn pq-btn-primary" (click)="send(false)" [disabled]="busy()">
         Confirmer l'import de {{ r.created + r.updated }} agents
       </button>
     } @else {
