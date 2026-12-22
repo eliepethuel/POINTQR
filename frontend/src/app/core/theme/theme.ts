@@ -41,7 +41,7 @@ export class ThemeService {
       }
     };
     const doc = this.document as Document & {
-      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
     };
     if (!doc.startViewTransition || this.motion.reduced() || !origin) {
       apply();
@@ -53,12 +53,15 @@ export class ThemeService {
       Math.max(x, (view?.innerWidth ?? 0) - x),
       Math.max(y, (view?.innerHeight ?? 0) - y),
     );
+    const root = this.document.documentElement;
+    root.dataset['themeSwitch'] = '';
     const transition = doc.startViewTransition(apply);
+    void transition.finished.finally(() => delete root.dataset['themeSwitch']);
     transition.ready.then(() => {
       this.document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
         {
-          duration: 600,
+          duration: 400,
           easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
           pseudoElement: '::view-transition-new(root)',
         },
@@ -69,10 +72,24 @@ export class ThemeService {
   /** Applies the company's colours to the design tokens; invalid values are ignored. */
   applyBranding(primary?: string | null, highlight?: string | null): void {
     const style = this.document.documentElement.style;
-    if (primary && HEX.test(primary)) style.setProperty('--pq-accent', primary);
-    else style.removeProperty('--pq-accent');
-    if (highlight && HEX.test(highlight)) style.setProperty('--pq-highlight', highlight);
-    else style.removeProperty('--pq-highlight');
+    this.brand(style, '--pq-accent', '--pq-accent-contrast', primary);
+    this.brand(style, '--pq-highlight-solid', '--pq-highlight-contrast', highlight);
+  }
+
+  /** A colour and the text written on it: white or night, whichever is easier to read. */
+  private brand(
+    style: CSSStyleDeclaration,
+    name: string,
+    contrast: string,
+    value?: string | null,
+  ): void {
+    if (value && HEX.test(value)) {
+      style.setProperty(name, value);
+      style.setProperty(contrast, luminance(value) > 0.3 ? '#0E0F1A' : '#FFFFFF');
+    } else {
+      style.removeProperty(name);
+      style.removeProperty(contrast);
+    }
   }
 
   private read(): ThemeMode {
@@ -84,4 +101,13 @@ export class ThemeService {
     }
     return 'dark';
   }
+}
+
+/** Relative luminance of a #rrggbb colour (WCAG 2). */
+function luminance(hex: string): number {
+  const channel = (at: number) => {
+    const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
