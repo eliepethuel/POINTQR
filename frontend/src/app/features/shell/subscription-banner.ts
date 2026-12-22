@@ -14,74 +14,57 @@ import { RESOURCE_LABELS } from '../../shared/offers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (session.supportEndsAt(); as until) {
-      <p class="banner info" role="status">
-        Accès d'assistance chez {{ session.company()?.legal_name }} : lecture seule, jusqu'à
-        {{ until | date: 'HH:mm' }}. Il figure dans le journal d'audit du client.
-        <button type="button" class="end" (click)="session.endSupport()">Terminer</button>
+      <p class="pq-alert" role="status">
+        <span>
+          Accès d'assistance chez {{ session.company()?.legal_name }} : lecture seule, jusqu'à
+          {{ until | date: 'HH:mm' }}. Il figure dans le journal d'audit du client.</span
+        ><button type="button" class="pq-btn pq-btn-sm" (click)="session.endSupport()">
+          Terminer
+        </button>
       </p>
     } @else if (state.value(); as s) {
       @if (s.status === 'archived') {
-        <p class="banner danger" role="alert">
-          Espace archivé faute d'activité : vos données restent consultables et exportables.
-          Contactez l'équipe PointQR pour le rouvrir.
-          <a routerLink="/app/abonnement">Exporter mes données</a>
+        <p class="pq-alert pq-alert-danger" role="alert">
+          <span>
+            Espace archivé faute d'activité : vos données restent consultables et exportables.
+            Contactez l'équipe PointQR pour le rouvrir.</span
+          ><a routerLink="/app/abonnement">Exporter mes données</a>
         </p>
       } @else if (s.status === 'read_only' || s.status === 'none') {
-        <p class="banner danger" role="alert">
-          Abonnement expiré : l'espace est en lecture seule et les pointages sont refusés.
-          <a routerLink="/app/abonnement">Voir l'abonnement</a>
+        <p class="pq-alert pq-alert-danger" role="alert">
+          <span>
+            Abonnement expiré : l'espace est en lecture seule et les pointages sont refusés.</span
+          ><a routerLink="/app/abonnement">Voir l'abonnement</a>
         </p>
       } @else if (s.status === 'grace') {
-        <p class="banner warn" role="status">
-          Abonnement échu : période de grâce jusqu'au {{ s.grace_ends_on | date: 'dd/MM/yyyy' }}.
-          <a routerLink="/app/abonnement">Renouveler</a>
+        <p class="pq-alert pq-alert-warn" role="status">
+          <span>
+            Abonnement échu : période de grâce jusqu'au
+            {{ s.grace_ends_on | date: 'dd/MM/yyyy' }}.</span
+          ><a routerLink="/app/abonnement">Renouveler</a>
         </p>
       } @else if (s.status === 'trial') {
-        <p class="banner info" role="status">
-          Essai {{ s.offer?.name }} jusqu'au {{ s.trial_ends_on | date: 'dd/MM/yyyy' }}.
-          <a routerLink="/app/abonnement">Voir les offres</a>
+        <p class="pq-alert" role="status">
+          <span>
+            Essai {{ s.offer?.name }} jusqu'au {{ s.trial_ends_on | date: 'dd/MM/yyyy' }}.</span
+          ><a routerLink="/app/abonnement">Voir les offres</a>
         </p>
       } @else if (full(); as limit) {
-        <p class="banner warn" role="status">
-          Limite de l'offre atteinte : {{ limit.used }}/{{ limit.limit }}
-          {{ labels[limit.resource] }}.
-          <a routerLink="/app/abonnement">Changer d'offre</a>
+        <p class="pq-alert pq-alert-warn" role="status">
+          <span>
+            Limite de l'offre atteinte : {{ limit.used }}/{{ limit.limit }}
+            {{ labels[limit.resource] }}.</span
+          ><a routerLink="/app/abonnement">Changer d'offre</a>
         </p>
       }
     }
   `,
   styles: `
-    .banner {
-      margin: 0 0 16px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 0.875rem;
-      border: 1px solid currentColor;
-    }
-    .end {
-      margin-left: 8px;
-      padding: 2px 10px;
-      border-radius: 999px;
-      border: 1px solid currentColor;
-      background: none;
-      color: inherit;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .banner a {
+    a {
       margin-left: 6px;
       font-weight: 600;
       color: inherit;
-    }
-    .danger {
-      color: var(--pq-danger);
-    }
-    .warn {
-      color: var(--pq-highlight);
-    }
-    .info {
-      color: var(--pq-accent-text);
+      white-space: nowrap;
     }
   `,
 })

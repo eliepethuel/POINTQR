@@ -21,7 +21,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
     <button
       type="button"
       class="pq-btn pq-btn-ghost pq-btn-icon bell"
-      [class.ring]="center.unread() > 0"
+      [class.has-unread]="center.unread() > 0"
       (click)="toggle()"
       [attr.aria-expanded]="open()"
       aria-haspopup="dialog"
@@ -108,12 +108,11 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       position: relative;
       display: grid;
       place-items: center;
-      width: 40px;
       padding: 0;
     }
-    .bell.ring svg {
+    .bell.has-unread svg {
       transform-origin: top center;
-      animation: ring 1.2s var(--pq-ease-out-back) 1;
+      animation: ring 700ms ease-out 1;
     }
     .count {
       position: absolute;
@@ -124,7 +123,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       padding: 0 5px;
       border-radius: 999px;
       background: var(--pq-danger);
-      color: #fff;
+      color: #0e0f1a;
       font: 700 0.6875rem/18px var(--pq-font-body);
       text-align: center;
     }
@@ -140,16 +139,16 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       align-content: start;
       gap: 8px;
       padding: 12px;
-      border: 1px solid var(--pq-border);
-      border-radius: 18px;
-      background: var(--pq-surface);
-      box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+      border: 1px solid var(--pq-border-strong);
+      border-radius: var(--pq-radius-lg);
+      background: var(--pq-raised);
+      box-shadow: var(--pq-shadow);
     }
     /* Phones: the whole width under the top bar, never off screen. */
     @media (max-width: 600px) {
       .panel {
         position: fixed;
-        top: 64px;
+        top: calc(62px + env(safe-area-inset-top));
         left: 12px;
         right: 12px;
         width: auto;
@@ -165,6 +164,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       border: 0;
       background: none;
       color: var(--pq-accent-text);
+      min-height: 36px;
       font: 600 0.8125rem var(--pq-font-body);
       cursor: pointer;
     }
@@ -268,7 +268,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .bell.ring svg {
+      .bell.has-unread svg {
         animation: none;
       }
     }

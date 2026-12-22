@@ -19,10 +19,12 @@ type Setup = Extract<LoginStep, { kind: 'mfa_setup' }>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (session.mfaSetupDue(); as due) {
-      <p class="banner" role="status">
-        Activez la double authentification avant le {{ due | date: 'dd/MM/yyyy' }} : ensuite, elle
-        sera demandée pour vous connecter.
-        <button type="button" class="act" [disabled]="busy()" (click)="start()">
+      <p class="pq-alert pq-alert-warn" role="status">
+        <span>
+          Activez la double authentification avant le {{ due | date: 'dd/MM/yyyy' }} : ensuite, elle
+          sera demandée pour vous connecter.</span
+        >
+        <button type="button" class="pq-btn pq-btn-sm" [disabled]="busy()" (click)="start()">
           Activer maintenant
         </button>
       </p>
@@ -57,34 +59,15 @@ type Setup = Extract<LoginStep, { kind: 'mfa_setup' }>;
       }
     </pq-drawer>
     @if (!setup() && error(); as e) {
-      <p class="banner error" role="alert">{{ e }}</p>
+      <p class="pq-alert pq-alert-danger" role="alert">{{ e }}</p>
     }
     @if (done()) {
-      <p class="banner ok" role="status">
+      <p class="pq-alert pq-alert-success" role="status">
         Double authentification activée : le code vous sera demandé à la prochaine connexion.
       </p>
     }
   `,
   styles: `
-    .banner {
-      margin: 0 0 16px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 0.875rem;
-      border: 1px solid currentColor;
-      color: var(--pq-highlight);
-    }
-    .act {
-      margin-left: 8px;
-      padding: 2px 10px;
-      border-radius: 999px;
-      border: 1px solid currentColor;
-      background: none;
-      color: inherit;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
     .lead {
       color: var(--pq-text-muted);
       font-size: 0.875rem;
@@ -99,12 +82,8 @@ type Setup = Extract<LoginStep, { kind: 'mfa_setup' }>;
       font-size: 0.8125rem;
       word-break: break-all;
     }
-    .banner.error,
     .error {
       color: var(--pq-danger);
-    }
-    .banner.ok {
-      color: var(--pq-accent-text);
     }
   `,
 })
