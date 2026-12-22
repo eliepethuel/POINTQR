@@ -211,7 +211,9 @@ export class BillingPanel {
 
   private settled(payment: Payment): void {
     if (payment.status === 'paid') {
-      this.toast.success(`Paiement ${payment.reference} reçu : votre commande est active.`);
+      this.toast.success(
+        `Paiement ${payment.reference} reçu : votre commande est active, votre facture est prête à télécharger.`,
+      );
       this.placed.set(null);
       this.invoices.reload();
       this.paid.emit();
@@ -247,6 +249,7 @@ export class BillingPanel {
       link.download = `facture-${invoice.number}.pdf`;
       link.click();
       URL.revokeObjectURL(url);
+      this.toast.success(`Facture ${invoice.number} téléchargée.`);
     });
   }
 
