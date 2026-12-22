@@ -438,7 +438,6 @@ input[type='radio'] {
 }
 .pq-num {
   font-family: var(--pq-font-display);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 .pq-sr-only {
@@ -556,6 +555,13 @@ input[type='radio'] {
   }
 }
 
+/* Toasts and banners float above the bottom bar of phones (app-shell, agent). */
+@media (max-width: 900px) {
+  :root:has(.pq-tabbar) {
+    --pq-toast-offset: 66px;
+  }
+}
+
 /* ---- Feedback ----------------------------------------------------------------------------- */
 @keyframes pq-shake {
   0%,
@@ -620,6 +626,26 @@ input[type='radio'] {
     opacity: 0;
     transform: translateY(6px);
   }
+}
+::view-transition-group(pq-nav-pill) {
+  animation-duration: var(--pq-dur-base);
+  animation-timing-function: var(--pq-ease-out-expo);
+}
+::view-transition-group(pq-sidebar),
+::view-transition-group(pq-topbar),
+::view-transition-group(pq-tabbar),
+::view-transition-old(pq-sidebar),
+::view-transition-old(pq-topbar),
+::view-transition-old(pq-tabbar),
+::view-transition-new(pq-sidebar),
+::view-transition-new(pq-topbar),
+::view-transition-new(pq-tabbar) {
+  animation: none;
+}
+::view-transition-old(pq-sidebar),
+::view-transition-old(pq-topbar),
+::view-transition-old(pq-tabbar) {
+  display: none;
 }
 /* The theme switch reveals the new colours in a circle (core/theme): no fade on top. */
 :root[data-theme-switch]::view-transition-old(root),

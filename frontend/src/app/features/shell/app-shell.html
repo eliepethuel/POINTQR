@@ -1,5 +1,11 @@
+<a class="skip" href="#contenu" (click)="skip($event)">Aller au contenu</a>
 <div class="shell" [class.collapsed]="collapsed()" [class.mobile-open]="mobileOpen()">
-  <aside class="sidebar" aria-label="Navigation principale">
+  <aside
+    class="sidebar"
+    id="menu-principal"
+    aria-label="Navigation principale"
+    [attr.inert]="narrow() && !mobileOpen() ? '' : null"
+  >
     <div class="sidebar-head">
       <a
         class="brand"
@@ -38,10 +44,12 @@
             class="nav-item"
             [routerLink]="item.path"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
             (click)="mobileOpen.set(false)"
             [attr.title]="collapsed() ? item.label : null"
           >
+            <span class="pill" aria-hidden="true"></span>
             <svg [lucideIcon]="$any(item.icon)" [size]="18"></svg>
             <span class="label">{{ item.label }}</span>
             @if (badge(item.path); as count) {
@@ -60,62 +68,27 @@
 
   <div class="main">
     <header class="topbar">
-      <button
-        type="button"
-        class="pq-btn pq-btn-ghost pq-btn-icon menu"
-        (click)="mobileOpen.set(!mobileOpen())"
-        aria-label="Menu"
+      <a class="brand home" [routerLink]="home()" aria-label="PointQR, accueil de mon espace"
+        >Point<span>QR</span></a
       >
-        <svg lucidePanelLeft [size]="18"></svg>
-      </button>
       <button
         type="button"
-        class="pq-btn pq-btn-ghost search"
+        class="search"
         (click)="palette.toggle()"
         aria-label="Ouvrir la palette de commandes"
       >
-        Rechercher… <kbd>Ctrl K</kbd>
+        <svg lucideSearch [size]="18"></svg>
+        <span>Rechercher…</span>
+        <kbd>Ctrl K</kbd>
       </button>
       <div class="spacer"></div>
       @if (!session.isSuperadmin()) {
         <pq-notification-bell />
       }
-      <button
-        type="button"
-        class="pq-btn pq-btn-ghost pq-btn-icon"
-        (click)="toggleTheme($event)"
-        [attr.aria-label]="
-          theme.mode() === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'
-        "
-      >
-        @if (theme.mode() === 'dark') {
-          <svg lucideSun [size]="18"></svg>
-        } @else {
-          <svg lucideMoon [size]="18"></svg>
-        }
-      </button>
-      <a class="user" [routerLink]="profileLink()" title="Mon profil">
-        <pq-avatar
-          class="avatar"
-          [url]="session.user()?.avatar_url"
-          [name]="session.user()?.display_name || session.user()?.username || ''"
-          [size]="32"
-        />
-        <span class="user-name">{{
-          session.user()?.display_name || session.user()?.username
-        }}</span>
-      </a>
-      <button
-        type="button"
-        class="pq-btn pq-btn-ghost pq-btn-icon"
-        (click)="session.logout()"
-        aria-label="Se déconnecter"
-      >
-        <svg lucideLogOut [size]="18"></svg>
-      </button>
+      <pq-account-menu />
     </header>
 
-    <main class="content" id="contenu">
+    <main class="content" id="contenu" tabindex="-1">
       <pq-platform-notices />
       @if (!session.isSuperadmin()) {
         <pq-mfa-banner />
@@ -124,6 +97,40 @@
       <router-outlet />
     </main>
   </div>
+
+  <!-- Phones and small tablets: the daily pages under the thumb, the rest behind « Menu ». -->
+  <nav class="tabbar pq-tabbar" aria-label="Accès rapide">
+    @for (item of quick(); track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="on"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+      >
+        <span class="icon">
+          <svg [lucideIcon]="$any(item.icon)" [size]="22"></svg>
+          @if (badge(item.path)) {
+            <span class="dot" aria-hidden="true"></span>
+          }
+        </span>
+        <span>{{ item.short ?? item.label }}</span>
+      </a>
+    }
+    <button
+      type="button"
+      (click)="mobileOpen.set(true)"
+      [attr.aria-expanded]="mobileOpen()"
+      aria-controls="menu-principal"
+    >
+      <span class="icon"
+        ><svg lucideMenu [size]="22"></svg>
+        @if (hiddenBadge()) {
+          <span class="dot" aria-hidden="true"></span>
+        }
+      </span>
+      <span>Menu</span>
+    </button>
+  </nav>
 </div>
 <pq-toaster />
 <pq-command-palette #palette [items]="flatItems()" />

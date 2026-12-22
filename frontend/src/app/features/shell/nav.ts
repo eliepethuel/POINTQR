@@ -36,6 +36,8 @@ import type { Role } from '../../core/auth/session';
 
 export interface NavItem {
   readonly label: string;
+  /** Shorter name for the bottom bar of phones. */
+  readonly short?: string;
   readonly path: string;
   readonly icon: unknown;
   /** Empty = every authenticated company user. */
@@ -47,7 +49,8 @@ export interface NavItem {
     | 'plateforme'
     | 'suivi'
     | 'organisation'
-    | 'administration';
+    | 'administration'
+    | 'aide';
   /** PointQR team only: the editor roles that see the entry (EF-49). Empty = every role. */
   readonly platformRoles?: readonly string[];
   /** Active only on this exact path (a home page whose children have their own entries). */
@@ -60,6 +63,7 @@ export const NAV: readonly NavItem[] = [
   {
     label: 'Tableau de bord',
     path: '/app/tableau-de-bord',
+    short: 'Accueil',
     icon: LucideGauge,
     roles: STAFF,
     section: 'suivi',
@@ -68,6 +72,7 @@ export const NAV: readonly NavItem[] = [
   {
     label: 'Mon pointage',
     path: '/agent',
+    short: 'Pointer',
     icon: LucideScanLine,
     roles: ['agent'],
     section: 'suivi',
@@ -155,25 +160,26 @@ export const NAV: readonly NavItem[] = [
     path: '/app/guides',
     icon: LucideBookOpen,
     roles: [],
-    section: 'administration',
+    section: 'aide',
   },
   {
     label: 'Aide',
     path: '/app/aide',
     icon: LucideLifeBuoy,
     roles: STAFF,
-    section: 'administration',
+    section: 'aide',
   },
   {
     label: 'Assistance PointQR',
     path: '/app/assistance',
     icon: LucideMessageCircle,
     roles: STAFF,
-    section: 'administration',
+    section: 'aide',
   },
   {
     label: 'Mon historique',
     path: '/app/mon-historique',
+    short: 'Historique',
     icon: LucideFileText,
     roles: ['agent'],
     section: 'suivi',
@@ -193,6 +199,7 @@ export const PLATFORM_NAV: readonly NavItem[] = [
   {
     label: "Vue d'ensemble",
     path: '/plateforme',
+    short: 'Accueil',
     icon: LucideLayoutDashboard,
     roles: [],
     section: 'pilotage',
@@ -332,4 +339,23 @@ export const SECTION_LABELS: Record<NavItem['section'], string> = {
   suivi: 'Suivi',
   organisation: 'Organisation',
   administration: 'Administration',
+  aide: 'Aide',
 };
+
+/** Daily pages for the bottom bar of phones, in order; each account sees the first it may open. */
+export const QUICK_PATHS: readonly string[] = [
+  '/app/tableau-de-bord',
+  '/app/pointages',
+  '/agent',
+  '/app/demandes',
+  '/app/agents',
+  '/app/mon-historique',
+  '/app/parametres',
+  '/plateforme',
+  '/plateforme/entreprises',
+  '/plateforme/support',
+  '/plateforme/paiements',
+  '/plateforme/technique',
+  '/plateforme/analyses',
+  '/plateforme/communication',
+];

@@ -27,7 +27,7 @@ import { AppUpdates } from './app-updates';
       position: fixed;
       left: 0;
       right: 0;
-      bottom: max(16px, env(safe-area-inset-bottom));
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--pq-toast-offset, 0px));
       z-index: 950;
       display: flex;
       align-items: center;
