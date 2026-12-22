@@ -1,4 +1,8 @@
-<pq-page-header title="Agents" eyebrow="Organisation" [subtitle]="total() + ' agents'">
+<pq-page-header
+  title="Agents"
+  eyebrow="Organisation"
+  [subtitle]="agents.hasValue() ? total() + ' agents' : ' '"
+>
   @if (canEdit()) {
     <button type="button" class="pq-btn" (click)="openShare()" [disabled]="sharing()">
       Inviter des agents
@@ -57,7 +61,7 @@
               {{ agent.first_names[0] }}{{ agent.last_name[0] }}
             }
           </span>
-          {{ agent.full_name }}
+          <span class="who">{{ agent.full_name }}</span>
           @if (agent.status === 'inactive') {
             <span class="pq-badge hide-sm">inactif</span>
           }

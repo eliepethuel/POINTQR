@@ -17,7 +17,20 @@
           <span class="pq-badge pq-badge-accent">nuit</span>
         }
       </header>
-      <p class="hours pq-mono">{{ s.start_time?.slice(0, 5) }} → {{ s.end_time?.slice(0, 5) }}</p>
+      <p class="hours pq-num">
+        {{ s.start_time?.slice(0, 5) }} <span aria-hidden="true">→</span
+        ><span class="pq-sr-only">à</span>
+        {{ s.end_time?.slice(0, 5) }}
+      </p>
+      <!-- The working time on the 24 hours of the day; a night shift wraps around midnight. -->
+      <div class="span" aria-hidden="true">
+        @for (part of spans(s); track $index) {
+          <span [style.left.%]="part.from" [style.width.%]="part.width"></span>
+        }
+      </div>
+      <p class="scale" aria-hidden="true">
+        <span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span>
+      </p>
       <p class="days">
         @for (d of days; track d; let n = $index) {
           <span [class.on]="(s.weekdays ?? []).includes(n)">{{ d }}</span>
@@ -40,7 +53,7 @@
     <div class="year">
       <button
         type="button"
-        class="pq-btn pq-btn-sm"
+        class="pq-btn pq-btn-icon"
         (click)="year.set(year() - 1)"
         aria-label="Année précédente"
       >
@@ -49,7 +62,7 @@
       <strong class="pq-mono">{{ year() }}</strong>
       <button
         type="button"
-        class="pq-btn pq-btn-sm"
+        class="pq-btn pq-btn-icon"
         (click)="year.set(year() + 1)"
         aria-label="Année suivante"
       >
@@ -59,24 +72,26 @@
   </header>
   <div class="months">
     @for (list of byMonth(); track $index; let m = $index) {
-      <div class="month" pqRevealOnScroll [revealIndex]="m">
-        <p class="m-name">{{ months[m] }}</p>
-        @for (h of list; track h.id) {
-          <p class="holiday" [class.own]="!h.national">
-            <span class="pq-mono">{{ h.date | date: 'dd' }}</span> {{ h.label }}
-            @if (!h.national && canEdit()) {
-              <button
-                type="button"
-                class="x"
-                (click)="removeHoliday(h)"
-                [attr.aria-label]="'Supprimer ' + h.label"
-              >
-                ×
-              </button>
-            }
-          </p>
-        }
-      </div>
+      @if (list.length) {
+        <div class="month" pqRevealOnScroll [revealIndex]="m">
+          <p class="m-name">{{ months[m] }}</p>
+          @for (h of list; track h.id) {
+            <p class="holiday" [class.own]="!h.national">
+              <span class="pq-mono">{{ h.date | date: 'dd' }}</span> {{ h.label }}
+              @if (!h.national && canEdit()) {
+                <button
+                  type="button"
+                  class="x"
+                  (click)="removeHoliday(h)"
+                  [attr.aria-label]="'Supprimer ' + h.label"
+                >
+                  ×
+                </button>
+              }
+            </p>
+          }
+        </div>
+      }
     }
   </div>
   @if (canEdit()) {

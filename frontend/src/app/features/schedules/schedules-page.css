@@ -1,6 +1,6 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 14px;
   margin-bottom: 24px;
 }
@@ -24,21 +24,43 @@ h3 {
   font-size: 1.6rem;
   font-weight: 700;
 }
+.span {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--pq-surface-2);
+}
+.span span {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+  background: var(--pq-accent-fill);
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 14px;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-xs);
+}
 .days {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 0 0 10px;
 }
 .days span {
-  padding: 3px 6px;
+  padding: 4px 8px;
   border-radius: 6px;
   font-size: 0.75rem;
   background: var(--pq-surface-2);
   color: var(--pq-text-muted);
 }
 .days span.on {
-  background: rgb(124 92 255 / 0.18);
-  color: var(--pq-text);
+  background: var(--pq-accent-soft);
+  color: var(--pq-accent-text);
+  font-weight: 600;
 }
 .muted {
   margin: 0 0 12px;
@@ -53,36 +75,34 @@ h3 {
 .months {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
+  gap: 20px 24px;
   margin: 16px 0;
 }
 .month {
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--pq-surface-2);
-  min-height: 90px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pq-border);
 }
 .m-name {
   margin: 0 0 8px;
-  font: 600 0.8125rem var(--pq-font-mono);
-  text-transform: uppercase;
-  color: var(--pq-text-muted);
+  font: 600 0.9375rem var(--pq-font-display);
 }
 .holiday {
   margin: 4px 0;
   font-size: 0.875rem;
 }
 .holiday .pq-mono {
-  color: var(--pq-highlight);
-  font-weight: 700;
+  margin-right: 6px;
+  color: var(--pq-text-muted);
 }
 .holiday.own .pq-mono {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .x {
   border: 0;
   background: none;
   color: var(--pq-danger);
+  min-width: 32px;
+  min-height: 32px;
   cursor: pointer;
 }
 .add {
@@ -120,7 +140,6 @@ h3 {
   transition: transform var(--pq-dur-fast) var(--pq-ease-out-back);
 }
 .weekdays button.on {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
-  transform: translateY(-2px);
 }

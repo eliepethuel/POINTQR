@@ -85,9 +85,6 @@ h4 {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.actions {
-  text-align: right;
-}
 .sandbox {
   border: 1px dashed var(--pq-highlight);
   display: flex;

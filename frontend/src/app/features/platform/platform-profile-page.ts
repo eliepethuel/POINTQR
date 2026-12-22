@@ -12,6 +12,7 @@ import { ThemeService } from '../../core/theme/theme';
 import { AvatarEditor } from '../../shared/profile/avatar-editor';
 import { PasswordForm } from '../../shared/profile/password-form';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { PLATFORM_ROLES } from './team-panel';
 
@@ -21,13 +22,13 @@ import { PLATFORM_ROLES } from './team-panel';
  */
 @Component({
   selector: 'pq-platform-profile-page',
-  imports: [DatePipe, FormsModule, PageHeader, AvatarEditor, PasswordForm],
+  imports: [Skeleton, DatePipe, FormsModule, PageHeader, AvatarEditor, PasswordForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Mon profil" eyebrow="Console PointQR" />
 
     @if (profile.isLoading() && !profile.hasValue()) {
-      <p class="muted">Chargement…</p>
+      <pq-skeleton />
     } @else if (profile.value(); as p) {
       <div class="grid">
         <section class="pq-card identity">
@@ -109,6 +110,7 @@ import { PLATFORM_ROLES } from './team-panel';
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }
@@ -136,7 +138,7 @@ import { PLATFORM_ROLES } from './team-panel';
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
       font: 700 1.4rem var(--pq-font-display);
     }

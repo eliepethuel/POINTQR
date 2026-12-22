@@ -6,11 +6,13 @@ import {
   ElementRef,
   computed,
   inject,
+  linkedSignal,
   resource,
   signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideChevronRight, LucideCircleCheck } from '@lucide/angular';
 import type { EChartsCoreOption } from 'echarts/core';
 
 import { Api } from '../../api/api';
@@ -18,14 +20,18 @@ import { dashboardToday } from '../../api/fn/dashboard/dashboard-today';
 import { orgUnitsList } from '../../api/fn/org-units/org-units-list';
 import { sitesList } from '../../api/fn/sites/sites-list';
 import { subscriptionCurrent } from '../../api/fn/subscription/subscription-current';
+import type { Dashboard } from '../../api/models/dashboard';
 import type { Person } from '../../api/models/person';
 import type { Recent } from '../../api/models/recent';
 import { Session } from '../../core/auth/session';
 import { DashboardSocket, type LiveEvent } from '../../core/realtime/dashboard-socket';
+import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
-import { CountUp, loadFlip, MotionService, RevealOnScroll, Spotlight } from '../../shared/motion';
+import { CountUp, MotionService, loadFlip } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { PresenceMatrix } from './presence-matrix';
 import { type MapSite, SiteMap } from '../sites/site-map';
 
 interface FeedItem extends Recent {
@@ -47,7 +53,7 @@ const REFUSAL_LABELS: Record<string, string> = {
   DUPLICATE: 'Doublon',
 };
 
-/** Real-time dashboard (EF-25): bento grid, live feed, arrivals, services ranking, sites map. */
+/** Real-time dashboard (EF-25): who is here, what to handle, live feed, sites. */
 @Component({
   selector: 'pq-dashboard-page',
   imports: [
@@ -57,8 +63,10 @@ const REFUSAL_LABELS: Record<string, string> = {
     PageHeader,
     Drawer,
     CountUp,
-    RevealOnScroll,
-    Spotlight,
+    EmptyState,
+    PresenceMatrix,
+    LucideChevronRight,
+    LucideCircleCheck,
     EChart,
     SiteMap,
   ],
@@ -84,6 +92,12 @@ export class DashboardPage {
         unit: params.unit || undefined,
       }),
   });
+  /** The last figures received: they stay on screen while a filter loads the next ones. */
+  protected readonly current = linkedSignal<Dashboard | undefined, Dashboard | undefined>({
+    source: () => (this.data.hasValue() ? this.data.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value,
+  });
+  private readonly chart = inject(ChartTheme);
   protected readonly sites = resource({ loader: () => this.api.invoke(sitesList, { limit: 500 }) });
   protected readonly units = resource({
     loader: () => this.api.invoke(orgUnitsList, { limit: 500 }),
@@ -95,14 +109,14 @@ export class DashboardPage {
   protected readonly list = signal<'absent' | 'late' | null>(null);
   protected readonly listPeople = computed<readonly Person[]>(() => {
     const which = this.list();
-    return which ? (this.data.value()?.people[which] ?? []) : [];
+    return which ? (this.current()?.people[which] ?? []) : [];
   });
   protected readonly filtered = computed(() => Boolean(this.site() || this.unit()));
   protected readonly feed = signal<readonly FeedItem[]>([]);
   private readonly feedList = viewChild<ElementRef<HTMLElement>>('feedList');
   private reloadTimer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly kpis = computed(() => this.data.value()?.kpis);
+  protected readonly kpis = computed(() => this.current()?.kpis);
   protected readonly punctuality = computed(() => {
     const k = this.kpis();
     // Nobody arrived yet (or a day off): there is nothing to measure, not « 100 % ».
@@ -111,7 +125,7 @@ export class DashboardPage {
 
   /** « +3 vs lundi dernier » at the same hour; null when there is nothing to compare. */
   protected readonly trend = computed(() => {
-    const d = this.data.value();
+    const d = this.current();
     if (!d) return null;
     const delta = (now: number, then: number) => ({ value: now - then, then });
     return {
@@ -122,16 +136,16 @@ export class DashboardPage {
   });
 
   protected readonly offlineKiosks = computed(
-    () => (this.data.value()?.kiosks ?? []).filter((k) => !k.online).length,
+    () => (this.current()?.kiosks ?? []).filter((k) => !k.online).length,
   );
 
   /** What waits for the HR today, most urgent first; empty items are hidden. */
   protected readonly todo = computed(() => {
-    const d = this.data.value();
+    const d = this.current();
     if (!d) return [];
     const items: { count: number; label: string; link?: string; list?: 'absent' }[] = [
       { count: d.todo.pending_requests, label: 'demande(s) à valider', link: '/app/demandes' },
-      { count: d.kpis.absent, label: 'absent(s) non justifié(s)', list: 'absent' },
+      { count: d.kpis.absent, label: 'absence(s) non justifiée(s)', list: 'absent' },
       { count: d.kpis.anomalies, label: 'pointage(s) refusé(s)', link: '/app/pointages' },
       {
         count: d.todo.missing_exits,
@@ -145,7 +159,7 @@ export class DashboardPage {
 
   /** A new space: no site, no agent or no kiosk yet; the dashboard shows the next steps. */
   protected readonly gettingStarted = computed(() => {
-    const d = this.data.value();
+    const d = this.current();
     if (!d || this.filtered()) return null;
     const steps = [
       { done: d.sites.length > 0, label: 'Créer un site', link: '/app/sites' },
@@ -157,7 +171,7 @@ export class DashboardPage {
 
   /** Offer, trial days left and agents used, for the subscription card. */
   protected readonly plan = computed(() => {
-    const s = this.subscription.value();
+    const s = this.subscription.hasValue() ? this.subscription.value() : undefined;
     if (!s?.offer) return null;
     const agents = s.usage.find((u) => u.resource === 'agents');
     const days = s.trial_ends_on
@@ -168,7 +182,7 @@ export class DashboardPage {
   });
 
   protected readonly mapSites = computed<readonly MapSite[]>(() =>
-    (this.data.value()?.sites ?? []).map((s) => ({
+    (this.current()?.sites ?? []).map((s) => ({
       id: s.id,
       name: `${s.name} · ${s.present} présents`,
       latitude: s.latitude,
@@ -178,55 +192,26 @@ export class DashboardPage {
   );
 
   protected readonly arrivalsChart = computed<EChartsCoreOption>(() => {
-    const hours = this.data.value()?.arrivals_by_hour ?? [];
+    const hours = this.current()?.arrivals_by_hour ?? [];
+    const base = this.chart.base();
     return {
-      grid: { left: 32, right: 8, top: 16, bottom: 24 },
-      tooltip: { trigger: 'axis' },
-      xAxis: {
-        type: 'category',
-        data: hours.map((h) => `${h.hour} h`),
-        axisLine: { lineStyle: { color: '#9A9CB0' } },
-      },
-      yAxis: {
-        type: 'value',
-        minInterval: 1, // a number of people: no 0.2 / 0.4 ticks
-        splitLine: { lineStyle: { color: 'rgba(154,156,176,0.15)' } },
-        axisLabel: { color: '#9A9CB0' },
-      },
+      grid: { left: 4, right: 4, top: 12, bottom: 0, containLabel: true },
+      tooltip: { ...base.tooltip, trigger: 'axis', axisPointer: { type: 'none' } },
+      xAxis: { ...base.category, data: hours.map((h) => `${h.hour} h`) },
+      yAxis: { ...base.value, minInterval: 1 }, // a number of people: no 0.2 / 0.4 ticks
       series: [
         {
+          name: 'Entrées',
           type: 'bar',
           data: hours.map((h) => h.count),
-          itemStyle: { color: '#7C5CFF', borderRadius: [6, 6, 0, 0] },
+          barMaxWidth: 44,
+          itemStyle: { color: this.chart.colors().accent, borderRadius: [6, 6, 2, 2] },
         },
       ],
     };
   });
 
-  protected readonly unitsChart = computed<EChartsCoreOption>(() => {
-    const units = [...(this.data.value()?.units ?? [])].slice(0, 8).reverse();
-    return {
-      grid: { left: 140, right: 40, top: 8, bottom: 16 },
-      tooltip: { trigger: 'item', formatter: '{b} : {c} %' },
-      xAxis: { type: 'value', max: 100, show: false },
-      yAxis: {
-        type: 'category',
-        data: units.map((u) => u.name),
-        axisLabel: { color: '#9A9CB0', width: 130, overflow: 'truncate' },
-        axisLine: { show: false },
-        axisTick: { show: false },
-      },
-      series: [
-        {
-          type: 'bar',
-          data: units.map((u) => u.punctuality),
-          label: { show: true, position: 'right', formatter: '{c} %', color: '#F4F4F6' },
-          itemStyle: { color: '#3DDC97', borderRadius: 6 },
-          barWidth: 14,
-        },
-      ],
-    };
-  });
+  protected readonly ranking = computed(() => (this.current()?.units ?? []).slice(0, 8));
 
   constructor() {
     const off = this.socket.subscribe((event) => this.onEvent(event));
@@ -236,12 +221,16 @@ export class DashboardPage {
     });
   }
 
+  protected signed(n: number): string {
+    return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : 'Stable';
+  }
+
   protected whereOf(person: Person): string {
     return [person.site, person.unit].filter(Boolean).join(' · ');
   }
 
   protected feedItems(): readonly FeedItem[] {
-    return this.feed().length ? this.feed() : (this.data.value()?.recent ?? []);
+    return this.feed().length ? this.feed() : (this.current()?.recent ?? []);
   }
 
   private onEvent(event: LiveEvent): void {
@@ -276,6 +265,6 @@ export class DashboardPage {
     const { Flip } = await loadFlip();
     const state = Flip.getState(list.children);
     update();
-    requestAnimationFrame(() => Flip.from(state, { duration: 0.5, ease: 'expo.out' }));
+    requestAnimationFrame(() => Flip.from(state, { duration: 0.35, ease: 'expo.out' }));
   }
 }

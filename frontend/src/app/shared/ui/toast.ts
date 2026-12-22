@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
+import { LucideCircleAlert, LucideCircleCheck, LucideInfo, LucideX } from '@lucide/angular';
 
 export type ToastKind = 'success' | 'error' | 'info';
 export interface Toast {
@@ -34,12 +35,23 @@ export class ToastService {
 /** Toasts spring in from the bottom right; announced politely to screen readers. */
 @Component({
   selector: 'pq-toaster',
+  imports: [LucideCircleAlert, LucideCircleCheck, LucideInfo, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="toaster" aria-live="polite" aria-atomic="false">
       @for (toast of toasts.toasts(); track toast.id) {
         <div class="toast" [attr.data-kind]="toast.kind" role="status">
-          <span class="dot" aria-hidden="true"></span>
+          @switch (toast.kind) {
+            @case ('success') {
+              <svg class="mark" lucideCircleCheck [size]="20"></svg>
+            }
+            @case ('error') {
+              <svg class="mark" lucideCircleAlert [size]="20"></svg>
+            }
+            @default {
+              <svg class="mark" lucideInfo [size]="20"></svg>
+            }
+          }
           <p>{{ toast.message }}</p>
           <button
             type="button"
@@ -47,7 +59,7 @@ export class ToastService {
             (click)="toasts.dismiss(toast.id)"
             aria-label="Fermer"
           >
-            ×
+            <svg lucideX [size]="18"></svg>
           </button>
         </div>
       }
@@ -56,9 +68,9 @@ export class ToastService {
   styles: `
     .toaster {
       position: fixed;
-      right: 16px;
-      bottom: calc(16px + var(--pq-toast-offset, 0px));
-      z-index: 1000;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--pq-toast-offset, 0px));
+      z-index: var(--pq-z-toast);
       display: grid;
       gap: 10px;
       width: min(380px, calc(100vw - 32px));
@@ -67,43 +79,49 @@ export class ToastService {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: var(--pq-glass);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--pq-border);
+      padding: 8px 8px 8px 14px;
+      border-radius: var(--pq-radius);
+      background: var(--pq-raised);
+      border: 1px solid var(--pq-border-strong);
       box-shadow: var(--pq-shadow);
-      animation: toast-in 520ms var(--pq-ease-spring) both;
+      animation: toast-in 280ms var(--pq-ease-out-expo) both;
     }
     p {
       margin: 0;
       flex: 1;
       font-size: 0.875rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
     }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--pq-accent);
+    .mark {
       flex: none;
+      color: var(--pq-accent-text);
     }
-    [data-kind='success'] .dot {
-      background: var(--pq-success);
+    [data-kind='success'] .mark {
+      color: var(--pq-success);
     }
-    [data-kind='error'] .dot {
-      background: var(--pq-danger);
+    [data-kind='error'] .mark {
+      color: var(--pq-danger);
     }
     .close {
-      background: none;
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
       border: 0;
+      border-radius: var(--pq-radius-sm);
+      background: none;
       color: var(--pq-text-muted);
-      font-size: 1.2rem;
       cursor: pointer;
+    }
+    .close:hover {
+      color: var(--pq-text);
     }
     @keyframes toast-in {
       from {
         opacity: 0;
-        transform: translateY(24px) scale(0.96);
+        transform: translateY(12px) scale(0.98);
       }
     }
     @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@
       }}
       TTC).
     </p>
-    <button type="button" class="pq-btn pq-btn-highlight" [disabled]="busy()" (click)="simulate(p)">
+    <button type="button" class="pq-btn pq-btn-primary" [disabled]="busy()" (click)="simulate(p)">
       Simuler un paiement réussi
     </button>
   </section>
@@ -224,7 +224,7 @@
             </td>
             <td>{{ fcfa(p.amount_ttc) }}</td>
             <td>{{ methods[p.method] }}</td>
-            <td>
+            <td class="pq-corner">
               <span
                 class="pq-badge"
                 [class.pq-badge-success]="p.status === 'paid'"
@@ -233,7 +233,7 @@
                 >{{ statuses[p.status] }}</span
               >
             </td>
-            <td class="actions">
+            <td class="pq-row-actions">
               @if (p.status === 'pending') {
                 <button type="button" class="pq-btn pq-btn-sm pq-btn-ghost" (click)="cancel(p)">
                   Annuler
@@ -289,7 +289,7 @@
       {{ exporting() ? 'Préparation de l’archive…' : 'Préparer l’export complet' }}
     </button>
     @if (exportUrl(); as url) {
-      <a class="pq-btn pq-btn-highlight" [href]="url">Télécharger l'archive</a>
+      <a class="pq-btn pq-btn-primary" [href]="url">Télécharger l'archive</a>
     }
   </div>
 </section>

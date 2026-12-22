@@ -1,20 +1,37 @@
 .shell {
-  --sidebar-w: 248px;
+  --sidebar-w: 252px;
   display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   min-height: 100svh;
-  transition: grid-template-columns var(--pq-dur-slow) var(--pq-ease-out-expo);
 }
 .shell.collapsed {
   --sidebar-w: 72px;
 }
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: var(--pq-z-dialog);
+  padding: 10px 16px;
+  border-radius: var(--pq-radius-sm);
+  background: var(--pq-accent-fill);
+  color: var(--pq-accent-contrast);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
 
+/* ---- Menu --------------------------------------------------------------------------------- */
 .sidebar {
   position: sticky;
   top: 0;
   height: 100svh;
   overflow: hidden auto;
-  padding: 16px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pq-border-strong) transparent;
+  padding: 14px 12px 20px max(12px, env(safe-area-inset-left));
   border-right: 1px solid var(--pq-border);
   background: var(--pq-surface);
 }
@@ -25,9 +42,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 12px;
+  min-height: 44px;
+  padding-left: 8px;
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font: 700 1.2rem var(--pq-font-display);
   color: var(--pq-text);
   text-decoration: none;
@@ -37,59 +58,69 @@
   color: var(--pq-accent);
 }
 .company {
-  margin: 0 4px 16px;
+  margin: 8px 0 4px;
+  padding: 9px 12px;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius-sm);
+  background: var(--pq-field);
   font-size: 0.8125rem;
-  color: var(--pq-text-muted);
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .section {
-  margin: 16px 10px 6px;
-  font: 500 0.6875rem var(--pq-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 18px 12px 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--pq-text-muted);
   white-space: nowrap;
 }
 .nav-item {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: var(--pq-text-muted);
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--pq-radius-sm);
+  color: color-mix(in srgb, var(--pq-text) 74%, transparent);
   text-decoration: none;
   font-size: 0.875rem;
+  font-weight: 500;
   white-space: nowrap;
   transition:
-    background var(--pq-dur-fast),
-    color var(--pq-dur-fast);
+    background-color var(--pq-dur-fast) ease,
+    color var(--pq-dur-fast) ease;
 }
 .nav-item svg {
   flex: none;
+  color: var(--pq-text-muted);
+  transition: color var(--pq-dur-fast) ease;
 }
 .nav-item:hover {
-  background: var(--pq-surface-2);
+  background: var(--pq-hover);
   color: var(--pq-text);
 }
 .nav-item.active {
   color: var(--pq-text);
-  background: rgb(124 92 255 / 0.14);
 }
-.nav-item.active::before {
-  content: '';
+.nav-item.active svg {
+  color: var(--pq-accent-text);
+}
+/* The marker of the current page: named, so it glides from one entry to the next. */
+.pill {
+  display: none;
+}
+.active .pill {
+  display: block;
   position: absolute;
-  left: -12px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--pq-accent);
-}
-.label {
-  transition: opacity var(--pq-dur-base);
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--pq-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pq-accent) 28%, transparent);
 }
 /* Unread notifications of the entry (requests, joins, alerts…): cleared once the page is opened. */
 .nav-badge {
@@ -99,34 +130,15 @@
   padding: 0 6px;
   border-radius: 999px;
   background: var(--pq-danger);
-  color: #fff;
+  color: #0e0f1a;
   font: 700 0.6875rem/20px var(--pq-font-body);
   text-align: center;
 }
-/* Folded menu: the count becomes a dot on the icon. */
-.collapsed .nav-badge {
-  position: absolute;
-  top: 6px;
-  left: 24px;
-  min-width: 9px;
-  width: 9px;
-  height: 9px;
-  padding: 0;
-  font-size: 0;
-  box-shadow: 0 0 0 2px var(--pq-surface);
-}
-.collapsed .label,
-.collapsed .section,
-.collapsed .company,
-.collapsed .brand {
-  opacity: 0;
-  pointer-events: none;
-}
-.collapsed .section {
-  height: 0;
-  margin: 8px 0;
+:host-context([data-theme='light']) .nav-badge {
+  color: #fff;
 }
 
+/* ---- Top bar ------------------------------------------------------------------------------ */
 .main {
   min-width: 0;
   display: flex;
@@ -135,123 +147,294 @@
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: var(--pq-z-bar);
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px clamp(16px, 3vw, 32px);
-  background: var(--pq-glass);
-  backdrop-filter: blur(16px);
+  min-height: 60px;
+  padding: env(safe-area-inset-top) max(var(--pq-gutter), env(safe-area-inset-right)) 0
+    var(--pq-gutter);
+  background: color-mix(in srgb, var(--pq-bg) 94%, transparent);
   border-bottom: 1px solid var(--pq-border);
 }
 .spacer {
   flex: 1;
 }
-.menu {
+.home {
   display: none;
 }
-.user {
+.search {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  color: inherit;
-  text-decoration: none;
+  width: min(340px, 40vw);
+  min-height: 40px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius-sm);
+  background: var(--pq-field);
+  color: var(--pq-text-muted);
+  font: 400 0.875rem var(--pq-font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--pq-dur-fast) ease;
 }
-.user:hover,
-.user:focus-visible {
-  background: color-mix(in srgb, var(--pq-text) 6%, transparent);
+.search:hover {
+  border-color: var(--pq-border-strong);
 }
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--pq-accent);
-  color: var(--pq-accent-contrast);
-  font: 700 0.75rem var(--pq-font-mono);
+.search span {
+  flex: 1;
 }
-.user-name {
-  font-size: 0.875rem;
+.search kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--pq-surface-2);
+  font: 0.6875rem var(--pq-font-mono);
 }
 .content {
-  padding: clamp(16px, 3vw, 32px);
-  max-width: 1400px;
   width: 100%;
+  max-width: 1480px;
   min-width: 0; /* a wide page never pushes the layout past the screen */
+  margin-inline: auto;
+  padding: clamp(16px, 2.4vw, 28px) max(var(--pq-gutter), env(safe-area-inset-right)) 48px
+    var(--pq-gutter);
+  outline: none;
 }
 
+/* ---- Folded menu (desktop) ---------------------------------------------------------------- */
+@media (min-width: 901px) {
+  .collapsed :is(.label, .company, .brand:not(.home)) {
+    display: none;
+  }
+  .collapsed .sidebar-head {
+    justify-content: center;
+    padding: 0;
+  }
+  .collapsed .section {
+    height: 1px;
+    margin: 12px 10px;
+    background: var(--pq-border);
+    font-size: 0;
+  }
+  .collapsed .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+  /* The count becomes a dot on the icon. */
+  .collapsed .nav-badge {
+    position: absolute;
+    top: 7px;
+    left: 26px;
+    min-width: 9px;
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    font-size: 0;
+    box-shadow: 0 0 0 2px var(--pq-surface);
+  }
+  /* The menu and the bar hold still while the page changes (styles/components.css). */
+  .sidebar {
+    view-transition-name: pq-sidebar;
+  }
+  .active .pill {
+    view-transition-name: pq-nav-pill;
+  }
+}
+.topbar {
+  view-transition-name: pq-topbar;
+}
+
+/* ---- Phones and small tablets ------------------------------------------------------------- */
+.tabbar {
+  display: none;
+}
 @media (max-width: 900px) {
   .shell,
   .shell.collapsed {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home {
+    display: block;
+  }
+  .search {
+    width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pq-text);
+  }
+  .search span,
+  .search kbd,
+  .spacer {
+    display: none;
+  }
+  .topbar {
+    gap: 2px;
+    min-height: 56px;
+    padding-left: max(var(--pq-gutter), env(safe-area-inset-left));
+  }
+  .content {
+    padding-left: max(var(--pq-gutter), env(safe-area-inset-left));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 200;
-    width: min(280px, 85vw);
+    z-index: calc(var(--pq-z-menu) + 1);
+    width: min(320px, 86vw);
     height: auto; /* the whole visible height, toolbars of mobile browsers included */
     overscroll-behavior: contain;
-    padding-top: max(16px, env(safe-area-inset-top));
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-    transform: translateX(-100%);
-    transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 300ms var(--pq-ease-out-expo),
+      visibility 0s 300ms;
   }
   .mobile-open .sidebar {
     transform: none;
+    visibility: visible;
+    transition: transform 300ms var(--pq-ease-out-expo);
+    box-shadow: var(--pq-shadow);
+  }
+  .nav-item {
+    min-height: 46px;
+    font-size: 0.9375rem;
   }
   .collapse {
     display: none;
   }
-  /* The menu button stays under the open panel: closing from the panel or its backdrop. */
   .close-menu {
     display: inline-flex;
   }
   .scrim {
     position: fixed;
     inset: 0;
-    z-index: 199;
-    background: rgb(5 6 12 / 0.55);
-    backdrop-filter: blur(2px);
+    z-index: var(--pq-z-menu);
+    background: var(--pq-scrim);
+    animation: fade var(--pq-dur-base) ease both;
   }
-  .collapsed .label,
-  .collapsed .section,
-  .collapsed .company,
-  .collapsed .brand {
-    opacity: 1;
+
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--pq-z-bar);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 4px max(6px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
+    border-top: 1px solid var(--pq-border);
+    background: var(--pq-surface);
+    view-transition-name: pq-tabbar;
   }
-  .collapsed .nav-badge {
-    position: static;
-    width: auto;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    font-size: 0.6875rem;
-    box-shadow: none;
+  .tabbar > * {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: var(--pq-radius);
+    background: none;
+    color: var(--pq-text-muted);
+    font: 600 0.6875rem var(--pq-font-body);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--pq-dur-fast) ease;
   }
-  .menu {
-    display: inline-flex;
+  .tabbar > * > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .user-name {
+  .tabbar > *:active .icon {
+    transform: scale(0.88);
+  }
+  .tabbar .icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 28px;
+    border-radius: 999px;
+    transition:
+      transform var(--pq-dur-fast) var(--pq-ease-out-expo),
+      background-color var(--pq-dur-base) var(--pq-ease-out-expo);
+  }
+  .tabbar .on {
+    color: var(--pq-text);
+  }
+  .tabbar .on .icon {
+    background: var(--pq-accent-soft);
+    color: var(--pq-accent-text);
+  }
+  .tabbar .dot {
+    position: absolute;
+    top: 2px;
+    right: 13px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pq-danger);
+    box-shadow: 0 0 0 2px var(--pq-surface);
+  }
+}
+/* A phone held sideways: a lower bar, the page keeps the height. */
+@media (max-width: 900px) and (max-height: 480px) {
+  .topbar {
+    min-height: 48px;
+  }
+  .tabbar > * {
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+  }
+  .tabbar .icon {
+    width: 32px;
+  }
+  .tabbar .dot {
+    right: 3px;
+  }
+  .content {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}
+/* The keyboard is open: the bar would float above it and hide the field. */
+@media (max-width: 900px) and (pointer: coarse) {
+  .shell:has(
+      .main :is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'])):focus
+    )
+    .tabbar {
     display: none;
   }
 }
-.search {
-  color: var(--pq-text-muted);
-  gap: 10px;
-}
-.search kbd {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--pq-surface-2);
-  font: 0.75rem var(--pq-font-mono);
-}
-/* Touch screens have no keyboard shortcut to advertise. */
-@media (max-width: 640px), (pointer: coarse) {
-  .search kbd {
-    display: none;
+@media (max-width: 360px) {
+  .home {
+    font-size: 1.05rem;
   }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .mobile-open .sidebar {
+    transition: none;
+  }
+}
+:host-context([data-motion='reduced']) .sidebar {
+  transition: none;
 }

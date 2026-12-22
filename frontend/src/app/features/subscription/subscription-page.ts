@@ -16,7 +16,6 @@ import { subscriptionHistory } from '../../api/fn/subscription/subscription-hist
 import type { Limit } from '../../api/models/limit';
 import type { Offer } from '../../api/models/offer';
 import { Session } from '../../core/auth/session';
-import { RevealOnScroll } from '../../shared/motion';
 import { FEATURE_LABELS, RESOURCE_LABELS, capacityOf, limitOf, priceOf } from '../../shared/offers';
 import { PageHeader } from '../../shared/ui/page-header';
 import { BillingPanel } from './billing-panel';
@@ -33,7 +32,7 @@ const EVENT_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'pq-subscription-page',
-  imports: [DatePipe, PageHeader, RevealOnScroll, BillingPanel, RouterLink],
+  imports: [DatePipe, PageHeader, BillingPanel, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subscription-page.html',
   styleUrl: './subscription-page.css',

@@ -23,6 +23,7 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 function rows<T>(value: unknown): T[] {
   return (
@@ -33,7 +34,7 @@ function rows<T>(value: unknown): T[] {
 /** Promo codes on subscriptions and the partners who bring clients (commission). */
 @Component({
   selector: 'pq-platform-promotions-page',
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Promotions & partenaires" eyebrow="Console PointQR · Commercial" />
@@ -42,57 +43,68 @@ function rows<T>(value: unknown): T[] {
       <h2>Codes promotionnels</h2>
       @if (isAdmin()) {
         <form class="inline" (ngSubmit)="createCode()">
-          <input
-            class="pq-input code"
-            name="code"
-            placeholder="CODE-2027"
-            required
-            [(ngModel)]="code.code"
-          />
-          <input
-            class="pq-input small"
-            name="percent"
-            type="number"
-            min="1"
-            max="100"
-            placeholder="%"
-            required
-            [(ngModel)]="code.percent"
-          />
-          <input
-            class="pq-input"
-            name="description"
-            placeholder="Description"
-            [(ngModel)]="code.description"
-          />
-          <label
-            >Du <input class="pq-input" type="date" name="from" [(ngModel)]="code.valid_from"
+          <label class="pq-field"
+            ><span class="pq-label">Code</span>
+            <input
+              class="pq-input code"
+              name="code"
+              placeholder="CODE-2027"
+              required
+              [(ngModel)]="code.code"
           /></label>
-          <label
-            >au <input class="pq-input" type="date" name="until" [(ngModel)]="code.valid_until"
+          <label class="pq-field"
+            ><span class="pq-label">Remise (%)</span>
+            <input
+              class="pq-input"
+              name="percent"
+              type="number"
+              min="1"
+              max="100"
+              required
+              [(ngModel)]="code.percent"
           /></label>
-          <input
-            class="pq-input small"
-            name="max"
-            type="number"
-            min="1"
-            placeholder="Max."
-            [(ngModel)]="code.max_uses"
-          />
-          <select class="pq-input" name="offer" [(ngModel)]="code.offer">
-            <option value="">Toutes les offres</option>
-            @for (o of (offers.hasValue() ? offers.value() : undefined) ?? []; track o.code) {
-              @if (!o.is_free) {
-                <option [value]="o.code">{{ o.name }}</option>
+          <label class="pq-field wide"
+            ><span class="pq-label">Description (facultatif)</span>
+            <input class="pq-input" name="description" [(ngModel)]="code.description"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Valable du</span>
+            <input class="pq-input" type="date" name="from" [(ngModel)]="code.valid_from"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">au</span>
+            <input class="pq-input" type="date" name="until" [(ngModel)]="code.valid_until"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Utilisations max.</span>
+            <input
+              class="pq-input"
+              name="max"
+              type="number"
+              min="1"
+              placeholder="Sans limite"
+              [(ngModel)]="code.max_uses"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Offre</span>
+            <select class="pq-select" name="offer" [(ngModel)]="code.offer">
+              <option value="">Toutes les offres</option>
+              @for (o of (offers.hasValue() ? offers.value() : undefined) ?? []; track o.code) {
+                @if (!o.is_free) {
+                  <option [value]="o.code">{{ o.name }}</option>
+                }
               }
-            }
-          </select>
-          <select class="pq-input" name="partner" [(ngModel)]="code.partner">
-            <option value="">Sans partenaire</option>
-            @for (p of partnerRows(); track p.id) {
-              <option [value]="p.id">{{ p.name }}</option>
-            }
-          </select>
+            </select></label
+          >
+          <label class="pq-field"
+            ><span class="pq-label">Partenaire</span>
+            <select class="pq-select" name="partner" [(ngModel)]="code.partner">
+              <option value="">Sans partenaire</option>
+              @for (p of partnerRows(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select></label
+          >
           <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">Créer</button>
         </form>
       }
@@ -149,42 +161,33 @@ function rows<T>(value: unknown): T[] {
       <h2>Partenaires</h2>
       @if (isAdmin()) {
         <form class="inline" (ngSubmit)="createPartner()">
-          <input
-            class="pq-input"
-            name="name"
-            placeholder="Nom du partenaire"
-            required
-            [(ngModel)]="partner.name"
-          />
-          <input
-            class="pq-input"
-            name="contact"
-            placeholder="Contact"
-            [(ngModel)]="partner.contact_name"
-          />
-          <input
-            class="pq-input"
-            name="email"
-            type="email"
-            placeholder="E-mail"
-            [(ngModel)]="partner.email"
-          />
-          <input
-            class="pq-input"
-            name="phone"
-            placeholder="Téléphone"
-            [(ngModel)]="partner.phone"
-          />
-          <input
-            class="pq-input small"
-            name="commission"
-            type="number"
-            min="0"
-            max="100"
-            step="0.5"
-            placeholder="%"
-            [(ngModel)]="partner.commission_percent"
-          />
+          <label class="pq-field wide"
+            ><span class="pq-label">Nom du partenaire</span>
+            <input class="pq-input" name="name" required [(ngModel)]="partner.name"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Contact</span>
+            <input class="pq-input" name="contact" [(ngModel)]="partner.contact_name"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">E-mail</span>
+            <input class="pq-input" name="email" type="email" [(ngModel)]="partner.email"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Téléphone</span>
+            <input class="pq-input" name="phone" type="tel" [(ngModel)]="partner.phone"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Commission (%)</span>
+            <input
+              class="pq-input"
+              name="commission"
+              type="number"
+              min="0"
+              max="100"
+              step="0.5"
+              [(ngModel)]="partner.commission_percent"
+          /></label>
           <button
             type="submit"
             class="pq-btn pq-btn-primary"
@@ -237,6 +240,7 @@ function rows<T>(value: unknown): T[] {
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }
@@ -251,28 +255,18 @@ function rows<T>(value: unknown): T[] {
       font-size: 0.875rem;
     }
     .inline {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 0.8125rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--pq-border);
     }
-    .inline label {
-      display: inline-flex;
-      gap: 6px;
-      align-items: center;
-      color: var(--pq-text-muted);
-    }
-    .inline .pq-input {
-      width: auto;
-      flex: 1 1 140px;
-    }
-    .inline .small {
-      flex: 0 0 80px;
+    .inline .wide {
+      grid-column: span 2;
     }
     .inline .code {
-      flex: 0 1 140px;
       text-transform: uppercase;
     }
     .muted {

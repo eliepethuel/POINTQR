@@ -46,7 +46,7 @@ const DISMISSED = 'pq.banners.dismissed';
   styles: `
     :host {
       display: grid;
-      gap: 6px;
+      gap: 0;
     }
     :host:empty {
       display: none;
@@ -55,9 +55,9 @@ const DISMISSED = 'pq.banners.dismissed';
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      margin: 0;
+      margin: 0 0 12px;
       padding: 10px 14px;
-      border-radius: var(--pq-radius-sm);
+      border-radius: var(--pq-radius);
       border: 1px solid color-mix(in srgb, var(--pq-accent) 40%, transparent);
       background: color-mix(in srgb, var(--pq-accent) 10%, transparent);
       font-size: 0.875rem;
@@ -73,10 +73,14 @@ const DISMISSED = 'pq.banners.dismissed';
       background: color-mix(in srgb, var(--pq-danger) 10%, transparent);
     }
     .close {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      margin: -4px -6px -4px 0;
       border: 0;
       background: transparent;
       color: inherit;
-      font-size: 1.2rem;
+      font-size: 1.3rem;
       line-height: 1;
       cursor: pointer;
     }

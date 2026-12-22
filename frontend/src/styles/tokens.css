@@ -1,7 +1,10 @@
 /*
  * PointQR design tokens.
  * Dark theme is the default; light theme is applied with [data-theme='light'] on <html>.
- * Company branding overrides --pq-accent / --pq-highlight at runtime (EF-43).
+ * Company branding overrides --pq-accent / --pq-highlight-solid at runtime (EF-43): every tint
+ * below is derived from them, never written as a fixed colour in a component.
+ *
+ * Breakpoints (CSS media queries cannot read variables): 480 · 720 · 900 · 1200 · 1800 px.
  */
 :root {
   color-scheme: dark;
@@ -15,30 +18,71 @@
   --pq-text-muted: #9a9cb0;
   --pq-accent: #7c5cff;
   --pq-accent-contrast: #ffffff;
-  --pq-highlight: #d4ff3a;
+  --pq-highlight-solid: #d4ff3a;
   --pq-highlight-contrast: #0e0f1a;
+  --pq-highlight: var(--pq-highlight-solid);
   --pq-success: #3ddc97;
   --pq-danger: #ff6b4a;
   --pq-glass: rgb(26 28 43 / 0.62);
   --pq-grain-opacity: 0.06;
 
+  /* Neutrals: a field sinks into its card, a menu floats above it */
+  --pq-field: #131523;
+  --pq-raised: #212437;
+  --pq-border-strong: rgb(244 244 246 / 0.17);
+  --pq-hover: rgb(244 244 246 / 0.05);
+  --pq-scrim: rgb(5 6 12 / 0.62);
+
+  /* Derived from the brand colours. Fill: white text at 4.5:1. Text: readable at small sizes. */
+  --pq-accent-fill: color-mix(in srgb, var(--pq-accent) 88%, black);
+  --pq-accent-text: color-mix(in srgb, var(--pq-accent) 62%, white);
+  --pq-accent-soft: color-mix(in srgb, var(--pq-accent) 16%, transparent);
+  --pq-accent-line: color-mix(in srgb, var(--pq-accent) 45%, transparent);
+  --pq-highlight-soft: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
+  --pq-success-soft: color-mix(in srgb, var(--pq-success) 14%, transparent);
+  --pq-danger-soft: color-mix(in srgb, var(--pq-danger) 14%, transparent);
+
   /* Typography */
   --pq-font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
   --pq-font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --pq-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --pq-text-xs: 0.75rem;
+  --pq-text-sm: 0.8125rem;
+  --pq-text-base: 0.875rem;
+  --pq-text-md: 1rem;
+  --pq-text-lg: 1.125rem;
+  --pq-text-xl: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
 
-  /* Shape */
-  --pq-radius-sm: 8px;
-  --pq-radius: 14px;
-  --pq-radius-lg: 22px;
-  --pq-shadow: 0 10px 40px -12px rgb(0 0 0 / 0.55);
+  /* Space (4 px grid) */
+  --pq-space-1: 4px;
+  --pq-space-2: 8px;
+  --pq-space-3: 12px;
+  --pq-space-4: 16px;
+  --pq-space-5: 24px;
+  --pq-space-6: 32px;
+  --pq-gutter: clamp(16px, 2.6vw, 32px);
+
+  /* Shape: the rounded square of the logo, at every size */
+  --pq-radius-xs: 6px;
+  --pq-radius-sm: 10px;
+  --pq-radius: 12px;
+  --pq-radius-lg: 16px;
+  --pq-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --pq-shadow: 0 16px 48px -12px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.25);
+
+  /* Layers */
+  --pq-z-bar: 50;
+  --pq-z-menu: 200;
+  --pq-z-drawer: 900;
+  --pq-z-toast: 1000;
+  --pq-z-dialog: 1100;
 
   /* Motion (mirrors shared/motion/motion-tokens.ts) */
   --pq-dur-instant: 100ms;
-  --pq-dur-fast: 200ms;
-  --pq-dur-base: 320ms;
-  --pq-dur-slow: 600ms;
-  --pq-dur-hero: 1200ms;
+  --pq-dur-fast: 160ms;
+  --pq-dur-base: 240ms;
+  --pq-dur-slow: 380ms;
+  --pq-dur-hero: 700ms;
   --pq-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --pq-ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
   --pq-ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
@@ -69,14 +113,23 @@
   --pq-border: rgb(14 15 26 / 0.1);
   --pq-text: #0e0f1a;
   --pq-text-muted: #55576b;
+  --pq-field: #ffffff;
+  --pq-raised: #ffffff;
+  --pq-border-strong: rgb(14 15 26 / 0.2);
+  --pq-hover: rgb(14 15 26 / 0.04);
+  --pq-scrim: rgb(14 15 26 / 0.42);
+  --pq-accent-fill: var(--pq-accent);
+  --pq-accent-text: color-mix(in srgb, var(--pq-accent) 88%, black);
+  --pq-accent-soft: color-mix(in srgb, var(--pq-accent) 10%, transparent);
+  --pq-highlight-soft: color-mix(in srgb, var(--pq-highlight-solid) 38%, transparent);
   --pq-accent: #6a48ff;
-  --pq-highlight: #4f6b00;
-  --pq-highlight-contrast: #ffffff;
-  --pq-success: #11865a;
-  --pq-danger: #d23f1f;
+  --pq-highlight: color-mix(in srgb, var(--pq-highlight-solid) 40%, black);
+  --pq-success: #0c7a50;
+  --pq-danger: #c23616;
   --pq-glass: rgb(255 255 255 / 0.7);
   --pq-grain-opacity: 0.03;
-  --pq-shadow: 0 10px 40px -16px rgb(14 15 26 / 0.25);
+  --pq-shadow-sm: 0 1px 2px rgb(14 15 26 / 0.06);
+  --pq-shadow: 0 16px 48px -16px rgb(14 15 26 / 0.28), 0 2px 8px rgb(14 15 26 / 0.06);
 }
 
 /* Reduced motion: system preference or user switch ([data-motion='reduced']). */

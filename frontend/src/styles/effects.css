@@ -1,25 +1,27 @@
 /* Reusable visual effects. Only transform, opacity and (sparingly) filter are animated. */
 
-/* Slow animated "aurora" background */
+/* "Aurora" background: still, so that nothing moves behind a form or the kiosk QR */
 .pq-aurora {
   position: absolute;
   inset: -20%;
   pointer-events: none;
   background:
-    radial-gradient(40% 35% at 20% 30%, rgb(124 92 255 / 0.45), transparent 70%),
-    radial-gradient(35% 30% at 80% 20%, rgb(61 220 151 / 0.22), transparent 70%),
-    radial-gradient(45% 40% at 60% 80%, rgb(212 255 58 / 0.14), transparent 70%);
+    radial-gradient(
+      40% 35% at 20% 30%,
+      color-mix(in srgb, var(--pq-accent) 45%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 30% at 80% 20%,
+      color-mix(in srgb, var(--pq-success) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 40% at 60% 80%,
+      color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent),
+      transparent 70%
+    );
   filter: blur(40px);
-  animation: pq-aurora-drift 28s var(--pq-ease-in-out-quart) infinite alternate;
-  will-change: transform;
-}
-@keyframes pq-aurora-drift {
-  from {
-    transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1);
-  }
-  to {
-    transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08);
-  }
 }
 
 /* Film grain overlay */
@@ -57,7 +59,7 @@
   transition: opacity var(--pq-dur-base) var(--pq-ease-out-expo);
   background: radial-gradient(
     420px circle at var(--pq-mx, 50%) var(--pq-my, 50%),
-    rgb(124 92 255 / 0.35),
+    color-mix(in srgb, var(--pq-accent) 35%, transparent),
     transparent 45%
   );
 }
@@ -75,7 +77,12 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--pq-text) 8%, transparent),
+    transparent
+  );
   animation: pq-shimmer 1.4s infinite;
 }
 @keyframes pq-shimmer {
@@ -87,7 +94,7 @@
 /* Scroll reveal states, toggled by [pqRevealOnScroll] */
 [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, calc(24px * var(--pq-motion-scale, 1)), 0);
+  transform: translate3d(0, calc(10px * var(--pq-motion-scale, 1)), 0);
   transition:
     opacity var(--pq-dur-slow) var(--pq-ease-out-expo),
     transform var(--pq-dur-slow) var(--pq-ease-out-expo);
@@ -112,12 +119,10 @@
 /* Visible focus everywhere (accessibility) */
 :focus-visible {
   outline: 2px solid var(--pq-highlight);
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pq-aurora,
   .pq-shimmer::after {
     animation: none;
   }
@@ -125,7 +130,6 @@
     transform: none;
   }
 }
-:root[data-motion='reduced'] .pq-aurora,
 :root[data-motion='reduced'] .pq-shimmer::after {
   animation: none;
 }
@@ -141,13 +145,13 @@
 /* Phones: shorter moves and slightly quicker animations — the thumb is waiting. */
 :root[data-device='phone'] {
   --pq-motion-scale: 0.6;
-  --pq-dur-base: 260ms;
-  --pq-dur-slow: 460ms;
-  --pq-dur-hero: 900ms;
+  --pq-dur-base: 200ms;
+  --pq-dur-slow: 320ms;
+  --pq-dur-hero: 600ms;
 }
 :root[data-device='tablet'] {
   --pq-motion-scale: 0.8;
-  --pq-dur-slow: 520ms;
+  --pq-dur-slow: 340ms;
 }
 /* Kiosk screens and TVs seen from afar: a little more amplitude. */
 :root[data-device='wall'] {
@@ -157,13 +161,12 @@
 @media (max-height: 500px) and (orientation: landscape) {
   :root {
     --pq-motion-scale: 0.5;
-    --pq-dur-slow: 400ms;
+    --pq-dur-slow: 300ms;
   }
 }
 
 /* Entry-level phones and data saver: no costly blur or endless background animation. */
 :root[data-motion-lite] .pq-aurora {
-  animation: none;
   filter: blur(24px);
 }
 :root[data-motion-lite] .pq-glass {

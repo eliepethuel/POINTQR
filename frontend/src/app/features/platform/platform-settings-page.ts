@@ -17,6 +17,7 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
 
 /** Platform settings: sign-up, controlled maintenance, subscription automations. */
 @Component({
@@ -126,6 +127,7 @@ import { ToastService } from '../../shared/ui/toast';
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }
@@ -166,6 +168,7 @@ import { ToastService } from '../../shared/ui/toast';
   `,
 })
 export class PlatformSettingsPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
@@ -187,7 +190,14 @@ export class PlatformSettingsPage {
       this.form.maintenance_mode &&
       !(this.current.hasValue() ? this.current.value() : undefined)?.maintenance_mode
     ) {
-      if (!confirm('Activer la maintenance ? Les entreprises ne pourront plus rien modifier.'))
+      if (
+        !(await this.confirm.ask({
+          title: 'Activer la maintenance ?',
+          message: 'Les entreprises ne pourront plus rien modifier. Les pointages continuent.',
+          action: 'Activer',
+          danger: true,
+        }))
+      )
         return;
     }
     this.busy.set(true);

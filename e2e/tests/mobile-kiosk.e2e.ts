@@ -25,8 +25,8 @@ test('an administrator uses their own device as a kiosk', async ({ page }) => {
   await page.getByRole('link', { name: /Ouvrir la borne/ }).click();
   await expect(page.getByText("Scannez ce code avec l'application PointQR")).toBeVisible();
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Arrêter la borne ici' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Arrêter la borne' }).click();
   await expect(page).toHaveURL(/\/app\/bornes$/);
   await expect(page.getByRole('button', { name: 'Utiliser cet appareil' })).toBeVisible();
 });

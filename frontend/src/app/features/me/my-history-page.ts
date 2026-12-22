@@ -9,11 +9,12 @@ import { duration } from '../../agent/history';
 import { RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
 import { STATUS_LABELS } from '../agents/agent-detail-page';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** The agent's own data (ENF-05): history, export, contest via a correction request. */
 @Component({
   selector: 'pq-my-history-page',
-  imports: [DatePipe, RouterLink, PageHeader, RevealOnScroll],
+  imports: [ResponsiveTable, DatePipe, RouterLink, PageHeader, RevealOnScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header

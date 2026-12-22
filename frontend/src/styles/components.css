@@ -1,5 +1,6 @@
 /* Design-system primitives used by every screen (shared/ui). */
 
+/* ---- Buttons ------------------------------------------------------------------------------ */
 .pq-btn {
   display: inline-flex;
   align-items: center;
@@ -7,63 +8,112 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--pq-border);
-  background: var(--pq-surface-2);
+  border-radius: var(--pq-radius-sm);
+  border: 1px solid var(--pq-border-strong);
+  background: var(--pq-raised);
   color: var(--pq-text);
-  font: 600 0.875rem/1 var(--pq-font-body);
-  cursor: pointer;
+  font: 600 var(--pq-text-base) / 1.15 var(--pq-font-body);
+  text-align: center;
   text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--pq-dur-fast) var(--pq-ease-out-back),
-    opacity var(--pq-dur-fast);
+    background-color var(--pq-dur-fast) ease,
+    border-color var(--pq-dur-fast) ease,
+    color var(--pq-dur-fast) ease,
+    transform var(--pq-dur-fast) var(--pq-ease-out-expo),
+    opacity var(--pq-dur-fast) ease;
 }
-.pq-btn:hover {
-  transform: translateY(-1px);
+.pq-btn svg {
+  flex: none;
 }
-.pq-btn:active {
+.pq-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 .pq-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 .pq-btn-primary {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   border-color: transparent;
   color: var(--pq-accent-contrast);
 }
+/* Clocking in, and the main call of the public site: nothing else is lime. */
 .pq-btn-highlight {
-  background: var(--pq-highlight);
+  background: var(--pq-highlight-solid);
   border-color: transparent;
   color: var(--pq-highlight-contrast);
 }
 .pq-btn-danger {
   background: transparent;
-  border-color: var(--pq-danger);
+  border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
   color: var(--pq-danger);
+}
+.pq-btn-danger-fill {
+  background: var(--pq-danger);
+  border-color: transparent;
+  color: #0e0f1a;
+}
+:root[data-theme='light'] .pq-btn-danger-fill {
+  color: #fff;
 }
 .pq-btn-ghost {
   background: transparent;
   border-color: transparent;
 }
+@media (hover: hover) {
+  .pq-btn:hover:not(:disabled) {
+    background: var(--pq-surface-2);
+  }
+  .pq-btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pq-accent-fill) 88%, white);
+  }
+  .pq-btn-highlight:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pq-highlight-solid) 82%, white);
+  }
+  .pq-btn-danger:hover:not(:disabled) {
+    background: var(--pq-danger-soft);
+  }
+  .pq-btn-danger-fill:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pq-danger) 86%, white);
+  }
+  .pq-btn-ghost:hover:not(:disabled) {
+    background: var(--pq-hover);
+  }
+}
 .pq-btn-sm {
-  min-height: 32px;
+  min-height: 34px;
   padding: 0 12px;
-  font-size: 0.8125rem;
+  font-size: var(--pq-text-sm);
 }
 .pq-btn-icon {
   width: 40px;
   padding: 0;
 }
+/* A finger needs more room than a cursor. */
+@media (pointer: coarse) {
+  .pq-btn {
+    min-height: 44px;
+  }
+  .pq-btn-sm {
+    min-height: 40px;
+  }
+  .pq-btn-icon {
+    width: 44px;
+  }
+}
 
+/* ---- Fields ------------------------------------------------------------------------------- */
 .pq-field {
   display: grid;
+  align-content: start;
   gap: 6px;
+  min-width: 0;
 }
 .pq-label {
-  font-size: 0.8125rem;
+  font-size: var(--pq-text-sm);
   color: var(--pq-text-muted);
   font-weight: 500;
 }
@@ -71,16 +121,38 @@
 .pq-select,
 .pq-textarea {
   width: 100%;
+  min-width: 0;
   min-height: 42px;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border-radius: var(--pq-radius-sm);
-  border: 1px solid var(--pq-border);
-  background: var(--pq-surface);
+  border: 1px solid var(--pq-border-strong);
+  background-color: var(--pq-field);
   color: var(--pq-text);
-  font: 400 0.9375rem/1.3 var(--pq-font-body);
+  font: 400 0.9375rem/1.4 var(--pq-font-body);
   transition:
-    border-color var(--pq-dur-base) var(--pq-ease-out-expo),
-    box-shadow var(--pq-dur-base) var(--pq-ease-out-expo);
+    border-color var(--pq-dur-fast) ease,
+    box-shadow var(--pq-dur-fast) ease;
+}
+.pq-input::placeholder,
+.pq-textarea::placeholder {
+  color: color-mix(in srgb, var(--pq-text-muted) 82%, transparent);
+}
+.pq-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.pq-select {
+  appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239a9cb0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+.pq-select option {
+  background: var(--pq-raised);
+  color: var(--pq-text);
 }
 /* Safari on iPhone zooms into any field under 16 px when it is tapped, and the page then stays
    wider than the screen: on touch screens, fields use 16 px. */
@@ -88,18 +160,43 @@
   .pq-input,
   .pq-select,
   .pq-textarea {
+    min-height: 46px;
     font-size: 16px;
+  }
+}
+@media (hover: hover) {
+  .pq-input:hover:not(:focus, :disabled),
+  .pq-select:hover:not(:focus, :disabled),
+  .pq-textarea:hover:not(:focus, :disabled) {
+    border-color: color-mix(in srgb, var(--pq-text) 30%, transparent);
   }
 }
 .pq-input:focus,
 .pq-select:focus,
 .pq-textarea:focus {
   outline: none;
-  border-color: var(--pq-accent);
-  box-shadow: 0 0 0 4px rgb(124 92 255 / 0.22);
+  border-color: var(--pq-accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pq-accent) 32%, transparent);
+}
+.pq-input:disabled,
+.pq-select:disabled,
+.pq-textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .pq-input[aria-invalid='true'] {
   border-color: var(--pq-danger);
+}
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: var(--pq-accent-fill);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 /* Eye button over the right end of a password field (shared/ui/reveal-password.ts) */
 .pq-has-reveal {
@@ -116,18 +213,18 @@
   width: 38px;
   padding: 0;
   border: 0;
-  border-radius: var(--pq-radius-sm);
+  border-radius: var(--pq-radius-xs);
   background: none;
   color: var(--pq-text-muted);
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--pq-dur-fast) ease;
 }
 .pq-reveal:hover,
 .pq-reveal[aria-pressed='true'] {
   color: var(--pq-text);
 }
 .pq-reveal:focus-visible {
-  outline: 2px solid var(--pq-accent);
+  outline: 2px solid var(--pq-accent-text);
   outline-offset: -4px;
 }
 /* Edge and old browsers add their own eye: one is enough. */
@@ -135,136 +232,571 @@
   display: none;
 }
 .pq-hint {
-  font-size: 0.75rem;
+  font-size: var(--pq-text-xs);
   color: var(--pq-text-muted);
 }
 .pq-error-text {
-  font-size: 0.8125rem;
+  font-size: var(--pq-text-sm);
   color: var(--pq-danger);
 }
 
+/* ---- Surfaces ----------------------------------------------------------------------------- */
 .pq-card {
   background: var(--pq-surface);
   border: 1px solid var(--pq-border);
   border-radius: var(--pq-radius-lg);
-  padding: 20px;
+  padding: clamp(16px, 1.6vw, 20px);
+  min-width: 0;
+}
+.pq-card > h2:first-child {
+  margin-top: 0;
+}
+
+/* Messages in the page: information, success, warning, error. */
+.pq-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--pq-accent-line);
+  border-radius: var(--pq-radius);
+  background: var(--pq-accent-soft);
+  color: var(--pq-text);
+  font-size: var(--pq-text-base);
+  line-height: 1.45;
+}
+.pq-alert > :first-child {
+  flex: 1 1 220px;
+}
+.pq-alert-success {
+  border-color: color-mix(in srgb, var(--pq-success) 40%, transparent);
+  background: var(--pq-success-soft);
+}
+.pq-alert-warn {
+  border-color: color-mix(in srgb, var(--pq-highlight) 40%, transparent);
+  background: var(--pq-highlight-soft);
+}
+.pq-alert-danger {
+  border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
+  background: var(--pq-danger-soft);
 }
 
 .pq-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--pq-text-xs);
   font-weight: 600;
+  line-height: 1.4;
   background: var(--pq-surface-2);
-  color: var(--pq-text-muted);
+  color: color-mix(in srgb, var(--pq-text) 78%, transparent);
   white-space: nowrap;
 }
 .pq-badge-success {
-  background: rgb(61 220 151 / 0.14);
+  background: var(--pq-success-soft);
   color: var(--pq-success);
 }
 .pq-badge-danger {
-  background: rgb(255 107 74 / 0.14);
+  background: var(--pq-danger-soft);
   color: var(--pq-danger);
 }
 .pq-badge-accent {
-  background: rgb(124 92 255 / 0.16);
-  color: var(--pq-accent);
+  background: var(--pq-accent-soft);
+  color: var(--pq-accent-text);
 }
 .pq-badge-highlight {
-  background: rgb(212 255 58 / 0.14);
+  background: var(--pq-highlight-soft);
   color: var(--pq-highlight);
 }
 
+/* ---- Tables ------------------------------------------------------------------------------- */
 .pq-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--pq-text-base);
 }
 .pq-table th {
   text-align: left;
+  font-size: var(--pq-text-sm);
   font-weight: 500;
   color: var(--pq-text-muted);
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--pq-border);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pq-border-strong);
   white-space: nowrap;
 }
 .pq-table td {
-  padding: 12px;
+  padding: 11px 12px;
   border-bottom: 1px solid var(--pq-border);
+  vertical-align: middle;
+}
+.pq-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 .pq-table tbody tr {
-  transition: background var(--pq-dur-fast);
+  transition: background-color var(--pq-dur-fast) ease;
 }
-.pq-table tbody tr:hover {
-  background: rgb(124 92 255 / 0.06);
+@media (hover: hover) {
+  .pq-table tbody tr:hover {
+    background: var(--pq-hover);
+  }
+}
+.pq-end {
+  text-align: right !important;
+  white-space: nowrap;
 }
 .pq-row-button {
   cursor: pointer;
 }
-/* Phone: a wide table scrolls sideways inside its card, the page itself stays put. */
-@media (max-width: 720px) {
+/* Tablet: a wide table scrolls inside its card, the page itself stays put. */
+@media (max-width: 1200px) {
   .pq-table {
     display: block;
     max-width: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
-  .pq-table td {
-    white-space: nowrap;
+}
+/* Phone: each row becomes a labelled record (labels set by shared/ui/responsive-table.ts). */
+@media (max-width: 720px) {
+  .pq-table.pq-table-cards {
+    overflow: visible;
+  }
+  .pq-table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pq-table-cards tbody {
+    display: grid;
+  }
+  .pq-table-cards tr {
+    display: grid;
+    gap: 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--pq-border);
+  }
+  .pq-table-cards tr:first-child {
+    padding-top: 2px;
+  }
+  .pq-table-cards tr:last-child {
+    padding-bottom: 2px;
+    border-bottom: 0;
+  }
+  /* Two columns of « label over value »; the title and the actions take the whole width. */
+  .pq-table-cards tr {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
+  .pq-table-cards td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .pq-table-cards td.pq-end:not(.pq-corner) {
+    text-align: left !important;
+  }
+  .pq-table-cards td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--pq-text-muted);
+    font: 400 var(--pq-text-xs) var(--pq-font-body);
+  }
+  .pq-table-cards td:first-child,
+  .pq-table-cards td.pq-wide,
+  .pq-table-cards td[data-label=''],
+  .pq-table-cards td[colspan],
+  .pq-table-cards th[colspan] {
+    grid-column: 1 / -1;
+  }
+  .pq-table-cards td:first-child {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  /* The state of the record sits beside its title. */
+  .pq-table-cards tr:has(> td.pq-corner) td:first-child {
+    padding-right: 118px;
+  }
+  .pq-table-cards td.pq-corner {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    max-width: 112px;
+    text-align: right;
+  }
+  .pq-table-cards tr:first-child td.pq-corner {
+    top: 2px;
+  }
+  .pq-table-cards td:first-child::before,
+  .pq-table-cards td.pq-corner::before,
+  .pq-table-cards td[data-label='']::before,
+  .pq-table-cards td[colspan]::before {
+    content: none;
+  }
+  .pq-table-cards td[data-label='']:not(:first-child) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .pq-table-cards td[data-empty] {
+    display: none;
   }
 }
 
+/* Actions at the end of a row. */
+.pq-row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.pq-row-actions > :not(:first-child) {
+  margin-left: 6px;
+}
+@media (max-width: 720px) {
+  .pq-row-actions > :not(:first-child) {
+    margin-left: 0;
+  }
+}
+
+/* ---- Key figures: one band divided in cells, instead of a wall of cards ------------------- */
+.pq-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius-lg);
+  background: var(--pq-border);
+}
+.pq-stat {
+  position: relative;
+  margin: 0;
+  display: grid;
+  flex: 1 1 172px;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--pq-surface);
+  color: inherit;
+  text-decoration: none;
+}
+.pq-stat strong {
+  font: 700 1.625rem / 1.15 var(--pq-font-display);
+  letter-spacing: -0.02em;
+}
+.pq-stat span {
+  font-size: var(--pq-text-sm);
+}
+.pq-stat small {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+  line-height: 1.4;
+}
+.pq-stat .is-ok {
+  color: var(--pq-success);
+}
+.pq-stat .is-warn {
+  color: var(--pq-highlight);
+}
+.pq-stat .is-bad {
+  color: var(--pq-danger);
+}
+a.pq-stat {
+  transition: background-color var(--pq-dur-fast) ease;
+}
+@media (hover: hover) {
+  a.pq-stat:hover {
+    background: var(--pq-surface-2);
+  }
+}
+a.pq-stat:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 480px) {
+  .pq-stat {
+    flex-basis: 140px;
+    padding: 14px;
+  }
+  .pq-stat strong {
+    font-size: 1.375rem;
+  }
+}
+
+/* A small bar: a share, a quota, a progress. */
+.pq-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--pq-surface-2);
+}
+.pq-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pq-accent-fill);
+  transform-origin: left;
+  transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+}
+
+/* Titles inside cards, wherever a page says nothing more precise. */
+:where(.pq-card) :where(h2, h3, h4) {
+  font-family: var(--pq-font-display);
+  font-weight: 600;
+}
+
+/* Sliders: the browser's own track turns white on our dark surfaces. */
+input[type='range'] {
+  appearance: none;
+  height: 28px;
+  background: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pq-border-strong);
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pq-border-strong);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 3px solid var(--pq-surface);
+  border-radius: 8px;
+  background: var(--pq-accent-fill);
+  box-shadow: 0 0 0 1px var(--pq-border-strong);
+}
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--pq-surface);
+  border-radius: 8px;
+  background: var(--pq-accent-fill);
+}
+
+/* ---- Text and layout helpers -------------------------------------------------------------- */
 .pq-mono {
   font-family: var(--pq-font-mono);
   font-variant-numeric: tabular-nums;
+}
+.pq-num {
+  font-family: var(--pq-font-display);
+  letter-spacing: -0.02em;
+}
+.pq-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .pq-grid-2 {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
+/* Search and filters above a list. */
 .pq-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
-.pq-toolbar .pq-input {
-  max-width: 320px;
+.pq-toolbar .pq-input,
+.pq-toolbar .pq-select {
+  flex: 0 1 200px;
+  width: auto;
+}
+.pq-toolbar .pq-input[type='search'] {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.pq-toolbar .pq-count {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+.pq-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+@media (max-width: 720px) {
+  .pq-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pq-toolbar > * {
+    min-width: 0;
+  }
+  .pq-toolbar > :is(.pq-segmented, .pq-count, .pq-input[type='search'], .pq-wide) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  .pq-toolbar :is(.pq-input, .pq-select) {
+    width: 100%;
+    min-width: 0;
+  }
+  .pq-toolbar label {
+    display: grid;
+    gap: 4px;
+  }
 }
 
+/* Exclusive choices side by side; scrolls sideways when the phone is too narrow. */
+.pq-segmented {
+  display: inline-flex;
+  justify-self: start;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius);
+  background: var(--pq-field);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pq-segmented :is(button, label) {
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(var(--pq-radius) - 4px);
+  background: transparent;
+  color: var(--pq-text-muted);
+  font: 600 var(--pq-text-sm) var(--pq-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--pq-dur-base) var(--pq-ease-out-expo),
+    color var(--pq-dur-fast) ease;
+}
+.pq-segmented label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.pq-segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pq-segmented label:focus-within {
+  outline: 2px solid var(--pq-accent-text);
+  outline-offset: -2px;
+}
+.pq-segmented :is(button, label):hover {
+  color: var(--pq-text);
+}
+.pq-segmented :is(button, label).on {
+  background: var(--pq-surface-2);
+  color: var(--pq-text);
+  box-shadow: var(--pq-shadow-sm);
+}
+@media (pointer: coarse) {
+  .pq-segmented :is(button, label) {
+    min-height: 40px;
+  }
+}
+
+/* Floating menu (account, row actions). */
+.pq-menu {
+  z-index: var(--pq-z-menu);
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: var(--pq-radius);
+  background: var(--pq-raised);
+  box-shadow: var(--pq-shadow);
+  transform-origin: top right;
+  animation: pq-menu-in var(--pq-dur-fast) var(--pq-ease-out-expo) both;
+}
+.pq-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pq-radius-xs);
+  background: none;
+  color: var(--pq-text);
+  font: 500 var(--pq-text-base) var(--pq-font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pq-menu-item svg {
+  flex: none;
+  color: var(--pq-text-muted);
+}
+.pq-menu-item:hover {
+  background: var(--pq-hover);
+}
+.pq-menu-item.is-danger {
+  color: var(--pq-danger);
+}
+@keyframes pq-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+/* Toasts and banners float above the bottom bar of phones (app-shell, agent). */
+@media (max-width: 900px) {
+  :root:has(.pq-tabbar) {
+    --pq-toast-offset: 66px;
+  }
+}
+
+/* ---- Feedback ----------------------------------------------------------------------------- */
 @keyframes pq-shake {
   0%,
   100% {
     transform: translateX(0);
   }
-  20% {
-    transform: translateX(-8px);
+  25% {
+    transform: translateX(-6px);
   }
-  40% {
-    transform: translateX(7px);
+  50% {
+    transform: translateX(5px);
   }
-  60% {
-    transform: translateX(-5px);
-  }
-  80% {
-    transform: translateX(3px);
+  75% {
+    transform: translateX(-3px);
   }
 }
 .pq-shake {
-  animation: pq-shake 420ms var(--pq-ease-out-expo);
+  animation: pq-shake 320ms ease-out;
 }
 
 @keyframes pq-pop-in {
   from {
     opacity: 0;
-    transform: translateY(calc(12px * var(--pq-motion-scale, 1))) scale(0.98);
+    transform: translateY(calc(8px * var(--pq-motion-scale, 1))) scale(0.985);
   }
   to {
     opacity: 1;
@@ -277,17 +809,57 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pq-shake,
-  .pq-pop-in {
+  .pq-pop-in,
+  .pq-menu {
     animation: none;
   }
 }
-:root[data-motion='reduced'] .pq-shake,
-:root[data-motion='reduced'] .pq-pop-in {
+:root[data-motion='reduced'] :is(.pq-shake, .pq-pop-in, .pq-menu) {
   animation: none;
 }
 
-/* View transitions: shared elements (agent avatar/name list → detail) */
-::view-transition-old(root),
+/* ---- Page transitions --------------------------------------------------------------------- *
+ * The menu and the top bar hold still (their own transition names, app-shell.css): only the
+ * content changes, out quickly and in with a short lift. */
+::view-transition-old(root) {
+  animation: pq-page-out 110ms ease-in both;
+}
 ::view-transition-new(root) {
+  animation: pq-page-in var(--pq-dur-base) var(--pq-ease-out-expo) 60ms both;
+}
+@keyframes pq-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pq-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+::view-transition-group(pq-nav-pill) {
   animation-duration: var(--pq-dur-base);
+  animation-timing-function: var(--pq-ease-out-expo);
+}
+::view-transition-group(pq-sidebar),
+::view-transition-group(pq-topbar),
+::view-transition-group(pq-tabbar),
+::view-transition-old(pq-sidebar),
+::view-transition-old(pq-topbar),
+::view-transition-old(pq-tabbar),
+::view-transition-new(pq-sidebar),
+::view-transition-new(pq-topbar),
+::view-transition-new(pq-tabbar) {
+  animation: none;
+}
+::view-transition-old(pq-sidebar),
+::view-transition-old(pq-topbar),
+::view-transition-old(pq-tabbar) {
+  display: none;
+}
+/* The theme switch reveals the new colours in a circle (core/theme): no fade on top. */
+:root[data-theme-switch]::view-transition-old(root),
+:root[data-theme-switch]::view-transition-new(root) {
+  animation: none;
 }

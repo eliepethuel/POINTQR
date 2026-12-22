@@ -66,7 +66,7 @@ import {
       outline: none;
       border-color: var(--pq-accent);
       transform: translateY(-3px);
-      box-shadow: 0 0 0 4px rgb(124 92 255 / 0.22);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-accent) 22%, transparent);
     }
     .complete .box {
       border-color: var(--pq-success);

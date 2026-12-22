@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import type { OrgTreeNode } from '../../api/models/org-tree-node';
 
@@ -21,11 +21,11 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
               >
                 <span [class.closed]="isClosed(node.id)">▾</span>
               </button>
-            } @else {
+            } @else if (branched()) {
               <span class="toggle-space"></span>
             }
-            <span class="kind">{{ kindLabel[node.kind] ?? node.kind }}</span>
             <strong>{{ node.name }}</strong>
+            <span class="kind">{{ kindLabel[node.kind] ?? node.kind }}</span>
             <span class="pq-badge">{{ node.agent_count }} agents</span>
             @if (node.manager_name) {
               <span class="manager">Responsable : {{ node.manager_name }}</span>
@@ -43,34 +43,50 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
       list-style: none;
       margin: 0;
       padding-left: 22px;
-      border-left: 1px dashed var(--pq-border);
+      border-left: 1px solid var(--pq-border);
     }
     .tree.root {
       padding-left: 0;
       border-left: 0;
     }
     li {
-      animation: branch 520ms var(--pq-ease-out-expo) both;
+      animation: branch var(--pq-dur-slow) var(--pq-ease-out-expo) both;
     }
     .node {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      margin: 6px 0;
-      padding: 10px 12px;
-      border-radius: 12px;
+      gap: 4px 10px;
+      padding: 12px 4px;
+      border-bottom: 1px solid var(--pq-border);
+    }
+    .node strong::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 10px;
+      border-radius: 3px;
       background: var(--pq-surface-2);
+      box-shadow: inset 0 0 0 1.5px var(--pq-text-muted);
     }
-    .node[data-kind='direction'] {
-      border-left: 3px solid var(--pq-accent);
+    .node[data-kind='direction'] strong::before {
+      background: var(--pq-accent-fill);
+      box-shadow: none;
     }
-    .node[data-kind='team'] {
-      border-left: 3px solid var(--pq-success);
+    .node[data-kind='service'] strong::before {
+      background: var(--pq-accent-soft);
+      box-shadow: inset 0 0 0 1.5px var(--pq-accent-text);
+    }
+    .node .pq-badge {
+      margin-left: auto;
+    }
+    .manager {
+      flex-basis: 100%;
+      padding-left: 54px;
     }
     .kind {
-      font: 500 0.6875rem var(--pq-font-mono);
-      text-transform: uppercase;
+      font-size: var(--pq-text-xs);
       color: var(--pq-text-muted);
     }
     .manager {
@@ -78,10 +94,11 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
       color: var(--pq-text-muted);
     }
     .toggle {
-      width: 24px;
-      height: 24px;
+      width: 36px;
+      height: 36px;
+      margin: -6px;
       border: 0;
-      border-radius: 6px;
+      border-radius: var(--pq-radius-xs);
       background: transparent;
       color: var(--pq-text);
       cursor: pointer;
@@ -118,6 +135,9 @@ export class OrgTree {
     service: 'Service',
     team: 'Équipe',
   };
+
+  /** Room for the arrows only where a sibling has one: a flat list stays flush left. */
+  protected readonly branched = computed(() => this.nodes().some((n) => this.hasChildren(n)));
 
   protected hasChildren(node: OrgTreeNode): boolean {
     return (node.children?.length ?? 0) > 0;

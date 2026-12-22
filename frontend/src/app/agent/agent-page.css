@@ -112,8 +112,8 @@ h2 {
     background var(--pq-dur-base) var(--pq-ease-out-expo);
 }
 .tabbar button.on {
-  color: var(--pq-accent);
-  background: rgb(124 92 255 / 0.14);
+  color: var(--pq-accent-text);
+  background: color-mix(in srgb, var(--pq-accent) 14%, transparent);
 }
 /* The scanner takes the room left between the greeting and the tab bar: centred vertically,
    square, as large as the screen allows (smaller on short phones so everything stays visible). */
@@ -172,11 +172,11 @@ h2 {
   display: grid;
   place-items: center;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
-  background: rgb(255 107 74 / 0.18);
+  background: color-mix(in srgb, var(--pq-danger) 18%, transparent);
   backdrop-filter: blur(10px);
 }
 .result.ok {
-  background: rgb(61 220 151 / 0.16);
+  background: color-mix(in srgb, var(--pq-success) 16%, transparent);
 }
 .result-card {
   width: min(420px, 100%);

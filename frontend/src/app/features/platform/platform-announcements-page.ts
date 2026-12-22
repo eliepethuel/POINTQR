@@ -21,6 +21,8 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const LEVELS: Record<string, string> = {
   info: 'Information',
@@ -42,7 +44,7 @@ const AUDIENCES: Record<string, string> = {
 /** Communication: write to the companies' administrators, in the app, by e-mail or as a banner. */
 @Component({
   selector: 'pq-platform-announcements-page',
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Communication & annonces" eyebrow="Console PointQR" />
@@ -63,7 +65,7 @@ const AUDIENCES: Record<string, string> = {
           </label>
           <label class="pq-field">
             <span class="pq-label">Type</span>
-            <select class="pq-input" name="level" [(ngModel)]="draft.level">
+            <select class="pq-select" name="level" [(ngModel)]="draft.level">
               @for (l of levels; track l[0]) {
                 <option [value]="l[0]">{{ l[1] }}</option>
               }
@@ -73,7 +75,7 @@ const AUDIENCES: Record<string, string> = {
         <label class="pq-field">
           <span class="pq-label">Message</span>
           <textarea
-            class="pq-input"
+            class="pq-textarea"
             name="body"
             rows="4"
             required
@@ -84,7 +86,7 @@ const AUDIENCES: Record<string, string> = {
           <label class="pq-field">
             <span class="pq-label">Destinataires</span>
             <select
-              class="pq-input"
+              class="pq-select"
               name="audience"
               [ngModel]="audience()"
               (ngModelChange)="audience.set($event)"
@@ -98,7 +100,7 @@ const AUDIENCES: Record<string, string> = {
             <label class="pq-field">
               <span class="pq-label">Offre</span>
               <select
-                class="pq-input"
+                class="pq-select"
                 name="value"
                 [ngModel]="value()"
                 (ngModelChange)="value.set($event)"
@@ -205,6 +207,7 @@ const AUDIENCES: Record<string, string> = {
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }
@@ -246,6 +249,7 @@ const AUDIENCES: Record<string, string> = {
   `,
 })
 export class PlatformAnnouncementsPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
@@ -313,7 +317,14 @@ export class PlatformAnnouncementsPage {
   }
 
   protected async send(a: Announcement): Promise<void> {
-    if (!confirm(`Envoyer « ${a.title} » maintenant ? L'envoi est définitif.`)) return;
+    if (
+      !(await this.confirm.ask({
+        title: `Envoyer « ${a.title} » maintenant ?`,
+        message: "L'envoi est définitif.",
+        action: 'Envoyer',
+      }))
+    )
+      return;
     await this.run(async () => {
       const sent = await this.api.invoke(platformAnnouncementsSend, { id: a.id });
       this.toast.success(`Envoyée à ${sent.recipients} administrateur(s).`);

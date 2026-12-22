@@ -21,7 +21,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
       height: var(--size);
       border-radius: 50%;
       overflow: hidden;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
       font: 700 calc(var(--size) * 0.38) var(--pq-font-display);
       line-height: 1;

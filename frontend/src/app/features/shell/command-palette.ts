@@ -68,7 +68,6 @@ interface Command {
               (keydown.enter)="execute(cmd)"
               tabindex="-1"
               (mouseenter)="active.set(i)"
-              [style.animation-delay.ms]="i * 25"
             >
               <span>{{ cmd.label }}</span><small>{{ cmd.hint }}</small>
             </li>
@@ -86,24 +85,23 @@ interface Command {
     .backdrop {
       position: fixed;
       inset: 0;
-      z-index: 1100;
-      background: rgb(0 0 0 / 0.5);
-      animation: fade 200ms ease both;
+      z-index: var(--pq-z-dialog);
+      background: var(--pq-scrim);
+      animation: fade 160ms ease both;
     }
     .palette {
       position: fixed;
-      z-index: 1101;
-      top: 14vh;
+      z-index: calc(var(--pq-z-dialog) + 1);
+      top: max(8dvh, calc(12px + env(safe-area-inset-top)));
       left: 50%;
       width: min(620px, calc(100vw - 32px));
       translate: -50% 0;
-      border-radius: 20px;
-      background: var(--pq-glass);
-      backdrop-filter: blur(22px);
-      border: 1px solid var(--pq-border);
+      border-radius: var(--pq-radius-lg);
+      background: var(--pq-raised);
+      border: 1px solid var(--pq-border-strong);
       box-shadow: var(--pq-shadow);
       overflow: hidden;
-      animation: drop 420ms var(--pq-ease-spring) both;
+      animation: drop 220ms var(--pq-ease-out-expo) both;
     }
     .search {
       width: 100%;
@@ -119,7 +117,8 @@ interface Command {
       list-style: none;
       margin: 0;
       padding: 8px;
-      max-height: 50vh;
+      max-height: min(50dvh, 460px);
+      overscroll-behavior: contain;
       overflow: auto;
     }
     li {
@@ -127,12 +126,11 @@ interface Command {
       justify-content: space-between;
       gap: 12px;
       padding: 11px 12px;
-      border-radius: 12px;
+      border-radius: var(--pq-radius-sm);
       cursor: pointer;
-      animation: item 300ms var(--pq-ease-out-expo) both;
     }
     li.active {
-      background: rgb(124 92 255 / 0.18);
+      background: color-mix(in srgb, var(--pq-accent) 18%, transparent);
     }
     small {
       color: var(--pq-text-muted);
@@ -154,15 +152,14 @@ interface Command {
       background: var(--pq-surface-2);
       font-family: var(--pq-font-mono);
     }
+    @media (pointer: coarse) {
+      .keys {
+        display: none;
+      }
+    }
     @keyframes drop {
       from {
         transform: translateY(-16px) scale(0.97);
-        opacity: 0;
-      }
-    }
-    @keyframes item {
-      from {
-        transform: translateY(6px);
         opacity: 0;
       }
     }
@@ -173,7 +170,6 @@ interface Command {
     }
     @media (prefers-reduced-motion: reduce) {
       .palette,
-      li,
       .backdrop {
         animation: none;
       }

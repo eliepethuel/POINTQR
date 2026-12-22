@@ -65,7 +65,7 @@ const LABELS: Record<Key, string> = {
               <label class="pq-field"
                 ><span class="pq-label">Texte d'introduction</span>
                 <textarea
-                  class="pq-input"
+                  class="pq-textarea"
                   rows="3"
                   [(ngModel)]="draft.hero.subtitle"
                   [name]="key + 's'"
@@ -108,7 +108,7 @@ const LABELS: Record<Key, string> = {
                     [name]="'fq' + i"
                   />
                   <textarea
-                    class="pq-input"
+                    class="pq-textarea"
                     rows="2"
                     placeholder="Réponse"
                     [(ngModel)]="item.a"
@@ -149,7 +149,7 @@ const LABELS: Record<Key, string> = {
                     />
                   </div>
                   <textarea
-                    class="pq-input"
+                    class="pq-textarea"
                     rows="2"
                     placeholder="Témoignage (avec l'accord de la personne)"
                     [(ngModel)]="item.text"
@@ -193,6 +193,7 @@ const LABELS: Record<Key, string> = {
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }

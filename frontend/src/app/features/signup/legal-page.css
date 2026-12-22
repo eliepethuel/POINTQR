@@ -147,7 +147,7 @@ section h2 {
   gap: 12px;
 }
 section h2 span {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 article p {
   max-width: 68ch;
@@ -163,7 +163,7 @@ article li {
   margin-bottom: 6px;
 }
 article li::marker {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 table {
   width: 100%;
