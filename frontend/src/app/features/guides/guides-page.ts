@@ -19,6 +19,7 @@ import { PageHeader } from '../../shared/ui/page-header';
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 18px;

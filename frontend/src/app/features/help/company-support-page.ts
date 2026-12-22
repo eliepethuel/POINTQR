@@ -19,13 +19,14 @@ import {
 } from '../../shared/support/ticket-thread';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** « Assistance PointQR »: the company's administrators write to the PointQR team. */
 @Component({
   selector: 'pq-company-support-page',
-  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
+  imports: [Skeleton, ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Assistance PointQR" eyebrow="Aide">
@@ -41,7 +42,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
     <section class="pq-card wrap">
       @if (tickets.isLoading() && !tickets.hasValue()) {
-        <p class="muted">Chargement…</p>
+        <pq-skeleton />
       } @else if (
         ((tickets.hasValue() ? tickets.value() : undefined)?.results ?? []).length === 0
       ) {
@@ -66,7 +67,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                 <td>
                   {{ t.subject }}<small class="muted block">{{ category(t.category) }}</small>
                 </td>
-                <td>
+                <td class="pq-corner">
                   <span
                     class="pq-badge"
                     [class.pq-badge-success]="t.status === 'resolved' || t.status === 'closed'"
@@ -96,7 +97,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
         </label>
         <label class="pq-field">
           <span class="pq-label">Type de demande</span>
-          <select class="pq-input" name="category" [(ngModel)]="categoryValue">
+          <select class="pq-select" name="category" [(ngModel)]="categoryValue">
             @for (c of categories; track c[0]) {
               <option [value]="c[0]">{{ c[1] }}</option>
             }
@@ -104,7 +105,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
         </label>
         <label class="pq-field">
           <span class="pq-label">Urgence</span>
-          <select class="pq-input" name="priority" [(ngModel)]="priorityValue">
+          <select class="pq-select" name="priority" [(ngModel)]="priorityValue">
             <option value="normal">Normale</option>
             <option value="high">Élevée : l'activité est gênée</option>
             <option value="critical">Critique : plus personne ne peut pointer</option>
@@ -113,7 +114,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
         <label class="pq-field">
           <span class="pq-label">Décrivez le problème</span>
           <textarea
-            class="pq-input"
+            class="pq-textarea"
             name="body"
             rows="6"
             required
@@ -148,6 +149,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }

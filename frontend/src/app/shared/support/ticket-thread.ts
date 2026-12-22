@@ -62,7 +62,7 @@ export interface TicketReply {
         <label class="pq-field">
           <span class="pq-label">{{ team() ? 'Réponse ou note' : 'Votre message' }}</span>
           <textarea
-            class="pq-input"
+            class="pq-textarea"
             name="body"
             rows="4"
             required
