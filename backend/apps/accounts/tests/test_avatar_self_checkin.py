@@ -29,7 +29,7 @@ def test_any_account_sets_a_square_photo_served_by_a_signed_link(company_x, admi
     image = APIClient().get(url)
     assert image.status_code == 200 and image["Content-Type"] == "image/webp"
     with Image.open(io.BytesIO(image.content)) as picture:
-        assert picture.size == (256, 256)
+        assert picture.size == (512, 512)
     assert admin_x.get("/api/v1/auth/me/").json()["avatar_url"].startswith("/api/v1/avatars/")
     assert admin_x.get("/api/v1/auth/profile/").json()["avatar_url"]
     gone = admin_x.delete("/api/v1/auth/profile/avatar/")
