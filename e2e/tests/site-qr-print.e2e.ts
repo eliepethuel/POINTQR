@@ -16,8 +16,8 @@ test('an administrator prints the site QR and generates a new sheet', async ({ p
   await expect(qr).toBeVisible();
   const before = await qr.locator('path').getAttribute('d');
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Générer une nouvelle feuille' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Générer', exact: true }).click();
   await expect(page.getByText('Nouvelle feuille prête')).toBeVisible();
   await expect.poll(() => qr.locator('path').getAttribute('d')).not.toBe(before);
 });
