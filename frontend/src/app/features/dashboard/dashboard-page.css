@@ -204,7 +204,7 @@ button.stat:not(:disabled):hover {
   width: 12px;
   height: 12px;
   border-radius: 26%;
-  background: var(--pq-accent);
+  background: var(--pq-text-muted);
 }
 .key.ontime {
   background: var(--pq-success);

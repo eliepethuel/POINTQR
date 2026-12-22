@@ -5,8 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../api/api';
 import { checkinsList } from '../../api/fn/checkins/checkins-list';
 import type { ResultEnum } from '../../api/models/result-enum';
-import { RevealOnScroll, Shimmer } from '../../shared/motion';
+import { RevealOnScroll } from '../../shared/motion';
 import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { PageHeader } from '../../shared/ui/page-header';
 import { reloadOnLive } from '../../core/realtime/live-reload';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
@@ -28,7 +29,7 @@ const MODE_LABELS: Record<string, string> = {
     PageHeader,
     EmptyState,
     RevealOnScroll,
-    Shimmer,
+    Skeleton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -38,7 +39,7 @@ const MODE_LABELS: Record<string, string> = {
       subtitle="Heure serveur, mode et motif de chaque refus."
     />
     <div class="pq-toolbar">
-      <div class="segmented" role="radiogroup" aria-label="Filtre">
+      <div class="pq-segmented" role="radiogroup" aria-label="Filtre">
         @for (f of filters; track f.value) {
           <button type="button" [class.on]="result() === f.value" (click)="result.set(f.value)">
             {{ f.label }}
@@ -55,9 +56,7 @@ const MODE_LABELS: Record<string, string> = {
     </div>
     <section class="pq-card">
       @if (rows.isLoading() && !rows.hasValue()) {
-        @for (i of [1, 2, 3, 4]; track i) {
-          <div class="skeleton" pqShimmer></div>
-        }
+        <pq-skeleton [rows]="8" />
       } @else {
         <table class="pq-table">
           <thead>
@@ -99,7 +98,7 @@ const MODE_LABELS: Record<string, string> = {
                 </td>
                 <td>{{ modeLabels[c.mode] }}</td>
                 <td>{{ c.site_name ?? '—' }}</td>
-                <td>
+                <td class="pq-corner">
                   @switch (c.result) {
                     @case ('accepted') {
                       <span class="pq-badge pq-badge-success">accepté</span>
@@ -110,7 +109,7 @@ const MODE_LABELS: Record<string, string> = {
                     @default {
                       <span class="pq-badge pq-badge-danger">{{ c.refusal_label }}</span>
                       @if (c.distance_m) {
-                        <span class="muted"> à {{ c.distance_m }} m</span>
+                        <span class="muted nowrap"> à {{ c.distance_m }} m</span>
                       }
                     }
                   }
@@ -129,32 +128,12 @@ const MODE_LABELS: Record<string, string> = {
     .pq-toolbar {
       margin-bottom: 16px;
     }
-    .segmented {
-      display: inline-flex;
-      padding: 4px;
-      border-radius: 999px;
-      background: var(--pq-surface-2);
-    }
-    .segmented button {
-      border: 0;
-      background: transparent;
-      color: var(--pq-text-muted);
-      padding: 8px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      font: 600 0.8125rem var(--pq-font-body);
-    }
-    .segmented button.on {
-      background: var(--pq-accent-fill);
-      color: var(--pq-accent-contrast);
+    .nowrap {
+      white-space: nowrap;
     }
     .muted {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
-    }
-    .skeleton {
-      height: 40px;
-      margin: 8px 0;
     }
   `,
 })
