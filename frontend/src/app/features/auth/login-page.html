@@ -48,6 +48,15 @@
     @default {
       <h1 id="login-title">Connexion</h1>
       <p class="lead">Accédez à votre espace.</p>
+      @if (offline()) {
+        <div class="pq-alert pq-alert-warn" role="status">
+          <p>
+            <strong>Connexion au serveur impossible.</strong> Si vous étiez déjà connecté, vous
+            retrouverez votre espace dès le retour du réseau.
+          </p>
+          <button type="button" class="pq-btn pq-btn-sm" (click)="retry()">Réessayer</button>
+        </div>
+      }
       <form class="form" (ngSubmit)="submit()" #form="ngForm">
         <label class="pq-field">
           <span class="pq-label">Code entreprise</span>

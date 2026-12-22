@@ -54,8 +54,16 @@ export class LoginPage {
     return { over: left === 0, time };
   });
 
+  /** Opened without a network: a signed-in person lands here too, and deserves to know why. */
+  protected readonly offline = this.session.unreachable;
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.countdown));
+  }
+
+  /** Starts the page again: the session comes back by itself when it is still open. */
+  protected retry(): void {
+    window.location.reload();
   }
 
   protected async submit(): Promise<void> {
