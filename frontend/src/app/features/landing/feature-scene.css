@@ -1,0 +1,329 @@
+/* Everything waits (paused) until the card is on screen, then plays once. */
+:host {
+  --wait: calc(220ms + var(--i, 0) * 110ms);
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: 176px;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--pq-field);
+  border: 1px solid var(--pq-border);
+  font-size: 0.8125rem;
+  color: var(--pq-text-muted);
+}
+:host * {
+  animation-play-state: paused;
+}
+:host-context([data-reveal='visible']) * {
+  animation-play-state: running;
+}
+p {
+  margin: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--pq-raised);
+  border: 1px solid var(--pq-border-strong);
+  color: var(--pq-text);
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+.good {
+  color: var(--pq-success);
+}
+.bad {
+  color: var(--pq-danger);
+}
+
+/* QR: the old code is pushed aside, struck out, and a new one takes its place. */
+.qr {
+  position: relative;
+  height: 136px;
+}
+.code {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 104px;
+  margin-left: -52px;
+}
+.code pq-qr-canvas {
+  width: 104px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.old {
+  transform: translateX(-92px) scale(0.82);
+  animation: aside 700ms 500ms var(--pq-ease-out-expo) backwards;
+}
+.old pq-qr-canvas {
+  opacity: 0.4;
+  animation: dim 500ms 500ms ease backwards;
+}
+@keyframes dim {
+  from {
+    opacity: 1;
+  }
+}
+.old .chip {
+  animation: show 240ms 700ms ease backwards;
+}
+.new {
+  transform: translateX(34px);
+  animation: enter 700ms 560ms var(--pq-ease-out-expo) backwards;
+}
+@keyframes aside {
+  from {
+    transform: none;
+  }
+}
+@keyframes enter {
+  from {
+    transform: translateX(130px) scale(0.82);
+    opacity: 0;
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Schedules */
+.hours {
+  display: grid;
+  gap: 18px;
+}
+.hours p {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.track {
+  position: relative;
+  height: 14px;
+  border-radius: 5px;
+  background: var(--pq-surface-2);
+}
+.track i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 5px;
+  background: var(--pq-accent);
+  transform-origin: left;
+  animation: grow-x 620ms var(--wait) var(--pq-ease-out-expo) backwards;
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* People */
+.people {
+  display: grid;
+  gap: 8px;
+}
+.people p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 10px;
+  background: var(--pq-raised);
+  color: var(--pq-text);
+  animation: slide 520ms var(--wait) var(--pq-ease-out-expo) backwards;
+}
+.people svg {
+  margin-left: auto;
+  color: var(--pq-success);
+  animation: pop 360ms calc(var(--wait) + 340ms) var(--pq-ease-out-back) backwards;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--pq-accent-soft);
+  color: var(--pq-accent-text);
+  font-weight: 600;
+  font-size: 0.6875rem;
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Reports */
+.reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto;
+  align-items: end;
+  gap: clamp(16px, 4vw, 40px);
+  height: 130px;
+}
+.bars {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  height: 100%;
+}
+.bars i {
+  flex: 1;
+  border-radius: 6px;
+  background: var(--pq-accent);
+  transform-origin: bottom;
+  animation: grow-y 640ms var(--wait) var(--pq-ease-out-expo) backwards;
+}
+.bars i:last-child {
+  background: var(--pq-success);
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+.files {
+  display: grid;
+  align-content: end;
+  gap: 8px;
+}
+.files .chip {
+  animation: slide-up 460ms calc(var(--wait) + 620ms) var(--pq-ease-out-expo) backwards;
+}
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Sites: each one with its zone */
+.sites {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--pq-border) 1px, transparent 1px) 0 14px / 100% 36px,
+    linear-gradient(90deg, var(--pq-border) 1px, transparent 1px) 14px 0 / 48px 100%;
+}
+.zone {
+  position: absolute;
+}
+.zone i {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  margin: -52px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pq-accent-line);
+  background: var(--pq-accent-soft);
+  animation: zone 760ms var(--wait) var(--pq-ease-out-expo) backwards;
+}
+.zone b {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border-radius: 5px;
+  background: var(--pq-accent);
+  animation: pop 420ms var(--wait) var(--pq-ease-out-back) backwards;
+}
+.zone span {
+  position: absolute;
+  top: 14px;
+  width: max-content;
+  color: var(--pq-text);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+@keyframes zone {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+}
+
+/* Requests: the button is pressed, the answer replaces it. */
+.request {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--pq-raised);
+  border: 1px solid var(--pq-border-strong);
+}
+.request p {
+  display: grid;
+  gap: 2px;
+}
+.request b {
+  color: var(--pq-text);
+}
+.answer {
+  position: relative;
+  height: 32px;
+}
+.answer > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.answer .chip {
+  height: 32px;
+  box-sizing: border-box;
+  animation: pop 420ms 1200ms var(--pq-ease-out-back) backwards;
+}
+.btn {
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--pq-accent-fill);
+  color: var(--pq-accent-contrast);
+  font-weight: 600;
+  line-height: 32px;
+  opacity: 0;
+  animation: press 700ms 500ms ease backwards;
+}
+@keyframes press {
+  0%,
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host * {
+    animation: none !important;
+  }
+}
+:host-context([data-motion='reduced']) * {
+  animation: none !important;
+}
