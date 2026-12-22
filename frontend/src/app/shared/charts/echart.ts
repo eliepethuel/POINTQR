@@ -22,7 +22,7 @@ import { MotionService } from '../motion/motion-service';
     .chart {
       width: 100%;
       height: 100%;
-      min-height: 220px;
+      min-height: 200px;
     }
   `,
 })
@@ -36,6 +36,7 @@ export class EChart {
   constructor() {
     const destroyRef = inject(DestroyRef);
     let observer: ResizeObserver | undefined;
+    let destroyed = false;
     afterNextRender(async () => {
       const [core, charts, components, renderers] = await Promise.all([
         import('echarts/core'),
@@ -43,6 +44,7 @@ export class EChart {
         import('echarts/components'),
         import('echarts/renderers'),
       ]);
+      if (destroyed) return;
       core.use([
         charts.BarChart,
         charts.LineChart,
@@ -60,6 +62,7 @@ export class EChart {
       this.render();
     });
     destroyRef.onDestroy(() => {
+      destroyed = true;
       observer?.disconnect();
       this.chart?.dispose();
     });
@@ -70,7 +73,7 @@ export class EChart {
     this.chart.setOption(
       {
         animation: !this.motion.reduced(),
-        animationDuration: 900,
+        animationDuration: 450,
         animationEasing: 'cubicOut',
         ...this.options(),
       },
