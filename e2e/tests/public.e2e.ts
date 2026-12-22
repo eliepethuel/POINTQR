@@ -37,3 +37,45 @@ test('le mot de passe oublié répond sans révéler si le compte existe', async
   await page.getByRole('button', { name: 'Recevoir un lien' }).click();
   await expect(page.getByRole('status')).toContainText('Si un compte correspond');
 });
+
+test('la journée de l’accueil avance avec le défilement', async ({ page }) => {
+  await page.goto('/');
+  const story = page.locator('pq-day-story');
+  const clock = story.locator('.clock');
+  const scrollTo = (share: number) =>
+    story.evaluate((el, k) => {
+      const box = el.getBoundingClientRect();
+      const top = box.top + scrollY + (box.height - innerHeight) * k;
+      window.scrollTo({ top, behavior: 'instant' });
+    }, share);
+  await scrollTo(0);
+  await expect(clock).toHaveText('07:00');
+  await scrollTo(0.62);
+  await expect(clock).toHaveText('09:00');
+  await expect(story.locator('[data-state="absent"]')).toHaveCount(4);
+  await scrollTo(1);
+  await expect(clock).toHaveText('17:30');
+});
+
+test('l’animation de l’accueil peut être mise en pause', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Mettre l’animation en pause' }).click();
+  await expect(page.getByRole('button', { name: 'Reprendre l’animation' })).toBeVisible();
+});
+
+test('sans animation, la journée se lit comme une section ordinaire', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('pq-day-story .clock')).toHaveText('09:00');
+  await expect(page.getByText('Les départs sont enregistrés à leur tour')).toBeVisible();
+  await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
+  await context.close();
+});
+
+test('la barre du site tient sur une ligne sur le plus petit téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  const bar = await page.getByRole('banner').boundingBox();
+  expect(bar!.height).toBeLessThan(70);
+});
