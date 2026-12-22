@@ -79,3 +79,11 @@ test('la barre du site tient sur une ligne sur le plus petit téléphone', async
   const bar = await page.getByRole('banner').boundingBox();
   expect(bar!.height).toBeLessThan(70);
 });
+
+test('une adresse inconnue affiche la page 404 et ramène à l’accueil', async ({ page }) => {
+  await page.goto('/une-page/qui-n-existe-pas');
+  await expect(page.getByRole('heading', { name: 'Cette page n’existe pas' })).toBeVisible();
+  await expect(page).toHaveURL(/qui-n-existe-pas/); // the address stays, to be corrected
+  await page.getByRole('link', { name: 'Retour à l’accueil' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
