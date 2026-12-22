@@ -1,6 +1,6 @@
 """Profile photos for every account (agent, administrator, PointQR team).
 
-The picture is re-encoded on the server: orientation fixed, centre-cropped to a square, 256 px,
+The picture is re-encoded on the server: orientation fixed, centre-cropped to a square, 512 px,
 WebP without metadata (no GPS from the phone). It is served through a long-lived signed link
 (no token needed in an <img>); a new photo gets a new link, so caches never show the old one.
 """
@@ -30,7 +30,7 @@ from .permissions import support_access_id
 SALT = "pointqr.avatar"
 MAX_AGE = 60 * 60 * 24 * 365  # the link is replaced whenever the photo changes
 MAX_BYTES = 8 * 1024 * 1024
-SIZE = 256
+SIZE = 512  # sharp when the photo is opened in large
 
 
 def avatar_url(user: Any) -> str | None:
