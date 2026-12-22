@@ -22,6 +22,7 @@ import type { PlatformUser } from '../../api/models/platform-user';
 import { problemMessage } from '../../core/http/problem';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
@@ -44,14 +45,14 @@ const ACT_LABELS: Record<Act, string> = {
  */
 @Component({
   selector: 'pq-platform-users-page',
-  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer],
+  imports: [Skeleton, ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Utilisateurs & accès" eyebrow="Console PointQR" />
 
-    <div class="toolbar">
+    <div class="pq-toolbar">
       <input
-        class="pq-input search"
+        class="pq-input"
         type="search"
         placeholder="Nom, identifiant, e-mail, téléphone, entreprise…"
         aria-label="Rechercher un compte"
@@ -59,7 +60,7 @@ const ACT_LABELS: Record<Act, string> = {
         (ngModelChange)="typed($event)"
       />
       <select
-        class="pq-input"
+        class="pq-select"
         aria-label="Entreprise"
         [ngModel]="company()"
         (ngModelChange)="set(company, $event)"
@@ -70,7 +71,7 @@ const ACT_LABELS: Record<Act, string> = {
         }
       </select>
       <select
-        class="pq-input"
+        class="pq-select"
         aria-label="Rôle"
         [ngModel]="role()"
         (ngModelChange)="set(role, $event)"
@@ -81,7 +82,7 @@ const ACT_LABELS: Record<Act, string> = {
         <option value="agent">Agent</option>
       </select>
       <select
-        class="pq-input"
+        class="pq-select"
         aria-label="État"
         [ngModel]="status()"
         (ngModelChange)="set(status, $event)"
@@ -92,7 +93,7 @@ const ACT_LABELS: Record<Act, string> = {
         <option value="never">Jamais connectés</option>
       </select>
       <select
-        class="pq-input"
+        class="pq-select"
         aria-label="Trier"
         [ngModel]="ordering()"
         (ngModelChange)="set(ordering, $event)"
@@ -101,14 +102,14 @@ const ACT_LABELS: Record<Act, string> = {
           <option [value]="o.value">Trier : {{ o.label }}</option>
         }
       </select>
-      <span class="muted"
+      <span class="pq-count"
         >{{ (users.hasValue() ? users.value() : undefined)?.count ?? 0 }} compte(s)</span
       >
     </div>
 
     <section class="pq-card wrap">
       @if (users.isLoading() && !users.hasValue()) {
-        <p class="muted">Chargement…</p>
+        <pq-skeleton />
       } @else if (users.error() && !users.hasValue()) {
         <p class="pq-error-text" role="alert">Liste indisponible.</p>
       } @else if (((users.hasValue() ? users.value() : undefined)?.results ?? []).length === 0) {
@@ -177,7 +178,7 @@ const ACT_LABELS: Record<Act, string> = {
                     >{{ u.mfa_enabled ? '2FA' : 'Mot de passe' }}</span
                   >
                 </td>
-                <td>
+                <td class="pq-corner">
                   <span
                     class="pq-badge"
                     [class.pq-badge-success]="u.is_active"
@@ -185,7 +186,7 @@ const ACT_LABELS: Record<Act, string> = {
                     >{{ u.is_active ? 'Actif' : 'Bloqué' }}</span
                   >
                 </td>
-                <td class="actions">
+                <td class="pq-row-actions">
                   @if (u.is_active) {
                     <button
                       type="button"
@@ -266,7 +267,7 @@ const ACT_LABELS: Record<Act, string> = {
           <label class="pq-field">
             <span class="pq-label">Motif de l'intervention (obligatoire)</span>
             <textarea
-              class="pq-input"
+              class="pq-textarea"
               name="reason"
               rows="3"
               minlength="5"
@@ -289,20 +290,9 @@ const ACT_LABELS: Record<Act, string> = {
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .toolbar .search {
-      flex: 1 1 260px;
-    }
-    .toolbar select {
-      flex: 0 1 200px;
     }
     .wrap {
       overflow-x: auto;
@@ -322,10 +312,6 @@ const ACT_LABELS: Record<Act, string> = {
     }
     .muted {
       color: var(--pq-text-muted);
-    }
-    .actions {
-      white-space: nowrap;
-      text-align: right;
     }
     .danger {
       color: var(--pq-danger);

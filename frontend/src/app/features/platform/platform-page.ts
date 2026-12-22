@@ -47,6 +47,7 @@ import { PLATFORM_ROLES, TeamPanel } from './team-panel';
 import { RevealPassword } from '../../shared/ui/reveal-password';
 import { ConfirmService } from '../../shared/ui/confirm';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
+import { RowMenu } from '../../shared/ui/row-menu';
 
 const STEPS = ['Entreprise', 'Abonnement', 'Administrateur', 'Récapitulatif'] as const;
 
@@ -87,6 +88,7 @@ const EVENT_LABELS: Record<string, string> = {
 @Component({
   selector: 'pq-platform-page',
   imports: [
+    RowMenu,
     ResponsiveTable,
     DatePipe,
     UpperCasePipe,

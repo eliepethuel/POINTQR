@@ -22,13 +22,13 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pq-card">
-      <div class="filters" role="tablist" aria-label="État">
+      <div class="pq-segmented filters" role="tablist" aria-label="État">
         @for (f of filters; track f.key) {
           <button
             type="button"
             role="tab"
-            class="pq-btn pq-btn-sm"
-            [class.pq-btn-primary]="status() === f.key"
+            [attr.aria-selected]="status() === f.key"
+            [class.on]="status() === f.key"
             (click)="status.set(f.key)"
           >
             {{ f.label }}
@@ -73,7 +73,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                   <strong>{{ fcfa(p.amount_ttc) }}</strong>
                 </td>
                 <td>{{ p.method }}</td>
-                <td class="actions">
+                <td class="pq-row-actions">
                   @if (p.status === 'pending') {
                     <input
                       class="pq-input ref"
@@ -116,19 +116,11 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
   `,
   styles: `
     .filters {
-      display: flex;
-      gap: 6px;
       margin-bottom: 14px;
     }
     .muted {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
-    }
-    .actions {
-      display: flex;
-      gap: 6px;
-      justify-content: flex-end;
-      align-items: center;
     }
     .ref {
       width: 130px;

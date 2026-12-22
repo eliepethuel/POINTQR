@@ -21,10 +21,12 @@ import { ToastService } from '../../shared/ui/toast';
 import type { ControlMonthRevenue } from '../../api/models/control-month-revenue';
 import type { ControlMonthSignups } from '../../api/models/control-month-signups';
 import { Session } from '../../core/auth/session';
+import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ConfirmService } from '../../shared/ui/confirm';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 type Range = 6 | 12;
 const REFRESH_MS = 60_000;
@@ -43,6 +45,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 @Component({
   selector: 'pq-control-overview-page',
   imports: [
+    Skeleton,
     DatePipe,
     DecimalPipe,
     FormsModule,
@@ -62,74 +65,67 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     </pq-page-header>
 
     @if (data.isLoading() && !data.hasValue()) {
-      <div class="kpis">
-        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-          <div class="pq-card kpi skeleton" aria-hidden="true"></div>
-        }
-      </div>
+      <section class="pq-card"><pq-skeleton [rows]="8" /></section>
     } @else if (data.error() && !data.hasValue()) {
       <p class="pq-error-text" role="alert">
         Vue d'ensemble indisponible.
         <button type="button" class="pq-btn pq-btn-sm" (click)="data.reload()">Réessayer</button>
       </p>
     } @else if (data.value(); as d) {
-      <section class="kpis" aria-label="Indicateurs principaux">
-        <a class="pq-card kpi" routerLink="/plateforme/entreprises">
-          <span class="v pq-mono" [pqCountUp]="d.kpis.companies"></span>
-          <span class="l">Entreprises inscrites</span>
-          <span class="s">
+      <section class="pq-stats" aria-label="Indicateurs principaux">
+        <a class="pq-stat" routerLink="/plateforme/entreprises">
+          <strong [pqCountUp]="d.kpis.companies"></strong>
+          <span>Entreprises inscrites</span>
+          <small>
             {{ d.kpis.active_companies }} actives · {{ d.kpis.pending_companies }} en attente ·
             {{ d.kpis.suspended_companies }} suspendues
-          </span>
+          </small>
         </a>
-        <a class="pq-card kpi" [routerLink]="canSupport() ? '/plateforme/utilisateurs' : null">
-          <span class="v pq-mono" [pqCountUp]="d.kpis.users"></span>
-          <span class="l">Utilisateurs</span>
-          <span class="s">{{ d.kpis.agents }} agents actifs</span>
+        <a class="pq-stat" [routerLink]="canSupport() ? '/plateforme/utilisateurs' : null">
+          <strong [pqCountUp]="d.kpis.users"></strong>
+          <span>Utilisateurs</span>
+          <small>{{ d.kpis.agents }} agents actifs</small>
         </a>
-        <div class="pq-card kpi">
-          <span class="v pq-mono ok" [pqCountUp]="d.kpis.paying_subscriptions"></span>
-          <span class="l">Abonnements payants</span>
-          <span class="s"
-            >{{ d.kpis.trials }} en essai · {{ d.kpis.expired_subscriptions }} expirés</span
-          >
+        <div class="pq-stat">
+          <strong class="is-ok" [pqCountUp]="d.kpis.paying_subscriptions"></strong>
+          <span>Abonnements payants</span>
+          <small>{{ d.kpis.trials }} en essai · {{ d.kpis.expired_subscriptions }} expirés</small>
         </div>
         @if (d.finance; as f) {
-          <a class="pq-card kpi" routerLink="/plateforme/factures">
-            <span class="v pq-mono">{{ f.revenue_month_ht | number: '1.0-0' }}</span>
-            <span class="l">Revenus du mois (FCFA HT)</span>
-            <span class="s">
+          <a class="pq-stat" routerLink="/plateforme/factures">
+            <strong>{{ f.revenue_month_ht | number: '1.0-0' }}</strong>
+            <span>Revenus du mois (FCFA HT)</span>
+            <small>
               @if (f.revenue_growth_pct !== null) {
-                <b [class.ok]="f.revenue_growth_pct >= 0" [class.bad]="f.revenue_growth_pct < 0">
+                <b
+                  [class.is-ok]="f.revenue_growth_pct >= 0"
+                  [class.is-bad]="f.revenue_growth_pct < 0"
+                >
                   {{ f.revenue_growth_pct >= 0 ? '+' : '' }}{{ f.revenue_growth_pct }} %
                 </b>
                 vs mois dernier
               } @else {
                 {{ f.revenue_month_ttc | number: '1.0-0' }} TTC encaissés
               }
-            </span>
+            </small>
           </a>
-          <a class="pq-card kpi" routerLink="/plateforme/paiements">
-            <span class="v pq-mono" [class.warn]="f.pending_payments > 0">{{
-              f.pending_payments
-            }}</span>
-            <span class="l">Paiements en attente</span>
-            <span class="s">{{ f.pending_amount_ttc | number: '1.0-0' }} FCFA TTC</span>
+          <a class="pq-stat" routerLink="/plateforme/paiements">
+            <strong [class.is-warn]="f.pending_payments > 0">{{ f.pending_payments }}</strong>
+            <span>Paiements en attente</span>
+            <small>{{ f.pending_amount_ttc | number: '1.0-0' }} FCFA TTC</small>
           </a>
-          <a class="pq-card kpi" routerLink="/plateforme/paiements">
-            <span class="v pq-mono" [class.bad]="f.failed_last_30_days > 0">
+          <a class="pq-stat" routerLink="/plateforme/paiements">
+            <strong [class.is-bad]="f.failed_last_30_days > 0">
               {{ f.success_rate_pct === null ? '—' : f.success_rate_pct + ' %' }}
-            </span>
-            <span class="l">Taux de réussite (30 j)</span>
-            <span class="s"
-              >{{ f.paid_last_30_days }} réussis · {{ f.failed_last_30_days }} échoués</span
-            >
+            </strong>
+            <span>Taux de réussite (30 j)</span>
+            <small>{{ f.paid_last_30_days }} réussis · {{ f.failed_last_30_days }} échoués</small>
           </a>
         } @else {
-          <div class="pq-card kpi">
-            <span class="v pq-mono" [pqCountUp]="d.kpis.checkins_today"></span>
-            <span class="l">Pointages aujourd'hui</span>
-            <span class="s">toutes entreprises confondues</span>
+          <div class="pq-stat">
+            <strong [pqCountUp]="d.kpis.checkins_today"></strong>
+            <span>Pointages aujourd'hui</span>
+            <small>toutes entreprises confondues</small>
           </div>
         }
       </section>
@@ -138,7 +134,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
         <section class="pq-card panel wide" pqRevealOnScroll>
           <header class="panel-head">
             <h2>{{ d.finance ? 'Évolution des revenus' : 'Nouvelles entreprises' }}</h2>
-            <div class="segmented" role="radiogroup" aria-label="Période">
+            <div class="pq-segmented" role="radiogroup" aria-label="Période">
               @for (r of ranges; track r) {
                 <button
                   type="button"
@@ -193,7 +189,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
                   <div class="alert-actions">
                     <select
                       #picker
-                      class="pq-input mini"
+                      class="pq-select mini"
                       [attr.aria-label]="'Suivi : ' + a.title"
                       [ngModel]="a.status"
                       (ngModelChange)="follow(a, $event, picker)"
@@ -203,11 +199,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
                       }
                     </select>
                     @if (a.link) {
-                      <a
-                        class="pq-btn pq-btn-ghost pq-btn-sm"
-                        [routerLink]="'/plateforme/' + a.link"
-                        >Voir</a
-                      >
+                      <a class="pq-btn pq-btn-sm" [routerLink]="'/plateforme/' + a.link">Voir</a>
                     }
                   </div>
                 </li>
@@ -275,6 +267,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 20px;
     }
@@ -300,38 +293,6 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       background: var(--pq-danger);
       box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-danger) 20%, transparent);
     }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-    }
-    .kpi {
-      display: grid;
-      gap: 4px;
-      align-content: start;
-      color: inherit;
-      text-decoration: none;
-      transition:
-        border-color var(--pq-dur-fast) var(--pq-ease-out-expo),
-        transform var(--pq-dur-fast) var(--pq-ease-out-expo);
-    }
-    a.kpi:hover {
-      border-color: var(--pq-accent);
-      transform: translateY(-2px);
-    }
-    .kpi.skeleton {
-      min-height: 112px;
-      opacity: 0.5;
-    }
-    .v {
-      font-size: 1.9rem;
-      font-weight: 700;
-      line-height: 1.1;
-    }
-    .l {
-      font-weight: 600;
-    }
-    .s,
     .muted {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
@@ -347,8 +308,17 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    @media (min-width: 1200px) {
+      .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .grid .wide {
+        grid-column: span 2;
+      }
     }
     .panel {
       display: grid;
@@ -376,26 +346,6 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     .empty {
       margin: 0;
     }
-    .segmented {
-      display: inline-flex;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 999px;
-      border: 1px solid var(--pq-border);
-    }
-    .segmented button {
-      border: 0;
-      border-radius: 999px;
-      padding: 4px 12px;
-      background: transparent;
-      color: var(--pq-text-muted);
-      font: 600 0.8125rem var(--pq-font-body);
-      cursor: pointer;
-    }
-    .segmented button.on {
-      background: var(--pq-accent-fill);
-      color: var(--pq-accent-contrast);
-    }
     ul,
     ol {
       margin: 0;
@@ -408,12 +358,16 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     }
     .alert {
       display: grid;
-      grid-template-columns: 4px 1fr auto;
+      grid-template-columns: 4px minmax(0, 1fr);
+      row-gap: 8px;
       gap: 12px;
       align-items: center;
       padding: 10px 12px 10px 0;
       border-radius: var(--pq-radius-sm);
       background: color-mix(in srgb, var(--pq-text) 3%, transparent);
+    }
+    .alert > div {
+      min-width: 0;
     }
     .alert div {
       display: grid;
@@ -425,18 +379,20 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     .alert .follow {
       font-style: italic;
     }
-    .alert-actions {
-      display: flex !important;
+    .alert .alert-actions {
+      grid-column: 2;
+      display: flex;
       gap: 6px;
       align-items: center;
     }
     .mini {
       width: auto;
-      padding: 4px 8px;
-      font-size: 0.75rem;
-      min-height: 0;
+      min-height: 36px;
+      padding-block: 0;
+      font-size: var(--pq-text-sm);
     }
     .alert .bar {
+      grid-row: 1 / span 2;
       align-self: stretch;
       border-radius: 0 4px 4px 0;
       background: var(--pq-accent-fill);
@@ -475,7 +431,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     }
     .bars li {
       display: grid;
-      grid-template-columns: 130px 1fr 36px;
+      grid-template-columns: minmax(90px, 130px) 1fr 36px;
       align-items: center;
       gap: 10px;
       font-size: 0.875rem;
@@ -526,6 +482,7 @@ export class ControlOverviewPage {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly toast = inject(ToastService);
+  private readonly theme = inject(ChartTheme);
   protected readonly alertStatuses = Object.entries(ALERT_STATUS);
   protected readonly ranges: readonly Range[] = [6, 12];
   protected readonly range = signal<Range>(12);
@@ -555,36 +512,31 @@ export class ControlOverviewPage {
     const d = this.data.value();
     if (!d) return {};
     const n = this.range();
-    const axis = {
-      axisLine: { lineStyle: { color: '#9A9CB0' } },
-      axisLabel: { color: '#9A9CB0' },
-    };
+    const { tooltip, category, value } = this.theme.base();
+    const c = this.theme.colors();
     const grid = { left: 8, right: 8, top: 16, bottom: 8, containLabel: true };
     if (d.finance) {
       const rows: ControlMonthRevenue[] = d.finance.revenue_by_month.slice(-n);
       return {
         grid,
-        tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fcfa(v)} FCFA` },
-        xAxis: { type: 'category', data: rows.map((r) => label(r.month)), ...axis },
+        tooltip: { ...tooltip, trigger: 'axis', valueFormatter: (v: number) => `${fcfa(v)} FCFA` },
+        xAxis: { ...category, data: rows.map((r) => label(r.month)) },
         yAxis: {
-          type: 'value',
-          ...axis,
-          axisLabel: { color: '#9A9CB0', formatter: (v: number) => compact(v) },
-          splitLine: { lineStyle: { color: 'rgba(154,156,176,0.15)' } },
+          ...value,
+          axisLabel: { ...value.axisLabel, formatter: (v: number) => compact(v) },
         },
         series: [
           {
             name: 'HT',
             type: 'bar',
             data: rows.map((r) => r.amount_ht),
-            itemStyle: { color: '#7C5CFF', borderRadius: [6, 6, 0, 0] },
+            itemStyle: { color: c.accent, borderRadius: [6, 6, 0, 0] },
           },
           {
             name: 'TTC encaissé',
             type: 'line',
-            smooth: true,
             data: rows.map((r) => r.amount_ttc),
-            itemStyle: { color: '#3DDC97' },
+            itemStyle: { color: c.success },
           },
         ],
       };
@@ -592,20 +544,15 @@ export class ControlOverviewPage {
     const rows: ControlMonthSignups[] = d.signups_by_month.slice(-n);
     return {
       grid,
-      tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: rows.map((r) => label(r.month)), ...axis },
-      yAxis: {
-        type: 'value',
-        minInterval: 1,
-        ...axis,
-        splitLine: { lineStyle: { color: 'rgba(154,156,176,0.15)' } },
-      },
+      tooltip: { ...tooltip, trigger: 'axis' },
+      xAxis: { ...category, data: rows.map((r) => label(r.month)) },
+      yAxis: { ...value, minInterval: 1 },
       series: [
         {
           name: 'Entreprises',
           type: 'bar',
           data: rows.map((r) => r.companies),
-          itemStyle: { color: '#7C5CFF', borderRadius: [6, 6, 0, 0] },
+          itemStyle: { color: c.accent, borderRadius: [6, 6, 0, 0] },
         },
       ],
     };

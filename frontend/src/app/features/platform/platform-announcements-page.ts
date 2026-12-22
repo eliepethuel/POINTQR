@@ -65,7 +65,7 @@ const AUDIENCES: Record<string, string> = {
           </label>
           <label class="pq-field">
             <span class="pq-label">Type</span>
-            <select class="pq-input" name="level" [(ngModel)]="draft.level">
+            <select class="pq-select" name="level" [(ngModel)]="draft.level">
               @for (l of levels; track l[0]) {
                 <option [value]="l[0]">{{ l[1] }}</option>
               }
@@ -75,7 +75,7 @@ const AUDIENCES: Record<string, string> = {
         <label class="pq-field">
           <span class="pq-label">Message</span>
           <textarea
-            class="pq-input"
+            class="pq-textarea"
             name="body"
             rows="4"
             required
@@ -86,7 +86,7 @@ const AUDIENCES: Record<string, string> = {
           <label class="pq-field">
             <span class="pq-label">Destinataires</span>
             <select
-              class="pq-input"
+              class="pq-select"
               name="audience"
               [ngModel]="audience()"
               (ngModelChange)="audience.set($event)"
@@ -100,7 +100,7 @@ const AUDIENCES: Record<string, string> = {
             <label class="pq-field">
               <span class="pq-label">Offre</span>
               <select
-                class="pq-input"
+                class="pq-select"
                 name="value"
                 [ngModel]="value()"
                 (ngModelChange)="value.set($event)"
@@ -207,6 +207,7 @@ const AUDIENCES: Record<string, string> = {
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }

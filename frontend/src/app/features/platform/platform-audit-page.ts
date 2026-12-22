@@ -18,6 +18,7 @@ import type { PlatformAuditLog } from '../../api/models/platform-audit-log';
 import { problemMessage } from '../../core/http/problem';
 import { auditIsSensitive, auditLabel } from '../../shared/audit-labels';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
@@ -38,7 +39,7 @@ const KINDS: { value: Kind; label: string }[] = [
  */
 @Component({
   selector: 'pq-platform-audit-page',
-  imports: [ResponsiveTable, DatePipe, JsonPipe, FormsModule, PageHeader],
+  imports: [Skeleton, ResponsiveTable, DatePipe, JsonPipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Journal de traçabilité" eyebrow="Console PointQR · Sécurité & audit">
@@ -47,7 +48,7 @@ const KINDS: { value: Kind; label: string }[] = [
       </button>
     </pq-page-header>
 
-    <div class="kinds" role="radiogroup" aria-label="Auteur">
+    <div class="pq-segmented" role="radiogroup" aria-label="Auteur">
       @for (k of kinds; track k.value) {
         <button
           type="button"
@@ -61,9 +62,9 @@ const KINDS: { value: Kind; label: string }[] = [
       }
     </div>
 
-    <form class="toolbar" (ngSubmit)="load(true)">
+    <form class="pq-toolbar" (ngSubmit)="load(true)">
       <input
-        class="pq-input search"
+        class="pq-input"
         type="search"
         name="q"
         placeholder="Auteur, objet ou action…"
@@ -71,7 +72,7 @@ const KINDS: { value: Kind; label: string }[] = [
         [(ngModel)]="q"
       />
       <select
-        class="pq-input"
+        class="pq-select"
         name="company"
         aria-label="Entreprise"
         [(ngModel)]="company"
@@ -82,11 +83,11 @@ const KINDS: { value: Kind; label: string }[] = [
           <option [value]="c.id">{{ c.legal_name }}</option>
         }
       </select>
-      <label class="date"
+      <label
         >Du
         <input class="pq-input" type="date" name="from" [(ngModel)]="from" />
       </label>
-      <label class="date"
+      <label
         >au
         <input class="pq-input" type="date" name="to" [(ngModel)]="to" />
       </label>
@@ -151,7 +152,7 @@ const KINDS: { value: Kind; label: string }[] = [
         </table>
       }
       @if (busy()) {
-        <p class="muted">Chargement…</p>
+        <pq-skeleton />
       }
     </section>
     @if (next()) {
@@ -167,49 +168,9 @@ const KINDS: { value: Kind; label: string }[] = [
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
-    }
-    .kinds {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 999px;
-      border: 1px solid var(--pq-border);
-      justify-self: start;
-    }
-    .kinds button {
-      border: 0;
-      border-radius: 999px;
-      padding: 6px 14px;
-      background: transparent;
-      color: var(--pq-text-muted);
-      font: 600 0.875rem var(--pq-font-body);
-      cursor: pointer;
-    }
-    .kinds button.on {
-      background: var(--pq-accent-fill);
-      color: var(--pq-accent-contrast);
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .search {
-      flex: 1 1 220px;
-    }
-    .toolbar select {
-      flex: 0 1 220px;
-    }
-    .date {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.875rem;
-      color: var(--pq-text-muted);
     }
     .wrap {
       overflow-x: auto;

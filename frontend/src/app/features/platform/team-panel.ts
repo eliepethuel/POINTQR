@@ -108,7 +108,7 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
                 </select>
               </td>
               <td>{{ m.last_login ? (m.last_login | date: 'dd/MM/yyyy HH:mm') : 'jamais' }}</td>
-              <td>
+              <td class="pq-row-actions">
                 <button
                   type="button"
                   class="pq-btn pq-btn-sm"
@@ -125,10 +125,15 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
     </section>
   `,
   styles: `
+    .head .muted {
+      flex: 1 1 320px;
+      max-width: 72ch;
+    }
     .head {
       display: flex;
       gap: 16px;
-      align-items: flex-start;
+      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
       margin-bottom: 14px;
     }

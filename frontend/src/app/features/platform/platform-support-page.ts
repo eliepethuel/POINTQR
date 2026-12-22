@@ -29,20 +29,21 @@ import {
 } from '../../shared/support/ticket-thread';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** Support centre of the PointQR team: every ticket, assignment, priority, replies and notes. */
 @Component({
   selector: 'pq-platform-support-page',
-  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
+  imports: [Skeleton, ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Support & assistance" eyebrow="Console PointQR" />
 
-    <div class="toolbar">
+    <div class="pq-toolbar">
       <input
-        class="pq-input search"
+        class="pq-input"
         type="search"
         placeholder="Référence, sujet, entreprise…"
         aria-label="Rechercher un ticket"
@@ -50,7 +51,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
         (ngModelChange)="search.set($event)"
       />
       <select
-        class="pq-input"
+        class="pq-select"
         aria-label="État"
         [ngModel]="status()"
         (ngModelChange)="status.set($event)"
@@ -62,7 +63,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
         }
       </select>
       <select
-        class="pq-input"
+        class="pq-select"
         aria-label="Assignation"
         [ngModel]="assigned()"
         (ngModelChange)="assigned.set($event)"
@@ -71,14 +72,14 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
         <option value="me">Assignés à moi</option>
         <option value="none">Non assignés</option>
       </select>
-      <span class="muted"
+      <span class="pq-count"
         >{{ (tickets.hasValue() ? tickets.value() : undefined)?.count ?? 0 }} ticket(s)</span
       >
     </div>
 
     <section class="pq-card wrap">
       @if (tickets.isLoading() && !tickets.hasValue()) {
-        <p class="muted">Chargement…</p>
+        <pq-skeleton />
       } @else if (
         ((tickets.hasValue() ? tickets.value() : undefined)?.results ?? []).length === 0
       ) {
@@ -150,7 +151,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
           @if (canAct()) {
             <div class="controls">
               <select
-                class="pq-input"
+                class="pq-select"
                 aria-label="État"
                 [ngModel]="t.status"
                 (ngModelChange)="update(t, { status: $event })"
@@ -160,7 +161,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                 }
               </select>
               <select
-                class="pq-input"
+                class="pq-select"
                 aria-label="Priorité"
                 [ngModel]="t.priority"
                 (ngModelChange)="update(t, { priority: $event })"
@@ -170,7 +171,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                 }
               </select>
               <select
-                class="pq-input"
+                class="pq-select"
                 aria-label="Assigné à"
                 [ngModel]="t.assigned_to ?? ''"
                 (ngModelChange)="update(t, { assigned_to: $event || null })"
@@ -194,20 +195,9 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .search {
-      flex: 1 1 240px;
-    }
-    .toolbar select {
-      flex: 0 1 200px;
     }
     .wrap {
       overflow-x: auto;

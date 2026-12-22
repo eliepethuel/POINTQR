@@ -127,6 +127,7 @@ import { ConfirmService } from '../../shared/ui/confirm';
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
     }

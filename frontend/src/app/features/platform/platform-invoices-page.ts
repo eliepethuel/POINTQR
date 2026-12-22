@@ -16,6 +16,7 @@ import { platformInvoicesList } from '../../api/fn/platform/platform-invoices-li
 import type { PlatformInvoice } from '../../api/models/platform-invoice';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
@@ -32,7 +33,7 @@ const MAX_ROWS = 500;
 /** Finance: every invoice PointQR issued, by year, with its PDF and a CSV for the accountant. */
 @Component({
   selector: 'pq-platform-invoices-page',
-  imports: [ResponsiveTable, DatePipe, DecimalPipe, FormsModule, PageHeader],
+  imports: [Skeleton, ResponsiveTable, DatePipe, DecimalPipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Facturation" eyebrow="Console PointQR · Finance">
@@ -41,9 +42,9 @@ const MAX_ROWS = 500;
       </button>
     </pq-page-header>
 
-    <div class="toolbar">
+    <div class="pq-toolbar">
       <input
-        class="pq-input search"
+        class="pq-input"
         type="search"
         placeholder="Numéro, référence de paiement, référence du prestataire…"
         aria-label="Rechercher une facture"
@@ -51,7 +52,7 @@ const MAX_ROWS = 500;
         (ngModelChange)="search.set($event)"
       />
       <select
-        class="pq-input year"
+        class="pq-select"
         aria-label="Année"
         [ngModel]="year()"
         (ngModelChange)="year.set(+$event)"
@@ -62,30 +63,24 @@ const MAX_ROWS = 500;
       </select>
     </div>
 
-    <section class="totals">
-      <div class="pq-card">
-        <span class="pq-mono v">{{ rows().length }}</span><span class="muted">facture(s)</span>
+    <section class="pq-stats" aria-label="Totaux">
+      <div class="pq-stat">
+        <strong>{{ rows().length }}</strong><small>facture(s)</small>
       </div>
-      <div class="pq-card">
-        <span class="pq-mono v">{{ total().ht | number: '1.0-0' }}</span><span class="muted"
-          >FCFA HT</span
-        >
+      <div class="pq-stat">
+        <strong>{{ total().ht | number: '1.0-0' }}</strong><small>FCFA HT</small>
       </div>
-      <div class="pq-card">
-        <span class="pq-mono v">{{ total().vat | number: '1.0-0' }}</span><span class="muted"
-          >FCFA de TVA</span
-        >
+      <div class="pq-stat">
+        <strong>{{ total().vat | number: '1.0-0' }}</strong><small>FCFA de TVA</small>
       </div>
-      <div class="pq-card">
-        <span class="pq-mono v">{{ total().ttc | number: '1.0-0' }}</span><span class="muted"
-          >FCFA TTC</span
-        >
+      <div class="pq-stat">
+        <strong>{{ total().ttc | number: '1.0-0' }}</strong><small>FCFA TTC</small>
       </div>
     </section>
 
     <section class="pq-card wrap">
       @if (invoices.isLoading() && !invoices.hasValue()) {
-        <p class="muted">Chargement…</p>
+        <pq-skeleton />
       } @else if (rows().length === 0) {
         <p class="muted">Aucune facture pour {{ year() }}.</p>
       } @else {
@@ -97,9 +92,9 @@ const MAX_ROWS = 500;
               <th>Client</th>
               <th>Désignation</th>
               <th>Paiement</th>
-              <th class="num">HT</th>
-              <th class="num">TTC</th>
-              <th class="num">Facture</th>
+              <th class="pq-end">HT</th>
+              <th class="pq-end">TTC</th>
+              <th class="pq-end">Facture</th>
             </tr>
           </thead>
           <tbody>
@@ -119,9 +114,9 @@ const MAX_ROWS = 500;
                   {{ method(i.method) }}
                   <small class="muted block pq-mono">{{ i.reference }}</small>
                 </td>
-                <td class="num pq-mono">{{ i.amount_ht | number: '1.0-0' }}</td>
-                <td class="num pq-mono">{{ i.amount_ttc | number: '1.0-0' }}</td>
-                <td class="num">
+                <td class="pq-end pq-mono">{{ i.amount_ht | number: '1.0-0' }}</td>
+                <td class="pq-end pq-mono">{{ i.amount_ttc | number: '1.0-0' }}</td>
+                <td class="pq-end">
                   <button
                     type="button"
                     class="pq-btn pq-btn-sm"
@@ -157,20 +152,9 @@ const MAX_ROWS = 500;
   `,
   styles: `
     :host {
+      --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .search {
-      flex: 1 1 280px;
-    }
-    .year {
-      flex: 0 0 120px;
-      width: auto;
     }
     .pq-btn svg {
       flex: none;
@@ -182,25 +166,8 @@ const MAX_ROWS = 500;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    .totals {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-    }
-    .totals .pq-card {
-      display: grid;
-      gap: 2px;
-    }
-    .v {
-      font-size: 1.4rem;
-      font-weight: 700;
-    }
     .wrap {
       overflow-x: auto;
-    }
-    .num {
-      text-align: right;
-      white-space: nowrap;
     }
     .block {
       display: block;

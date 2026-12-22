@@ -9,7 +9,7 @@
 </pq-page-header>
 
 @if (tab() === 'companies') {
-  <div class="pq-toolbar company-filters">
+  <div class="pq-toolbar">
     <input
       class="pq-input"
       type="search"
@@ -29,7 +29,7 @@
         <option [value]="entry[0]">{{ entry[1] }}</option>
       }
     </select>
-    <span class="muted">{{ visibleCompanies().length }} entreprise(s)</span>
+    <span class="pq-count">{{ visibleCompanies().length }} entreprise(s)</span>
   </div>
   <section class="pq-card">
     <table class="pq-table">
@@ -52,7 +52,7 @@
               }}</span>
             </td>
             <td class="pq-mono">{{ company.code }}</td>
-            <td class="pq-mono">{{ company.slug }}.pointqr.ci</td>
+            <td class="pq-mono pq-wide">{{ company.slug }}.pointqr.ci</td>
             <td>
               @if (company.current_subscription; as sub) {
                 <strong>{{ sub.offer.name }}</strong>
@@ -71,7 +71,7 @@
                 <span class="pq-badge pq-badge-danger">aucun</span>
               }
             </td>
-            <td>
+            <td class="pq-corner">
               <span
                 class="pq-badge"
                 [class.pq-badge-success]="company.status === 'active'"
@@ -83,7 +83,7 @@
                 {{ statusLabels[company.status ?? 'active'] }}
               </span>
             </td>
-            <td class="actions">
+            <td class="pq-row-actions">
               @if (canSupport()) {
                 <button type="button" class="pq-btn pq-btn-sm" (click)="fileOf.set(company)">
                   Fiche
@@ -93,30 +93,25 @@
                 <button type="button" class="pq-btn pq-btn-sm" (click)="openEdit(company)">
                   Modifier
                 </button>
-                <button type="button" class="pq-btn pq-btn-sm" (click)="openChange(company)">
-                  Offre
-                </button>
-                <button
-                  type="button"
-                  class="pq-btn pq-btn-sm"
-                  [class.pq-btn-danger]="
-                    company.status === 'active' || company.status === 'pending'
-                  "
-                  (click)="toggle(company)"
-                >
-                  {{
-                    company.status === 'suspended' || company.status === 'archived'
-                      ? 'Réactiver'
-                      : 'Suspendre'
-                  }}
-                </button>
-                <button
-                  type="button"
-                  class="pq-btn pq-btn-sm pq-btn-ghost danger-text"
-                  (click)="openDelete(company)"
-                >
-                  Supprimer
-                </button>
+                <pq-row-menu [label]="'Autres actions pour ' + company.legal_name">
+                  <button type="button" class="pq-menu-item" (click)="openChange(company)">
+                    Changer l'offre
+                  </button>
+                  <button type="button" class="pq-menu-item" (click)="toggle(company)">
+                    {{
+                      company.status === 'suspended' || company.status === 'archived'
+                        ? 'Réactiver'
+                        : 'Suspendre'
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    class="pq-menu-item is-danger"
+                    (click)="openDelete(company)"
+                  >
+                    Supprimer
+                  </button>
+                </pq-row-menu>
               }
             </td>
           </tr>
@@ -162,7 +157,7 @@
             <td>{{ limitOf(offer.max_sites) }}</td>
             <td>{{ limitOf(offer.max_admins) }}</td>
             <td>{{ priceOf(offer) }}</td>
-            <td>
+            <td class="pq-corner">
               @if (offer.is_active === false) {
                 <span class="pq-badge pq-badge-danger">désactivée</span>
               } @else if (offer.published === false) {
@@ -171,7 +166,7 @@
                 <span class="pq-badge pq-badge-success">publiée</span>
               }
             </td>
-            <td>
+            <td class="pq-row-actions">
               <button type="button" class="pq-btn pq-btn-sm" (click)="editOffer(offer)">
                 Modifier
               </button>
