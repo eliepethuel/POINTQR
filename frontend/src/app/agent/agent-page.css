@@ -208,7 +208,7 @@ h2 {
 }
 .check path {
   fill: none;
-  stroke: #0e0f1a;
+  stroke: var(--pq-bg);
   stroke-width: 9;
   stroke-linecap: round;
   stroke-linejoin: round;

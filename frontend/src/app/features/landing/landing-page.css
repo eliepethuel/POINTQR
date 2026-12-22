@@ -227,7 +227,7 @@ article p,
   height: 34px;
   border-radius: 10px;
   background: var(--pq-success);
-  color: #0e0f1a;
+  color: var(--pq-bg);
 }
 @keyframes land {
   from {

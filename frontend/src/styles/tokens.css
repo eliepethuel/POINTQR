@@ -116,14 +116,13 @@
   --pq-border-strong: rgb(14 15 26 / 0.2);
   --pq-hover: rgb(14 15 26 / 0.04);
   --pq-scrim: rgb(14 15 26 / 0.42);
-  --pq-accent-fill: var(--pq-accent);
-  --pq-accent-text: color-mix(in srgb, var(--pq-accent) 88%, black);
+  --pq-accent-text: color-mix(in srgb, var(--pq-accent) 80%, black);
   --pq-accent-soft: color-mix(in srgb, var(--pq-accent) 10%, transparent);
   --pq-highlight-soft: color-mix(in srgb, var(--pq-highlight-solid) 38%, transparent);
   --pq-accent: #6a48ff;
   --pq-highlight: color-mix(in srgb, var(--pq-highlight-solid) 40%, black);
-  --pq-success: #0c7a50;
-  --pq-danger: #c23616;
+  --pq-success: #0a7049;
+  --pq-danger: #b83213;
   --pq-shadow-sm: 0 1px 2px rgb(14 15 26 / 0.06);
   --pq-shadow: 0 16px 48px -16px rgb(14 15 26 / 0.28), 0 2px 8px rgb(14 15 26 / 0.06);
 }
