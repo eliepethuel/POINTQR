@@ -8,11 +8,13 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { LucideChevronDown } from '@lucide/angular';
 
 import { Api } from '../api/api';
 import { meExport } from '../api/fn/me/me-export';
 import { meHistory } from '../api/fn/me/me-history';
 import { DashboardSocket } from '../core/realtime/dashboard-socket';
+import { Skeleton } from '../shared/ui/skeleton';
 import {
   DAY_STATUS,
   DIRECTION,
@@ -32,11 +34,11 @@ import {
  */
 @Component({
   selector: 'pq-agent-history',
-  imports: [DatePipe],
+  imports: [DatePipe, LucideChevronDown, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="history">
-      <div class="periods" role="group" aria-label="Période">
+      <div class="pq-segmented" role="group" aria-label="Période">
         @for (p of periods; track p.value) {
           <button
             type="button"
@@ -50,7 +52,7 @@ import {
       </div>
 
       @if (history.isLoading() && !history.hasValue()) {
-        <p class="muted center">Chargement de l'historique…</p>
+        <pq-skeleton [rows]="6" />
       } @else if (history.error()) {
         <p class="pq-error-text center" role="alert">
           Historique indisponible pour le moment.
@@ -58,7 +60,7 @@ import {
         </p>
       } @else {
         @let s = summary();
-        <dl class="totals pq-card">
+        <dl class="totals">
           <div>
             <dt>Jours travaillés</dt>
             <dd class="pq-mono">{{ s.worked }}</dd>
@@ -102,7 +104,13 @@ import {
                   <span aria-hidden="true">→</span>
                   {{ (w?.last_out | date: 'HH:mm') ?? '—' }}
                 </span>
-                <span class="chevron" aria-hidden="true">{{ isOpen(d.date) ? '▴' : '▾' }}</span>
+                <svg
+                  lucideChevronDown
+                  class="chevron"
+                  [class.open]="isOpen(d.date)"
+                  [size]="18"
+                  aria-hidden="true"
+                ></svg>
               </button>
 
               @if (isOpen(d.date)) {
@@ -203,48 +211,45 @@ import {
       display: grid;
       gap: 12px;
     }
-    .periods {
+    .pq-segmented {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-    .periods button {
-      min-height: 36px;
-      border: 1px solid var(--pq-border);
-      border-radius: 999px;
-      background: transparent;
-      color: var(--pq-text-muted);
-      font: 600 0.8125rem var(--pq-font-body);
-      white-space: nowrap;
-    }
-    .periods button.on {
-      border-color: var(--pq-accent);
-      background: color-mix(in srgb, var(--pq-accent) 16%, transparent);
-      color: var(--pq-text);
+      justify-self: stretch;
     }
     .totals {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
       margin: 0;
-      padding: 14px 12px;
-      text-align: center;
+      overflow: hidden;
+      border: 1px solid var(--pq-border);
+      border-radius: var(--pq-radius-lg);
+      background: var(--pq-border);
+    }
+    @media (min-width: 520px) {
+      .totals {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    .totals > div {
+      padding: 12px 14px;
+      background: var(--pq-surface);
     }
     .totals dt {
-      font-size: 0.6875rem;
+      font-size: var(--pq-text-sm);
       color: var(--pq-text-muted);
     }
     .totals dd {
-      margin: 4px 0 0;
-      font-size: 1.125rem;
-      font-weight: 700;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin: 2px 0 0;
+      font: 700 1.375rem var(--pq-font-display);
       white-space: nowrap;
     }
     .totals small,
     .facts small {
-      display: block;
-      font-size: 0.6875rem;
-      font-weight: 500;
+      font: 500 0.75rem var(--pq-font-body);
       color: var(--pq-text-muted);
     }
     .days {
@@ -310,7 +315,7 @@ import {
       grid-area: badge;
       justify-self: end;
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: 7px;
       background: var(--pq-surface-2);
       font-size: 0.75rem;
       font-weight: 600;
@@ -324,6 +329,10 @@ import {
       grid-area: chevron;
       justify-self: end;
       color: var(--pq-text-muted);
+      transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
+    }
+    .chevron.open {
+      transform: rotate(180deg);
     }
     .day-body {
       display: grid;

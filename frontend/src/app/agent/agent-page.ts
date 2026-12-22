@@ -32,11 +32,11 @@ import { problemCode, problemMessage } from '../core/http/problem';
 import { InstallBanner } from '../core/pwa/install-banner';
 import { AppUpdates } from '../core/update/app-updates';
 import { QrCanvas } from '../kiosk/qr-canvas';
-import { LottiePlayer } from '../shared/motion/lottie-player';
 import { ParticleBurst } from '../shared/motion/particle-burst';
 import { QrScanner } from '../shared/scan/qr-scanner';
 import { GuidesList } from '../shared/guides/guides-list';
 import { NotificationBell } from '../shared/ui/notification-bell';
+import { Skeleton } from '../shared/ui/skeleton';
 import { Toaster } from '../shared/ui/toast';
 import { DashboardSocket } from '../core/realtime/dashboard-socket';
 import { AgentHistory } from './agent-history';
@@ -63,12 +63,12 @@ const TABS: readonly { id: Tab; label: string; icon: LucideIconInput; query: str
     InstallBanner,
     QrScanner,
     QrCanvas,
-    LottiePlayer,
     ParticleBurst,
     AgentHistory,
     AgentSettings,
     GuidesList,
     NotificationBell,
+    Skeleton,
     Toaster,
     LucideDynamicIcon,
     RouterLink,

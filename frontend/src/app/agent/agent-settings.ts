@@ -220,10 +220,7 @@ interface Draft {
     }
     .group {
       margin: 10px 4px 0;
-      font: 600 0.75rem var(--pq-font-body);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--pq-text-muted);
+      font: 600 1.125rem var(--pq-font-display);
     }
     .form,
     .facts,
