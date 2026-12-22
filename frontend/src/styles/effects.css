@@ -30,10 +30,12 @@
 /* Scroll reveal states, toggled by [pqRevealOnScroll] */
 [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, calc(10px * var(--pq-motion-scale, 1)), 0);
+  transform-origin: 50% 100%;
+  transform: perspective(1000px) translate3d(0, calc(22px * var(--pq-motion-scale, 1)), 0)
+    rotateX(calc(16deg * var(--pq-motion-scale, 1)));
   transition:
     opacity var(--pq-dur-slow) var(--pq-ease-out-expo),
-    transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+    transform calc(var(--pq-dur-slow) * 1.5) var(--pq-ease-out-expo);
   transition-delay: var(--pq-reveal-delay, 0ms);
 }
 [data-reveal='visible'] {

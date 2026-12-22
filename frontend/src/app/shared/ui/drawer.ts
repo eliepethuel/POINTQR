@@ -54,7 +54,8 @@ import { LucideX } from '@lucide/angular';
       background: var(--pq-surface);
       border-left: 1px solid var(--pq-border);
       box-shadow: var(--pq-shadow);
-      animation: slide 340ms var(--pq-ease-out-expo) both;
+      transform-origin: 100% 50%;
+      animation: slide 420ms var(--pq-ease-out-expo) both;
     }
     header {
       display: flex;
@@ -88,7 +89,7 @@ import { LucideX } from '@lucide/angular';
     }
     @keyframes slide {
       from {
-        transform: translateX(100%);
+        transform: perspective(1400px) translateX(100%) rotateY(-28deg);
       }
     }
     @keyframes rise {
