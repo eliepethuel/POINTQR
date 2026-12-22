@@ -32,10 +32,29 @@ export interface MapSite {
     .map {
       width: 100%;
       height: 100%;
-      min-height: 360px;
+      min-height: 220px;
       border-radius: var(--pq-radius-lg);
       overflow: hidden;
       background: var(--pq-surface-2);
+    }
+    /* Dark theme: the street map in night colours, the pins keep theirs. */
+    :host-context([data-theme='dark']) ::ng-deep .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.82) saturate(0.55);
+    }
+    :host ::ng-deep .leaflet-bar a {
+      width: 36px;
+      height: 36px;
+      background: var(--pq-raised);
+      border-color: var(--pq-border-strong);
+      color: var(--pq-text);
+      line-height: 36px;
+    }
+    :host ::ng-deep .leaflet-control-attribution {
+      background: color-mix(in srgb, var(--pq-surface) 82%, transparent);
+      color: var(--pq-text-muted);
+    }
+    :host ::ng-deep .leaflet-control-attribution a {
+      color: var(--pq-text-muted);
     }
     :host ::ng-deep .pq-pin {
       width: 18px;
@@ -44,7 +63,7 @@ export interface MapSite {
       background: var(--pq-accent-fill);
       border: 3px solid #fff;
       box-shadow: 0 0 0 0 color-mix(in srgb, var(--pq-accent) 60%, transparent);
-      animation: pin-pulse 2s ease-out infinite;
+      animation: pin-pulse 1.4s ease-out 2;
     }
     :host ::ng-deep .pq-ripple {
       border-radius: 50%;
