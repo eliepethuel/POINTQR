@@ -224,7 +224,7 @@
             </td>
             <td>{{ fcfa(p.amount_ttc) }}</td>
             <td>{{ methods[p.method] }}</td>
-            <td>
+            <td class="pq-corner">
               <span
                 class="pq-badge"
                 [class.pq-badge-success]="p.status === 'paid'"
@@ -233,7 +233,7 @@
                 >{{ statuses[p.status] }}</span
               >
             </td>
-            <td class="actions">
+            <td class="pq-row-actions">
               @if (p.status === 'pending') {
                 <button type="button" class="pq-btn pq-btn-sm pq-btn-ghost" (click)="cancel(p)">
                   Annuler
