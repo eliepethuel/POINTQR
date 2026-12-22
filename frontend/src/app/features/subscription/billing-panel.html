@@ -213,8 +213,12 @@
           <tr>
             <td class="pq-mono">{{ p.reference }}</td>
             <td>
-              {{ p.kind === 'subscription' ? p.offer_name : p.quantity + ' site(s)' }} ·
-              {{ p.months }} mois<br /><span class="muted">{{
+              {{
+                p.kind === 'subscription'
+                  ? p.offer_name
+                  : p.quantity + (p.kind === 'extra_agent' ? ' agent(s)' : ' site(s)')
+              }}
+              · {{ p.months }} mois<br /><span class="muted">{{
                 p.created_at | date: 'dd/MM/yyyy'
               }}</span>
             </td>
@@ -242,14 +246,32 @@
     </table>
   }
   @if ((invoices.value()?.results ?? []).length) {
-    <h4>Factures</h4>
+    <h4>Vos factures</h4>
+    <p class="muted">
+      Téléchargez-les en PDF pour les garder ou les transmettre à votre comptable.
+    </p>
     <ul class="invoices">
       @for (i of invoices.value()?.results ?? []; track i.id) {
         <li>
-          <span class="pq-mono">{{ i.number }}</span> · {{ i.label }} ·
-          {{ i.period_start | date: 'dd/MM/yyyy' }} au {{ i.period_end | date: 'dd/MM/yyyy' }} ·
-          <strong>{{ fcfa(i.amount_ttc) }} TTC</strong>
-          <button type="button" class="pq-btn pq-btn-sm" (click)="download(i)">PDF</button>
+          <div>
+            <strong>{{ i.label }}</strong> · {{ fcfa(i.amount_ttc) }} TTC
+            <p class="muted">
+              Facture <span class="pq-mono">{{ i.number }}</span> · du
+              {{ i.period_start | date: 'dd/MM/yyyy' }} au {{ i.period_end | date: 'dd/MM/yyyy' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="pq-btn"
+            [attr.aria-label]="'Télécharger la facture ' + i.number + ' en PDF'"
+            [disabled]="busy()"
+            (click)="download(i)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
+            </svg>
+            Télécharger la facture
+          </button>
         </li>
       }
     </ul>

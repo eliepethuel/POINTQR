@@ -60,8 +60,12 @@ import { ToastService } from '../../shared/ui/toast';
                 </td>
                 <td>{{ p.company_name }}</td>
                 <td>
-                  {{ p.kind === 'subscription' ? p.offer_name : p.quantity + ' site(s)' }} ·
-                  {{ p.months }} mois
+                  {{
+                    p.kind === 'subscription'
+                      ? p.offer_name
+                      : p.quantity + (p.kind === 'extra_agent' ? ' agent(s)' : ' site(s)')
+                  }}
+                  · {{ p.months }} mois
                 </td>
                 <td>
                   <strong>{{ fcfa(p.amount_ttc) }}</strong>
