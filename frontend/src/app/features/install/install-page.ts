@@ -176,10 +176,8 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
       gap: 18px;
     }
     .brand {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      font: 700 1.25rem var(--pq-font-display);
+      display: inline-block;
+      font: 700 1.25rem / 44px var(--pq-font-display);
       text-decoration: none;
       color: inherit;
     }

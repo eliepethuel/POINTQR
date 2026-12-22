@@ -23,10 +23,8 @@
   min-height: 64px;
 }
 .brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: 700 1.25rem var(--pq-font-display);
+  display: inline-block;
+  font: 700 1.25rem / 44px var(--pq-font-display);
   color: var(--pq-text);
   text-decoration: none;
 }
@@ -253,7 +251,9 @@ td:first-child {
     padding-top: 12px;
   }
   .bar nav {
-    gap: 16px;
+    /* The three titles are a little wider than the smallest phones. */
+    flex-wrap: wrap;
+    gap: 0 16px;
     font-size: 0.8125rem;
   }
   .hero {
