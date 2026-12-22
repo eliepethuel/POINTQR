@@ -1,4 +1,4 @@
-import type { Routes } from '@angular/router';
+import type { Route, Routes } from '@angular/router';
 
 import {
   authGuard,
@@ -14,6 +14,13 @@ const PLATFORM_ALL = ['superadmin', 'support', 'finance', 'tech', 'auditor'];
 const PLATFORM_ADMIN = ['superadmin'];
 const PLATFORM_SUPPORT = ['superadmin', 'support'];
 const PLATFORM_FINANCE = ['superadmin', 'finance'];
+
+const notFound = (embedded: boolean): Route => ({
+  path: '**',
+  title: 'Page introuvable · PointQR',
+  data: { embedded },
+  loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),
+});
 
 export const routes: Routes = [
   {
@@ -257,6 +264,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/platform/platform-audit-page').then((m) => m.PlatformAuditPage),
       },
+      notFound(true),
     ],
   },
   {
@@ -400,7 +408,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/settings-page').then((m) => m.SettingsPage),
       },
+      notFound(true),
     ],
   },
-  { path: '**', redirectTo: '' },
+  notFound(false),
 ];
