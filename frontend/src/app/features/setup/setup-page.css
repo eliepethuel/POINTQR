@@ -1,4 +1,5 @@
 :host {
+  --pq-head-gap: 4px;
   display: grid;
   /* One column that never grows past the screen: a wide table scrolls inside its card. */
   grid-template-columns: minmax(0, 1fr);
@@ -18,42 +19,48 @@ h2 {
   color: var(--pq-accent-text);
 }
 .stepper {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
   list-style: none;
   margin: 0;
   padding: 0;
-  flex-wrap: wrap;
 }
 .stepper li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8125rem;
-  color: var(--pq-text-muted);
-}
-.stepper span {
   display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  gap: 8px;
+  min-width: 0;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+.stepper li::before {
+  content: '';
+  height: 6px;
+  border-radius: 3px;
   background: var(--pq-surface-2);
-  transition:
-    background var(--pq-dur-base),
-    transform var(--pq-dur-base) var(--pq-ease-out-back);
+  transition: background-color var(--pq-dur-base) var(--pq-ease-out-expo);
+}
+.stepper li.done::before {
+  background: var(--pq-success);
+}
+.stepper li.current::before {
+  background: var(--pq-accent-fill);
 }
 .stepper li.current {
   color: var(--pq-text);
+  font-weight: 600;
 }
-.stepper li.current span {
-  background: var(--pq-accent-fill);
-  color: var(--pq-accent-contrast);
-  transform: scale(1.12);
+.stepper li > span {
+  display: none;
 }
-.stepper li.done span {
-  background: var(--pq-success);
-  color: #0e0f1a;
+@media (max-width: 600px) {
+  .stepper li:not(.current) {
+    font-size: 0;
+  }
+  .stepper li {
+    white-space: nowrap;
+  }
 }
 .form {
   display: grid;
@@ -109,7 +116,7 @@ h2 {
   gap: 4px;
 }
 .code span {
-  font-size: 2.5rem;
+  font-size: clamp(1.75rem, 9vw, 2.5rem);
   font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--pq-highlight);

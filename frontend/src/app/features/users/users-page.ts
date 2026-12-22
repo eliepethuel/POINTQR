@@ -82,12 +82,12 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
                   <span class="pq-badge pq-badge-accent">{{ labels[role] }}</span>
                 }
               </td>
-              <td>
+              <td class="pq-corner">
                 <span class="pq-badge" [class.pq-badge-success]="user.is_active">{{
                   user.is_active ? 'actif' : 'désactivé'
                 }}</span>
               </td>
-              <td>
+              <td class="pq-row-actions">
                 <button type="button" class="pq-btn pq-btn-sm" (click)="edit(user)">
                   Modifier
                 </button>
@@ -216,11 +216,6 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
     }
     td .pq-badge {
       margin-right: 4px;
-    }
-    .actions {
-      display: flex;
-      gap: 6px;
-      justify-content: flex-end;
     }
     .recovery {
       display: grid;
