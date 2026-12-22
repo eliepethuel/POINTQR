@@ -27,18 +27,18 @@ import { ToastService } from '../../shared/ui/toast';
 
 const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
+  'Janvier',
+  'Février',
+  'Mars',
+  'Avril',
+  'Mai',
+  'Juin',
+  'Juillet',
+  'Août',
+  'Septembre',
+  'Octobre',
+  'Novembre',
+  'Décembre',
 ];
 
 interface Draft {
@@ -163,6 +163,21 @@ export class SchedulesPage {
     } catch (err) {
       this.toast.error(problemMessage(err));
     }
+  }
+
+  /** Bars of a 24-hour scale, in percent. */
+  protected spans(s: Schedule): { from: number; width: number }[] {
+    const at = (time?: string) => {
+      const [h = 0, m = 0] = (time ?? '').split(':').map(Number);
+      return ((h * 60 + m) * 100) / 1440;
+    };
+    const start = at(s.start_time);
+    const end = at(s.end_time);
+    if (end > start) return [{ from: start, width: end - start }];
+    return [
+      { from: 0, width: end },
+      { from: start, width: 100 - start },
+    ];
   }
 
   protected night(s: Schedule): boolean {
