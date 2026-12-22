@@ -40,8 +40,8 @@
   </header>
 
   @if (status.isLoading() && !status.hasValue()) {
-    <p class="muted center">Chargement…</p>
-  } @else if (status.value(); as st) {
+    <pq-skeleton [rows]="4" />
+  } @else if (status.hasValue() && status.value(); as st) {
     <h1 class="hello">Bonjour {{ firstName() }}</h1>
     <pq-install-banner />
 
@@ -98,14 +98,17 @@
             </p>
             <!-- Same code re-read after 8 s at most: no burst of identical answers, yet a static site
                  QR (mode D) can be scanned again once the agent has walked into the zone. -->
-            <pq-qr-scanner [cooldownMs]="8000" (scanned)="onScan($event)" />
-            <p class="hint">
-              Visez le QR code de la borne.
+            <pq-qr-scanner [cooldownMs]="8000" [busy]="busy()" (scanned)="onScan($event)" />
+            <p class="hint" aria-live="polite">
+              @if (locating()) {
+                <strong>Code lu. Vérification de votre position…</strong>
+              } @else if (busy()) {
+                <strong>Enregistrement du pointage…</strong>
+              } @else {
+                Visez le QR code de la borne.
+              }
               <span class="geo">Votre position est lue uniquement au moment du pointage.</span>
             </p>
-            @if (locating()) {
-              <p class="muted center">Localisation…</p>
-            }
           </section>
         }
         @case ('qr') {
@@ -141,12 +144,23 @@
             [attr.aria-current]="tab() === t.id ? 'page' : null"
             (click)="showTab(t.id)"
           >
-            <svg [lucideIcon]="t.icon" [size]="22" aria-hidden="true"></svg>
+            <span class="icon"
+              ><svg [lucideIcon]="t.icon" [size]="22" aria-hidden="true"></svg
+            ></span>
             <span>{{ t.label }}</span>
           </button>
         }
       </nav>
     }
+  } @else if (status.error()) {
+    <section class="pq-card activate" role="alert">
+      <h2>Connexion impossible</h2>
+      <p class="muted">
+        Vérifiez votre réseau, puis réessayez. Sans connexion, présentez votre badge à la borne ou
+        demandez une correction plus tard.
+      </p>
+      <button type="button" class="pq-btn big" (click)="status.reload()">Réessayer</button>
+    </section>
   }
 
   @if (error(); as message) {
@@ -166,7 +180,10 @@
       <div class="result-card pq-pop-in">
         @if (r.result === 'accepted') {
           <div class="anim">
-            <pq-lottie src="animations/check.json" />
+            <svg class="check" viewBox="0 0 100 100" aria-hidden="true">
+              <rect x="6" y="6" width="88" height="88" rx="26" />
+              <path d="M30 52l14 14 27-30" pathLength="1" />
+            </svg>
             <pq-particle-burst />
           </div>
           <p class="time pq-mono">{{ r.effective_ts | date: 'HH:mm' }}</p>

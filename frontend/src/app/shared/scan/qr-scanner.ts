@@ -22,11 +22,10 @@ import { tokenKind } from '../../core/crypto/qr-token';
   selector: 'pq-qr-scanner',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="viewfinder" [class.compact]="compact()">
+    <div class="viewfinder" [class.found]="found() || busy()">
       <video #video muted playsinline aria-label="Aperçu de la caméra"></video>
       <span class="corner tl"></span><span class="corner tr"></span> <span class="corner bl"></span
       ><span class="corner br"></span>
-      <span class="laser" aria-hidden="true"></span>
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -38,7 +37,7 @@ import { tokenKind } from '../../core/crypto/qr-token';
       width: 100%;
       aspect-ratio: 1;
       overflow: hidden;
-      border-radius: 24px;
+      border-radius: 20px;
       background: #000;
     }
     video {
@@ -51,7 +50,9 @@ import { tokenKind } from '../../core/crypto/qr-token';
       width: 18%;
       height: 18%;
       border: 4px solid var(--pq-highlight);
-      animation: corner-pulse 1.8s var(--pq-ease-in-out-quart) infinite;
+      transition:
+        transform var(--pq-dur-fast) var(--pq-ease-out-expo),
+        border-color var(--pq-dur-fast) ease;
     }
     .tl {
       top: 8%;
@@ -81,29 +82,21 @@ import { tokenKind } from '../../core/crypto/qr-token';
       border-top: 0;
       border-radius: 0 0 14px 0;
     }
-    @keyframes corner-pulse {
-      50% {
-        transform: scale(0.92);
-        opacity: 0.7;
-      }
+    /* A code has been read: the frame closes on it, before the answer of the server. */
+    .found .corner {
+      border-color: var(--pq-success);
     }
-    .laser {
-      position: absolute;
-      left: 10%;
-      right: 10%;
-      top: 10%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--pq-danger), transparent);
-      box-shadow: 0 0 14px 2px color-mix(in srgb, var(--pq-danger) 70%, transparent);
-      animation: laser 2.2s ease-in-out infinite alternate;
+    .found .tl {
+      transform: translate(18%, 18%);
     }
-    @keyframes laser {
-      to {
-        transform: translateY(calc(min(80vw, 420px) * 0.78));
-      }
+    .found .tr {
+      transform: translate(-18%, 18%);
     }
-    .compact .laser {
-      animation-duration: 1.6s;
+    .found .bl {
+      transform: translate(18%, -18%);
+    }
+    .found .br {
+      transform: translate(-18%, -18%);
     }
     .error {
       position: absolute;
@@ -116,19 +109,16 @@ import { tokenKind } from '../../core/crypto/qr-token';
       font-size: 0.875rem;
       text-align: center;
     }
-    @media (prefers-reduced-motion: reduce) {
-      .laser,
-      .corner {
-        animation: none;
-      }
-    }
   `,
 })
 export class QrScanner {
   readonly cooldownMs = input(3000);
-  readonly compact = input(false);
+  /** The code read is being checked: the frame stays closed on it. */
+  readonly busy = input(false);
   readonly scanned = output<string>();
   protected readonly error = signal<string | null>(null);
+  protected readonly found = signal(false);
+  private foundTimer: ReturnType<typeof setTimeout> | undefined;
 
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private controls: IScannerControls | null = null;
@@ -139,6 +129,7 @@ export class QrScanner {
     let destroyed = false;
     destroyRef.onDestroy(() => {
       destroyed = true;
+      clearTimeout(this.foundTimer);
       this.controls?.stop();
     });
     afterNextRender(async () => {
@@ -169,6 +160,9 @@ export class QrScanner {
     const now = Date.now();
     if (text === this.last.value && now - this.last.at < this.cooldownMs()) return;
     this.last = { value: text, at: now };
+    this.found.set(true);
+    clearTimeout(this.foundTimer);
+    this.foundTimer = setTimeout(() => this.found.set(false), 1200);
     this.scanned.emit(text);
   }
 }

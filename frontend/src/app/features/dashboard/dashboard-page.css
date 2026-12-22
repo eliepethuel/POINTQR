@@ -434,6 +434,7 @@ button.stat:not(:disabled):hover {
   font-size: 0.875rem;
 }
 .aside a {
+  padding-block: 7px;
   color: var(--pq-accent-text);
   font-size: 0.875rem;
   font-weight: 600;

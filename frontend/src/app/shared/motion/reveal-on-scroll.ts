@@ -4,7 +4,7 @@ import { STAGGER_MS } from './motion-tokens';
 
 /**
  * Fades and lifts the host in when it enters the viewport.
- * Pure CSS transition (see styles/effects.css) driven by an IntersectionObserver: no GSAP needed.
+ * Pure CSS transition (see styles/effects.css) driven by an IntersectionObserver.
  *
  * <div pqRevealOnScroll [revealIndex]="i"></div>
  */

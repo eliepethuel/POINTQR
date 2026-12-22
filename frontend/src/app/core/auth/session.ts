@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -54,6 +55,9 @@ export class Session {
   readonly supportEndsAt = computed(() => this.user()?.support_ends_at ?? null);
 
   private refreshing: Promise<boolean> | null = null;
+
+  /** The last silent refresh got no answer from the server: no network, not a closed session. */
+  readonly unreachable = signal(false);
   private supportMode = false;
 
   token(): string | null {
@@ -160,10 +164,12 @@ export class Session {
     this.refreshing ??= this.api
       .invoke(authRefresh)
       .then((res) => {
+        this.unreachable.set(false);
         this.handle(res);
         return true;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        this.unreachable.set(noAnswer(error));
         this.clear();
         return false;
       })
@@ -229,4 +235,9 @@ export function homeFor(session: Session): string {
   if (session.isSuperadmin()) return '/plateforme';
   if (session.hasRole('owner', 'admin')) return '/app/tableau-de-bord';
   return '/agent';
+}
+
+/** No network (status 0), or the service worker / proxy answering in place of the server. */
+function noAnswer(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
 }

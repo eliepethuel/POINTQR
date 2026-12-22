@@ -77,7 +77,7 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
             <tr pqRevealOnScroll [revealIndex]="i">
               <td class="pq-mono">{{ user.username }}</td>
               <td>{{ user.display_name || '—' }}</td>
-              <td>
+              <td class="pq-wide">
                 @for (role of user.roles; track role) {
                   <span class="pq-badge pq-badge-accent">{{ labels[role] }}</span>
                 }

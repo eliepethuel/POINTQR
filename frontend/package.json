@@ -31,9 +31,7 @@
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "echarts": "^6.1.0",
-    "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
-    "lottie-web": "^5.13.0",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

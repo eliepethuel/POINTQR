@@ -43,30 +43,23 @@ import {
     .otp {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 10px;
-      transition: gap var(--pq-dur-slow) var(--pq-ease-out-back);
-    }
-    .otp.complete {
-      gap: 4px;
+      gap: clamp(6px, 2vw, 10px);
     }
     .box {
       width: 100%;
       aspect-ratio: 1 / 1.15;
       text-align: center;
-      font: 700 1.6rem var(--pq-font-mono);
-      border-radius: 12px;
-      border: 1px solid var(--pq-border);
-      background: var(--pq-surface);
+      font: 700 clamp(1.25rem, 6vw, 1.6rem) var(--pq-font-mono);
+      border-radius: var(--pq-radius-sm);
+      border: 1px solid var(--pq-border-strong);
+      background: var(--pq-field);
       color: var(--pq-text);
-      transition:
-        transform var(--pq-dur-base) var(--pq-ease-out-back),
-        border-color var(--pq-dur-base);
+      transition: border-color var(--pq-dur-fast) ease;
     }
     .box:focus {
       outline: none;
       border-color: var(--pq-accent);
-      transform: translateY(-3px);
-      box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-accent) 22%, transparent);
+      box-shadow: 0 0 0 3px var(--pq-accent-soft);
     }
     .complete .box {
       border-color: var(--pq-success);

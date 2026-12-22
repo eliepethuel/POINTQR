@@ -33,7 +33,8 @@
 .logout {
   display: grid;
   place-items: center;
-  width: 40px;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
 }
 .brand span {
@@ -72,48 +73,56 @@ h2 {
 }
 .tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 50;
+  inset: auto 0 0;
+  z-index: var(--pq-z-bar);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   max-width: 560px;
   margin: 0 auto;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--pq-border);
-  background: color-mix(in srgb, var(--pq-surface) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--pq-surface);
+  view-transition-name: pq-tabbar;
 }
 @media (min-width: 561px) {
   .tabbar {
     bottom: 12px;
     border: 1px solid var(--pq-border);
-    border-radius: 22px;
-    padding-bottom: 6px;
+    border-radius: var(--pq-radius-lg);
+    padding-bottom: 4px;
   }
 }
 .tabbar button {
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 3px;
+  min-width: 0;
   min-height: 56px;
-  padding: 6px 2px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 14px;
-  background: transparent;
+  border-radius: var(--pq-radius);
+  background: none;
   color: var(--pq-text-muted);
-  font: 600 clamp(0.64rem, 2.8vw, 0.75rem) var(--pq-font-body);
+  font: 600 0.6875rem var(--pq-font-body);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color var(--pq-dur-base) var(--pq-ease-out-expo),
-    background var(--pq-dur-base) var(--pq-ease-out-expo);
+  transition: color var(--pq-dur-fast) ease;
+}
+.tabbar .icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 28px;
+  border-radius: 9px;
+  transition: background-color var(--pq-dur-fast) ease;
 }
 .tabbar button.on {
+  color: var(--pq-text);
+}
+.tabbar button.on .icon {
+  background: var(--pq-accent-soft);
   color: var(--pq-accent-text);
-  background: color-mix(in srgb, var(--pq-accent) 14%, transparent);
 }
 /* The scanner takes the room left between the greeting and the tab bar: centred vertically,
    square, as large as the screen allows (smaller on short phones so everything stays visible). */
@@ -125,6 +134,7 @@ h2 {
   gap: clamp(10px, 2dvh, 18px);
 }
 .scan pq-qr-scanner {
+  display: block;
   width: clamp(
     220px,
     calc(100dvh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
@@ -152,7 +162,7 @@ h2 {
   gap: 12px;
 }
 .personal-qr {
-  width: min(78vw, 320px);
+  width: min(78vw, 320px, 60dvh);
   justify-self: center;
 }
 .row {
@@ -164,7 +174,7 @@ h2 {
   font-weight: 700;
 }
 
-/* Confirmation: Lottie check + particles, retained time in big, coloured status */
+/* Confirmation: check mark, retained time in big, coloured status */
 .result {
   position: fixed;
   inset: 0;
@@ -172,11 +182,11 @@ h2 {
   display: grid;
   place-items: center;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--pq-danger) 18%, transparent);
-  backdrop-filter: blur(10px);
+  /* Opaque, no blur: the answer must be on screen at once, on any phone. */
+  background: color-mix(in srgb, var(--pq-danger) 22%, var(--pq-bg));
 }
 .result.ok {
-  background: color-mix(in srgb, var(--pq-success) 16%, transparent);
+  background: color-mix(in srgb, var(--pq-success) 20%, var(--pq-bg));
 }
 .result-card {
   width: min(420px, 100%);
@@ -184,10 +194,37 @@ h2 {
   justify-items: center;
   gap: 8px;
   padding: 28px 20px;
-  border-radius: 28px;
+  border-radius: 20px;
   background: var(--pq-surface);
   border: 1px solid var(--pq-border);
   text-align: center;
+}
+/* Drawn by the page itself: nothing to download between the scan and the answer. */
+.check rect {
+  fill: var(--pq-success);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: check-in 260ms var(--pq-ease-out-expo) backwards;
+}
+.check path {
+  fill: none;
+  stroke: var(--pq-bg);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: check-draw 260ms 120ms ease-out backwards;
+}
+@keyframes check-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 /* The success animation is sized to the phone: never cramped on a small one, never huge. */
 .anim {
@@ -213,12 +250,12 @@ h2 {
   place-items: center;
   width: clamp(96px, 30vmin, 130px);
   height: clamp(96px, 30vmin, 130px);
-  border-radius: 50%;
+  border-radius: 26%;
   background: var(--pq-danger);
   color: #fff;
   font-size: 4rem;
   line-height: 1;
-  animation: shake-in 520ms var(--pq-ease-out-back) both;
+  animation: shake-in 400ms var(--pq-ease-out-back) both;
 }
 @keyframes shake-in {
   0% {
@@ -232,7 +269,46 @@ h2 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cross {
+  .cross,
+  .check > * {
     animation: none;
+  }
+}
+:host-context([data-motion='reduced']) :is(.cross, .check > *) {
+  animation: none;
+}
+
+/* Phone lying on its side: the viewfinder on the left, the instructions next to it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .agent {
+    max-width: 860px;
+  }
+  .hello {
+    display: none;
+  }
+  .personal {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+  .personal-qr {
+    order: -1;
+    width: calc(100dvh - 190px);
+  }
+  .scan {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 28px;
+    justify-items: start;
+  }
+  .scan pq-qr-scanner {
+    grid-row: 1 / span 2;
+    width: calc(100dvh - 170px);
+  }
+  .next {
+    align-self: end;
+  }
+  .scan .hint {
+    align-self: start;
+    text-align: left;
   }
 }
