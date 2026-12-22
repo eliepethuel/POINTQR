@@ -1,0 +1,99 @@
+:host {
+  display: block;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  pointer-events: none;
+}
+/* One unit of the models is one em: 8.4 units fill the width. */
+.view {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: calc(100cqi / 8.4);
+  perspective: 26em;
+}
+.lean,
+.object,
+.block {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.lean {
+  transform: rotateX(calc(-24deg + var(--lean-x, 0deg))) rotateY(calc(-34deg + var(--lean-y, 0deg)));
+  transition: transform 500ms var(--pq-ease-out-expo);
+}
+.object {
+  animation: turn 1200ms var(--pq-ease-out-expo) backwards;
+}
+.block {
+  --base: var(--pq-accent);
+  position: absolute;
+  transform: translate3d(var(--x), var(--y), var(--z));
+  animation: fall 520ms var(--pq-ease-out-expo) backwards;
+}
+.block[data-tone='lime'] {
+  --base: var(--pq-highlight-solid);
+}
+.block[data-tone='ok'] {
+  --base: #2fbf82;
+}
+.block[data-tone='paper'] {
+  --base: #e6e6f2;
+}
+.block[data-tone='soft'] {
+  --base: color-mix(in srgb, var(--pq-accent) 34%, #a3a5bd);
+}
+.block[data-tone='dark'] {
+  --base: #2b2d44;
+}
+i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+}
+.front {
+  width: var(--w);
+  height: var(--h);
+  background: var(--base);
+  transform: translateZ(var(--d));
+}
+.right {
+  width: var(--d);
+  height: var(--h);
+  background: color-mix(in srgb, var(--base) 62%, #0e0f1a);
+  transform: translate3d(var(--w), 0, var(--d)) rotateY(90deg);
+}
+.top {
+  width: var(--w);
+  height: var(--d);
+  background: color-mix(in srgb, var(--base) 68%, white);
+  transform: rotateX(90deg);
+}
+@keyframes turn {
+  from {
+    transform: rotateY(-38deg);
+  }
+}
+/* No opacity here: it would flatten the block. */
+@keyframes fall {
+  from {
+    transform: translate3d(var(--x), calc(var(--y) - 5em), var(--z)) scale3d(0, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .object,
+  .block {
+    animation: none;
+  }
+  .lean {
+    transition: none;
+  }
+}
+:host-context([data-motion='reduced']) :is(.object, .block) {
+  animation: none;
+}
