@@ -18,6 +18,7 @@ import type { PrintedToken } from '../../api/models/printed-token';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { ConfirmService } from '../../shared/ui/confirm';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /** One SVG path for all dark modules: crisp at any print size, no HTML injection. */
 function qrPath(text: string): { size: number; d: string } {
@@ -38,7 +39,7 @@ function qrPath(text: string): { size: number; d: string } {
  */
 @Component({
   selector: 'pq-site-qr-print-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="tools" aria-label="Impression">
@@ -85,7 +86,7 @@ function qrPath(text: string): { size: number; d: string } {
     } @else if (loadError(); as message) {
       <p class="pq-error-text" role="alert">{{ message }}</p>
     } @else {
-      <p class="muted">Préparation de la feuille…</p>
+      <pq-skeleton [rows]="4" />
     }
   `,
   styles: `
@@ -129,8 +130,9 @@ function qrPath(text: string): { size: number; d: string } {
     }
     .qr {
       display: block;
-      width: 120mm;
-      height: 120mm;
+      width: min(120mm, 100%);
+      height: auto;
+      aspect-ratio: 1;
       margin: 0 auto;
     }
     .steps {
@@ -147,9 +149,22 @@ function qrPath(text: string): { size: number; d: string } {
       font-size: 9pt;
       color: #55576b;
     }
-    .muted {
-      text-align: center;
-      color: var(--pq-text-muted);
+    /* On a phone the sheet is only a preview: its margins give way to the QR. */
+    @media screen and (max-width: 720px) {
+      :host {
+        padding: 16px;
+      }
+      .sheet {
+        padding: 24px 18px;
+      }
+      h1 {
+        font-size: 1.75rem;
+        overflow-wrap: anywhere;
+      }
+      .title,
+      .steps {
+        font-size: 1rem;
+      }
     }
     @media print {
       :host {
@@ -163,6 +178,9 @@ function qrPath(text: string): { size: number; d: string } {
         max-width: none;
         border-radius: 0;
         padding: 0;
+      }
+      .qr {
+        width: 120mm;
       }
     }
   `,
