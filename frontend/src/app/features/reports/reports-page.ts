@@ -91,7 +91,9 @@ function monthRange(): { start: string; end: string } {
           /></label>
         </div>
       }
-      <button type="submit" class="pq-btn pq-btn-highlight" [disabled]="busy()">Générer</button>
+      <button type="submit" class="pq-btn pq-btn-primary submit" [disabled]="busy()">
+        Générer
+      </button>
     </form>
 
     <section class="pq-card">
@@ -179,8 +181,15 @@ function monthRange(): { start: string; end: string } {
     }
     .kind.on {
       border-color: var(--pq-accent);
-      transform: translateY(-2px);
-      background: color-mix(in srgb, var(--pq-accent) 8%, transparent);
+      background: var(--pq-accent-soft);
+    }
+    .kind:focus-within {
+      outline: 2px solid var(--pq-accent-text);
+      outline-offset: 2px;
+    }
+    .submit {
+      justify-self: start;
+      min-width: 160px;
     }
     .dates {
       display: flex;
@@ -188,7 +197,19 @@ function monthRange(): { start: string; end: string } {
       flex-wrap: wrap;
     }
     .dates .pq-field {
-      min-width: 180px;
+      flex: 0 1 200px;
+      min-width: 0;
+    }
+    @media (max-width: 480px) {
+      .kinds {
+        grid-template-columns: 1fr;
+      }
+      .submit {
+        justify-self: stretch;
+      }
+      .dates .pq-field {
+        flex: 1 1 130px;
+      }
     }
     h2 {
       margin: 0 0 12px;
@@ -196,13 +217,14 @@ function monthRange(): { start: string; end: string } {
     }
     .job {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 8px 12px;
       padding: 12px 0;
       border-bottom: 1px solid var(--pq-border);
     }
     .meta {
-      flex: 1;
+      flex: 1 1 220px;
       display: grid;
       gap: 2px;
     }
@@ -220,7 +242,7 @@ function monthRange(): { start: string; end: string } {
     .bar span {
       display: block;
       height: 100%;
-      background: linear-gradient(90deg, var(--pq-accent), var(--pq-success));
+      background: var(--pq-accent-fill);
       transform-origin: left;
       transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
     }

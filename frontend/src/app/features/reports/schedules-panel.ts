@@ -76,7 +76,7 @@ interface Draft {
         <form class="grid" (ngSubmit)="submit()">
           <label class="pq-field">
             <span class="pq-label">Rapport</span>
-            <select class="pq-input" name="kind" [(ngModel)]="draft.kind">
+            <select class="pq-select" name="kind" [(ngModel)]="draft.kind">
               @for (k of schedulable(); track k.value) {
                 <option [value]="k.value">{{ k.label }}</option>
               }
@@ -85,7 +85,7 @@ interface Draft {
           <label class="pq-field">
             <span class="pq-label">Fréquence</span>
             <select
-              class="pq-input"
+              class="pq-select"
               name="frequency"
               [ngModel]="draft.frequency"
               (ngModelChange)="setFrequency($event)"
@@ -98,7 +98,7 @@ interface Draft {
           @if (draft.frequency === 'weekly') {
             <label class="pq-field">
               <span class="pq-label">Jour</span>
-              <select class="pq-input" name="weekday" [(ngModel)]="draft.weekday">
+              <select class="pq-select" name="weekday" [(ngModel)]="draft.weekday">
                 @for (d of weekdays; track $index) {
                   <option [ngValue]="$index">{{ d }}</option>
                 }
@@ -107,7 +107,7 @@ interface Draft {
           } @else if (draft.frequency === 'monthly') {
             <label class="pq-field">
               <span class="pq-label">Jour du mois</span>
-              <select class="pq-input" name="day" [(ngModel)]="draft.day_of_month">
+              <select class="pq-select" name="day" [(ngModel)]="draft.day_of_month">
                 @for (d of days; track d) {
                   <option [ngValue]="d">le {{ d }}</option>
                 }
@@ -117,7 +117,7 @@ interface Draft {
           }
           <label class="pq-field">
             <span class="pq-label">Heure d'envoi</span>
-            <select class="pq-input" name="hour" [(ngModel)]="draft.hour">
+            <select class="pq-select" name="hour" [(ngModel)]="draft.hour">
               @for (h of hours; track h) {
                 <option [ngValue]="h">{{ h }} h 00</option>
               }
@@ -125,7 +125,7 @@ interface Draft {
           </label>
           <label class="pq-field wide">
             <span class="pq-label">Période couverte par le rapport</span>
-            <select class="pq-input" name="period" [(ngModel)]="draft.period">
+            <select class="pq-select" name="period" [(ngModel)]="draft.period">
               @for (p of periods; track p.value) {
                 <option [value]="p.value">{{ p.label }}</option>
               }
