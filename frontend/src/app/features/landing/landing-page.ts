@@ -14,7 +14,7 @@ import type { Offer } from '../../api/models/offer';
 import { Session, homeFor } from '../../core/auth/session';
 import { FEATURE_LABELS, fcfa } from '../../shared/offers';
 import { RevealOnScroll } from '../../shared/motion';
-import { BrandMark } from '../../shared/ui/brand-mark';
+import { Solid } from '../../shared/solid';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { DayStory } from './day-story';
 import { type FeatureKind, FeatureScene } from './feature-scene';
@@ -40,7 +40,7 @@ const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = nul
  */
 @Component({
   selector: 'pq-landing-page',
-  imports: [RouterLink, RevealOnScroll, BrandMark, Skeleton, DayStory, FeatureScene, HeroScene],
+  imports: [RouterLink, RevealOnScroll, Solid, Skeleton, DayStory, FeatureScene, HeroScene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.css',
