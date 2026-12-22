@@ -30,6 +30,7 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { ConfirmService } from '../../shared/ui/confirm';
+import { RowMenu } from '../../shared/ui/row-menu';
 
 /**
  * Kiosks: pairing by code, online status, revocation and key rotation (EF-42). Any screen can be a
@@ -37,7 +38,7 @@ import { ConfirmService } from '../../shared/ui/confirm';
  */
 @Component({
   selector: 'pq-kiosks-page',
-  imports: [DatePipe, FormsModule, RouterLink, PageHeader, EmptyState, RevealOnScroll],
+  imports: [RowMenu, DatePipe, FormsModule, RouterLink, PageHeader, EmptyState, RevealOnScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
@@ -155,23 +156,19 @@ import { ConfirmService } from '../../shared/ui/confirm';
             }
           </p>
           @if (canEdit()) {
-            <div class="actions">
+            <pq-row-menu class="more" [label]="'Actions pour ' + kiosk.name">
               @if (kiosk.status !== 'revoked') {
-                <button type="button" class="pq-btn pq-btn-sm" (click)="rotate(kiosk)">
+                <button type="button" class="pq-menu-item" (click)="rotate(kiosk)">
                   Régénérer la clé
                 </button>
-                <button
-                  type="button"
-                  class="pq-btn pq-btn-sm pq-btn-danger"
-                  (click)="revoke(kiosk)"
-                >
+                <button type="button" class="pq-menu-item is-danger" (click)="revoke(kiosk)">
                   Révoquer
                 </button>
               }
-              <button type="button" class="pq-btn pq-btn-sm pq-btn-danger" (click)="remove(kiosk)">
+              <button type="button" class="pq-menu-item is-danger" (click)="remove(kiosk)">
                 Supprimer
               </button>
-            </div>
+            </pq-row-menu>
           }
         </article>
       } @empty {
@@ -197,14 +194,23 @@ import { ConfirmService } from '../../shared/ui/confirm';
     }
     .digits {
       margin: 6px 0;
-      font-size: 3rem;
-      letter-spacing: 0.3em;
+      font-size: clamp(2rem, 11vw, 3rem);
+      letter-spacing: 0.2em;
       color: var(--pq-highlight);
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
       gap: 14px;
+    }
+    .kiosk {
+      position: relative;
+      padding-right: 68px;
+    }
+    .more {
+      position: absolute;
+      top: 14px;
+      right: 14px;
     }
     .kiosk header {
       display: flex;
@@ -216,15 +222,18 @@ import { ConfirmService } from '../../shared/ui/confirm';
       font: 600 1rem var(--pq-font-display);
     }
     .status {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--pq-text-muted);
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--pq-text-muted);
+      border-radius: 4px;
     }
     .status.on {
+      border-color: transparent;
       background: var(--pq-success);
     }
     .status.revoked {
+      border-color: transparent;
       background: var(--pq-danger);
     }
     .muted {
@@ -233,11 +242,6 @@ import { ConfirmService } from '../../shared/ui/confirm';
     }
     .small {
       font-size: 0.8125rem;
-    }
-    .actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
     }
   `,
 })
