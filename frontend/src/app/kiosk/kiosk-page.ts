@@ -22,6 +22,7 @@ import { KioskSession } from './kiosk-session';
 import { QrCanvas } from './qr-canvas';
 import { AppUpdates } from '../core/update/app-updates';
 import { ConfirmService } from '../shared/ui/confirm';
+import { Solid } from '../shared/solid';
 
 interface Flash {
   readonly id: number;
@@ -36,7 +37,7 @@ interface Flash {
  */
 @Component({
   selector: 'pq-kiosk-page',
-  imports: [FormsModule, RouterLink, OtpInput, QrCanvas, CountdownRing, QrScanner],
+  imports: [Solid, FormsModule, RouterLink, OtpInput, QrCanvas, CountdownRing, QrScanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kiosk-page.html',
   styleUrl: './kiosk-page.css',

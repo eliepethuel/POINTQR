@@ -41,6 +41,7 @@ import { Toaster } from '../shared/ui/toast';
 import { DashboardSocket } from '../core/realtime/dashboard-socket';
 import { AgentHistory } from './agent-history';
 import { AgentSettings } from './agent-settings';
+import { Solid } from '../shared/solid';
 
 type Tab = 'scan' | 'qr' | 'history' | 'help' | 'settings';
 
@@ -59,6 +60,7 @@ const TABS: readonly { id: Tab; label: string; icon: LucideIconInput; query: str
 @Component({
   selector: 'pq-agent-page',
   imports: [
+    Solid,
     DatePipe,
     InstallBanner,
     QrScanner,
