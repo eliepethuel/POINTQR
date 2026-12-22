@@ -15,7 +15,7 @@ h2 {
   line-height: 1.5;
 }
 .muted a {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .stepper {
   display: flex;
@@ -47,7 +47,7 @@ h2 {
   color: var(--pq-text);
 }
 .stepper li.current span {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
   transform: scale(1.12);
 }

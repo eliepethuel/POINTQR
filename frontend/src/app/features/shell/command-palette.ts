@@ -132,7 +132,7 @@ interface Command {
       animation: item 300ms var(--pq-ease-out-expo) both;
     }
     li.active {
-      background: rgb(124 92 255 / 0.18);
+      background: color-mix(in srgb, var(--pq-accent) 18%, transparent);
     }
     small {
       color: var(--pq-text-muted);

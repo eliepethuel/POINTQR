@@ -44,8 +44,8 @@ h1 {
 /* Fields light up when focused */
 .glow:focus {
   box-shadow:
-    0 0 0 4px rgb(124 92 255 / 0.22),
-    0 0 28px rgb(124 92 255 / 0.35);
+    0 0 0 4px color-mix(in srgb, var(--pq-accent) 22%, transparent),
+    0 0 28px color-mix(in srgb, var(--pq-accent) 35%, transparent);
 }
 
 .submit {
@@ -76,7 +76,7 @@ h1 {
   text-align: center;
 }
 .signup a {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
   font-weight: 600;
 }
 
@@ -98,7 +98,7 @@ h1 {
 }
 .kiosk-link svg {
   flex: none;
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .kiosk-link span {
   display: grid;
@@ -113,7 +113,7 @@ h1 {
   justify-self: end;
   margin-top: -6px;
   font-size: 0.8125rem;
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .time {
   white-space: nowrap;

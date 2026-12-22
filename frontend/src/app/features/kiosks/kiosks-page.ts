@@ -29,6 +29,7 @@ import { RevealOnScroll } from '../../shared/motion';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
 
 /**
  * Kiosks: pairing by code, online status, revocation and key rotation (EF-42). Any screen can be a
@@ -241,6 +242,7 @@ import { ToastService } from '../../shared/ui/toast';
   `,
 })
 export class KiosksPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly session = inject(Session);
@@ -322,16 +324,27 @@ export class KiosksPage {
   }
 
   protected async revoke(kiosk: Kiosk): Promise<void> {
-    if (!confirm(`Révoquer « ${kiosk.name} » ? Ses QR codes seront refusés immédiatement.`)) return;
+    if (
+      !(await this.confirm.ask({
+        title: `Révoquer « ${kiosk.name} » ?`,
+        message: 'Ses QR codes seront refusés immédiatement.',
+        action: 'Révoquer',
+        danger: true,
+      }))
+    )
+      return;
     await this.run(this.api.invoke(kiosksRevoke, { id: kiosk.id }), 'Borne révoquée.');
   }
 
   /** Removes the kiosk from the list (revoked first; its past check-ins are kept). */
   protected async remove(kiosk: Kiosk): Promise<void> {
     if (
-      !confirm(
-        `Supprimer « ${kiosk.name} » ? Elle ne pourra plus servir ; ses pointages passés sont conservés.`,
-      )
+      !(await this.confirm.ask({
+        title: `Supprimer « ${kiosk.name} » ?`,
+        message: 'Elle ne pourra plus servir. Ses pointages passés sont conservés.',
+        action: 'Supprimer',
+        danger: true,
+      }))
     )
       return;
     await this.run(this.api.invoke(kiosksDestroy, { id: kiosk.id }), 'Borne supprimée.');

@@ -50,7 +50,7 @@
   color: var(--pq-text);
 }
 .stepper li.current span {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
   transform: scale(1.12);
 }
@@ -102,7 +102,7 @@
     color var(--pq-dur-base);
 }
 .tabs button[aria-selected='true'] {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   border-color: var(--pq-accent);
   color: var(--pq-accent-contrast);
   font-weight: 600;

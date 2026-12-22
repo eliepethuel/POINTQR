@@ -28,7 +28,7 @@
   color: var(--pq-text);
 }
 .steps li.current span {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
 }
 .steps li.done span {
@@ -62,7 +62,7 @@
 }
 .check a,
 .small a {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 
 .actions {
@@ -109,7 +109,7 @@
 }
 .kind label.on {
   border-color: var(--pq-accent);
-  background: rgb(124 92 255 / 0.12);
+  background: color-mix(in srgb, var(--pq-accent) 12%, transparent);
 }
 .kind input {
   accent-color: var(--pq-accent);
@@ -119,9 +119,13 @@
   display: grid;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid rgb(124 92 255 / 0.45);
+  border: 1px solid color-mix(in srgb, var(--pq-accent) 45%, transparent);
   border-radius: var(--pq-radius-sm);
-  background: linear-gradient(135deg, rgb(124 92 255 / 0.16), rgb(212 255 58 / 0.06));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pq-accent) 16%, transparent),
+    color-mix(in srgb, var(--pq-highlight-solid) 6%, transparent)
+  );
 }
 .offer p {
   margin: 0;
@@ -130,7 +134,7 @@
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .offer-name {
   display: flex;

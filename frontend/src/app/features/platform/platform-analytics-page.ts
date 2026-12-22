@@ -20,13 +20,14 @@ import { problemMessage } from '../../core/http/problem';
 import { EChart } from '../../shared/charts/echart';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' });
 
 /** Commercial and financial analysis: payments by method, retention, partners, accounting export. */
 @Component({
   selector: 'pq-platform-analytics-page',
-  imports: [DecimalPipe, FormsModule, PageHeader, EChart],
+  imports: [ResponsiveTable, DecimalPipe, FormsModule, PageHeader, EChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Statistiques & analyses" eyebrow="Console PointQR · Finance">
@@ -245,7 +246,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
     .fill {
       display: block;
       height: 100%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       border-radius: inherit;
     }
     .bars b {

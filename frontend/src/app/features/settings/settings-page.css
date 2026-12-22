@@ -100,7 +100,7 @@ legend {
   transition: background var(--pq-dur-base) var(--pq-ease-out-expo);
 }
 .segmented label.on {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
 }
 .segmented input {

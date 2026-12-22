@@ -23,6 +23,7 @@ import { problemMessage } from '../../core/http/problem';
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 type Act = 'block' | 'unblock' | 'sessions';
 const PAGE = 50;
@@ -43,7 +44,7 @@ const ACT_LABELS: Record<Act, string> = {
  */
 @Component({
   selector: 'pq-platform-users-page',
-  imports: [DatePipe, FormsModule, PageHeader, Drawer],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Utilisateurs & accès" eyebrow="Console PointQR" />
@@ -313,7 +314,7 @@ const ACT_LABELS: Record<Act, string> = {
       padding-top: 18px;
       text-align: left;
       font: 600 0.95rem var(--pq-font-display);
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
       border-bottom: 1px solid var(--pq-border);
     }
     .block {

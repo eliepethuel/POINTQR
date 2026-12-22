@@ -6,7 +6,7 @@
       }}
       TTC).
     </p>
-    <button type="button" class="pq-btn pq-btn-highlight" [disabled]="busy()" (click)="simulate(p)">
+    <button type="button" class="pq-btn pq-btn-primary" [disabled]="busy()" (click)="simulate(p)">
       Simuler un paiement réussi
     </button>
   </section>
@@ -289,7 +289,7 @@
       {{ exporting() ? 'Préparation de l’archive…' : 'Préparer l’export complet' }}
     </button>
     @if (exportUrl(); as url) {
-      <a class="pq-btn pq-btn-highlight" [href]="url">Télécharger l'archive</a>
+      <a class="pq-btn pq-btn-primary" [href]="url">Télécharger l'archive</a>
     }
   </div>
 </section>

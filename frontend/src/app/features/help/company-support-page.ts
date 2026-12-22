@@ -20,15 +20,16 @@ import {
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** « Assistance PointQR »: the company's administrators write to the PointQR team. */
 @Component({
   selector: 'pq-company-support-page',
-  imports: [DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Assistance PointQR" eyebrow="Aide">
-      <button type="button" class="pq-btn pq-btn-highlight" (click)="creating.set(true)">
+      <button type="button" class="pq-btn pq-btn-primary" (click)="creating.set(true)">
         Nouvelle demande
       </button>
     </pq-page-header>

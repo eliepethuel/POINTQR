@@ -138,12 +138,12 @@ h2 {
 }
 @keyframes arrive {
   from {
-    background: rgb(61 220 151 / 0.35);
+    background: color-mix(in srgb, var(--pq-success) 35%, transparent);
   }
 }
 @keyframes alarm {
   50% {
-    background: rgb(255 107 74 / 0.35);
+    background: color-mix(in srgb, var(--pq-danger) 35%, transparent);
   }
 }
 .who {
@@ -201,8 +201,10 @@ h2 {
 /* « Bien démarrer »: a new space */
 .start {
   margin-bottom: 16px;
-  border-color: rgb(124 92 255 / 0.45);
-  background: linear-gradient(135deg, rgb(124 92 255 / 0.14), transparent 60%), var(--pq-surface);
+  border-color: color-mix(in srgb, var(--pq-accent) 45%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--pq-accent) 14%, transparent), transparent 60%),
+    var(--pq-surface);
 }
 .start-steps {
   display: flex;
@@ -250,9 +252,9 @@ h2 {
   align-items: baseline;
   gap: 6px;
   padding: 8px 14px;
-  border: 1px solid rgb(255 107 74 / 0.4);
+  border: 1px solid color-mix(in srgb, var(--pq-danger) 40%, transparent);
   border-radius: 999px;
-  background: rgb(255 107 74 / 0.08);
+  background: color-mix(in srgb, var(--pq-danger) 8%, transparent);
   color: var(--pq-text);
   font: inherit;
   font-size: 0.875rem;
@@ -263,7 +265,7 @@ h2 {
     transform 0.15s ease;
 }
 .todo-item:hover {
-  background: rgb(255 107 74 / 0.16);
+  background: color-mix(in srgb, var(--pq-danger) 16%, transparent);
   transform: translateY(-1px);
 }
 .todo-item strong {
@@ -325,7 +327,7 @@ button.kpi {
 .plan a {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .bar {
   display: block;
@@ -338,7 +340,7 @@ button.kpi {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
 }
 .bar.full span {
   background: var(--pq-danger);

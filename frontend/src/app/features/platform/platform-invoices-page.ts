@@ -17,6 +17,7 @@ import type { PlatformInvoice } from '../../api/models/platform-invoice';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const METHODS: Record<string, string> = {
   transfer: 'Virement',
@@ -31,7 +32,7 @@ const MAX_ROWS = 500;
 /** Finance: every invoice PointQR issued, by year, with its PDF and a CSV for the accountant. */
 @Component({
   selector: 'pq-platform-invoices-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, PageHeader],
+  imports: [ResponsiveTable, DatePipe, DecimalPipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Facturation" eyebrow="Console PointQR · Finance">

@@ -26,6 +26,8 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { RevealPassword } from '../../shared/ui/reveal-password';
+import { ConfirmService } from '../../shared/ui/confirm';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 export const ROLE_LABELS: Record<RoleEnum, string> = {
   owner: 'Administrateur principal',
@@ -39,7 +41,15 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
  */
 @Component({
   selector: 'pq-users-page',
-  imports: [FormsModule, PageHeader, Drawer, RevealOnScroll, QrCanvas, RevealPassword],
+  imports: [
+    ResponsiveTable,
+    FormsModule,
+    PageHeader,
+    Drawer,
+    RevealOnScroll,
+    QrCanvas,
+    RevealPassword,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
@@ -234,6 +244,7 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
   `,
 })
 export class UsersPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly labels = ROLE_LABELS;
@@ -299,10 +310,11 @@ export class UsersPage {
   protected async resetMfa(user: User): Promise<void> {
     const name = user.display_name || user.username;
     if (
-      !confirm(
-        `Réinitialiser la double authentification de ${name} ? À sa prochaine connexion, ` +
-          'il scannera un nouveau QR avec son téléphone.',
-      )
+      !(await this.confirm.ask({
+        title: `Réinitialiser la double authentification de ${name} ?`,
+        message: 'À sa prochaine connexion, un nouveau QR sera à scanner avec son téléphone.',
+        action: 'Réinitialiser',
+      }))
     )
       return;
     try {
@@ -362,9 +374,12 @@ export class UsersPage {
   protected async transfer(user: User): Promise<void> {
     const name = user.display_name || user.username;
     if (
-      !confirm(
-        `Faire de ${name} l'administrateur principal ? Vous resterez administrateur secondaire.`,
-      )
+      !(await this.confirm.ask({
+        title: `Faire de ${name} l'administrateur principal ?`,
+        message: 'Vous resterez administrateur secondaire.',
+        action: 'Transférer',
+        danger: true,
+      }))
     )
       return;
     try {

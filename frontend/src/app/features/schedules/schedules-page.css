@@ -37,7 +37,7 @@ h3 {
   color: var(--pq-text-muted);
 }
 .days span.on {
-  background: rgb(124 92 255 / 0.18);
+  background: color-mix(in srgb, var(--pq-accent) 18%, transparent);
   color: var(--pq-text);
 }
 .muted {
@@ -77,7 +77,7 @@ h3 {
   font-weight: 700;
 }
 .holiday.own .pq-mono {
-  color: var(--pq-accent);
+  color: var(--pq-accent-text);
 }
 .x {
   border: 0;
@@ -120,7 +120,7 @@ h3 {
   transition: transform var(--pq-dur-fast) var(--pq-ease-out-back);
 }
 .weekdays button.on {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
   transform: translateY(-2px);
 }

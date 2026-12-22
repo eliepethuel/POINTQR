@@ -219,7 +219,7 @@ import {
     }
     .periods button.on {
       border-color: var(--pq-accent);
-      background: rgb(124 92 255 / 0.16);
+      background: color-mix(in srgb, var(--pq-accent) 16%, transparent);
       color: var(--pq-text);
     }
     .totals {
@@ -275,12 +275,12 @@ import {
       border-left-color: var(--pq-accent);
     }
     .day[data-status='present'] .badge {
-      background: rgb(61 220 151 / 0.16);
+      background: color-mix(in srgb, var(--pq-success) 16%, transparent);
       color: var(--pq-success);
     }
     .day[data-status='late'] .badge,
     .day[data-status='absent'] .badge {
-      background: rgb(255 107 74 / 0.16);
+      background: color-mix(in srgb, var(--pq-danger) 16%, transparent);
       color: var(--pq-danger);
     }
     .day-head {
@@ -385,7 +385,7 @@ import {
     .link {
       border: 0;
       background: none;
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
       font: inherit;
       font-weight: 600;
       cursor: pointer;

@@ -1,12 +1,10 @@
 <pq-page-header [title]="title()" [eyebrow]="'Console PointQR · ' + roleLabel()">
   @if (isAdmin() && tab() === 'companies') {
-    <button type="button" class="pq-btn pq-btn-highlight" (click)="openWizard()">
+    <button type="button" class="pq-btn pq-btn-primary" (click)="openWizard()">
       Nouvelle entreprise
     </button>
   } @else if (isAdmin() && tab() === 'offers') {
-    <button type="button" class="pq-btn pq-btn-highlight" (click)="newOffer()">
-      Nouvelle offre
-    </button>
+    <button type="button" class="pq-btn pq-btn-primary" (click)="newOffer()">Nouvelle offre</button>
   }
 </pq-page-header>
 

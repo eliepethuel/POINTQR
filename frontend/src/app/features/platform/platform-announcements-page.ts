@@ -21,6 +21,8 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const LEVELS: Record<string, string> = {
   info: 'Information',
@@ -42,7 +44,7 @@ const AUDIENCES: Record<string, string> = {
 /** Communication: write to the companies' administrators, in the app, by e-mail or as a banner. */
 @Component({
   selector: 'pq-platform-announcements-page',
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Communication & annonces" eyebrow="Console PointQR" />
@@ -246,6 +248,7 @@ const AUDIENCES: Record<string, string> = {
   `,
 })
 export class PlatformAnnouncementsPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);
@@ -313,7 +316,14 @@ export class PlatformAnnouncementsPage {
   }
 
   protected async send(a: Announcement): Promise<void> {
-    if (!confirm(`Envoyer « ${a.title} » maintenant ? L'envoi est définitif.`)) return;
+    if (
+      !(await this.confirm.ask({
+        title: `Envoyer « ${a.title} » maintenant ?`,
+        message: "L'envoi est définitif.",
+        action: 'Envoyer',
+      }))
+    )
+      return;
     await this.run(async () => {
       const sent = await this.api.invoke(platformAnnouncementsSend, { id: a.id });
       this.toast.success(`Envoyée à ${sent.recipients} administrateur(s).`);

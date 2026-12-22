@@ -94,7 +94,7 @@ import { tokenKind } from '../../core/crypto/qr-token';
       top: 10%;
       height: 2px;
       background: linear-gradient(90deg, transparent, var(--pq-danger), transparent);
-      box-shadow: 0 0 14px 2px rgb(255 107 74 / 0.7);
+      box-shadow: 0 0 14px 2px color-mix(in srgb, var(--pq-danger) 70%, transparent);
       animation: laser 2.2s ease-in-out infinite alternate;
     }
     @keyframes laser {

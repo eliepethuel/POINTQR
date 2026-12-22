@@ -16,6 +16,7 @@ import { workdaysList } from '../../api/fn/workdays/workdays-list';
 import { workdaysSummary } from '../../api/fn/workdays/workdays-summary';
 import { duration } from '../../agent/history';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 export const STATUS_LABELS: Record<string, string> = {
   pending: 'En cours',
@@ -41,7 +42,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
 /** Agent file (EF-26): month history, cumulative lateness, absences. The avatar flies in from the list. */
 @Component({
   selector: 'pq-agent-detail-page',
-  imports: [DatePipe, RouterLink, CountUp, RevealOnScroll],
+  imports: [ResponsiveTable, DatePipe, RouterLink, CountUp, RevealOnScroll],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="back" routerLink="/app/agents">← Agents</a>
@@ -147,7 +148,7 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
       font: 700 1.2rem var(--pq-font-mono);
     }
@@ -190,15 +191,15 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
     }
     [data-status='late'],
     [data-status='incomplete'] {
-      background: rgb(212 255 58 / 0.14);
+      background: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
       color: var(--pq-highlight);
     }
     [data-status='absent'] {
-      background: rgb(255 107 74 / 0.14);
+      background: color-mix(in srgb, var(--pq-danger) 14%, transparent);
       color: var(--pq-danger);
     }
     [data-status='present'] {
-      background: rgb(61 220 151 / 0.14);
+      background: color-mix(in srgb, var(--pq-success) 14%, transparent);
       color: var(--pq-success);
     }
   `,

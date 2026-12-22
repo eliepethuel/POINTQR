@@ -35,7 +35,7 @@ import { AppUpdates } from './app-updates';
       width: min(560px, calc(100vw - 24px));
       margin-inline: auto;
       padding: 6px 6px 6px 8px;
-      border: 1px solid rgb(124 92 255 / 0.5);
+      border: 1px solid color-mix(in srgb, var(--pq-accent) 50%, transparent);
       border-radius: 14px;
       background: var(--pq-surface);
       box-shadow: var(--pq-shadow);
@@ -68,7 +68,7 @@ import { AppUpdates } from './app-updates';
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--pq-highlight);
+      background: var(--pq-highlight-solid);
     }
     .later {
       flex: none;

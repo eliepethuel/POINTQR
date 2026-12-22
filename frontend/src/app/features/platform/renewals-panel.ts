@@ -4,11 +4,12 @@ import { ChangeDetectionStrategy, Component, inject, resource } from '@angular/c
 import { Api } from '../../api/api';
 import { platformRenewals } from '../../api/fn/platform/platform-renewals';
 import { EmptyState } from '../../shared/ui/empty-state';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** Finance (EF-49): paid subscriptions ending within 30 days, or already in grace. */
 @Component({
   selector: 'pq-renewals-panel',
-  imports: [DatePipe, EmptyState],
+  imports: [ResponsiveTable, DatePipe, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pq-card">

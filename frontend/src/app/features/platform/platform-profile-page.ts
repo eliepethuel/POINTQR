@@ -136,7 +136,7 @@ import { PLATFORM_ROLES } from './team-panel';
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
       font: 700 1.4rem var(--pq-font-display);
     }

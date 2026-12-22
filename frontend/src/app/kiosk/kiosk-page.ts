@@ -21,6 +21,7 @@ import { CountdownRing } from './countdown-ring';
 import { KioskSession } from './kiosk-session';
 import { QrCanvas } from './qr-canvas';
 import { AppUpdates } from '../core/update/app-updates';
+import { ConfirmService } from '../shared/ui/confirm';
 
 interface Flash {
   readonly id: number;
@@ -45,6 +46,7 @@ interface Flash {
   },
 })
 export class KioskPage {
+  private readonly confirm = inject(ConfirmService);
   protected readonly session = inject(KioskSession);
   private readonly staff = inject(Session);
   private readonly router = inject(Router);
@@ -164,7 +166,12 @@ export class KioskPage {
   /** Forget the pairing on this device. The kiosk stays listed in the back-office until revoked. */
   protected async stopHere(): Promise<void> {
     if (
-      !confirm('Arrêter la borne sur cet appareil ? Il faudra un nouveau code pour la rouvrir.')
+      !(await this.confirm.ask({
+        title: 'Arrêter la borne sur cet appareil ?',
+        message: 'Il faudra un nouveau code pour la rouvrir.',
+        action: 'Arrêter la borne',
+        danger: true,
+      }))
     ) {
       return;
     }

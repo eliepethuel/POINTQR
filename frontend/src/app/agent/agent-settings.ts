@@ -291,7 +291,7 @@ interface Draft {
         color 0.2s;
     }
     .segmented button.on {
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
     }
   `,

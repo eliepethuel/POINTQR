@@ -121,7 +121,7 @@ function normalise(text: string): string {
     }
     .chips button.on {
       border-color: var(--pq-accent);
-      background: rgb(124 92 255 / 0.12);
+      background: color-mix(in srgb, var(--pq-accent) 12%, transparent);
       color: var(--pq-text);
     }
     .group {
@@ -141,7 +141,7 @@ function normalise(text: string): string {
       background: var(--pq-surface);
     }
     .guide[open] {
-      border-color: rgb(124 92 255 / 0.5);
+      border-color: color-mix(in srgb, var(--pq-accent) 50%, transparent);
     }
     summary {
       display: grid;
@@ -196,7 +196,7 @@ function normalise(text: string): string {
       color: var(--pq-text-muted);
     }
     .empty a {
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
     }
   `,
 })

@@ -81,7 +81,7 @@ import { RESOURCE_LABELS } from '../../shared/offers';
       color: var(--pq-highlight);
     }
     .info {
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
     }
   `,
 })

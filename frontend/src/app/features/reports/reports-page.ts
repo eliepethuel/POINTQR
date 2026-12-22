@@ -180,7 +180,7 @@ function monthRange(): { start: string; end: string } {
     .kind.on {
       border-color: var(--pq-accent);
       transform: translateY(-2px);
-      background: rgb(124 92 255 / 0.08);
+      background: color-mix(in srgb, var(--pq-accent) 8%, transparent);
     }
     .dates {
       display: flex;

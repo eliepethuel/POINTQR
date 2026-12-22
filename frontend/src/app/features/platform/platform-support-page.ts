@@ -30,11 +30,12 @@ import {
 import { Drawer } from '../../shared/ui/drawer';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** Support centre of the PointQR team: every ticket, assignment, priority, replies and notes. */
 @Component({
   selector: 'pq-platform-support-page',
-  imports: [DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Support & assistance" eyebrow="Console PointQR" />

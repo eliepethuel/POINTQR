@@ -24,6 +24,7 @@ import { Session } from '../../core/auth/session';
 import { EChart } from '../../shared/charts/echart';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
+import { ConfirmService } from '../../shared/ui/confirm';
 
 type Range = 6 | 12;
 const REFRESH_MS = 60_000;
@@ -191,10 +192,11 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
                   </div>
                   <div class="alert-actions">
                     <select
+                      #picker
                       class="pq-input mini"
                       [attr.aria-label]="'Suivi : ' + a.title"
                       [ngModel]="a.status"
-                      (ngModelChange)="follow(a, $event)"
+                      (ngModelChange)="follow(a, $event, picker)"
                     >
                       @for (s of alertStatuses; track s[0]) {
                         <option [value]="s[0]">{{ s[1] }}</option>
@@ -391,7 +393,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       cursor: pointer;
     }
     .segmented button.on {
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
     }
     ul,
@@ -437,10 +439,10 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     .alert .bar {
       align-self: stretch;
       border-radius: 0 4px 4px 0;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
     }
     .alert.warning .bar {
-      background: var(--pq-highlight);
+      background: var(--pq-highlight-solid);
     }
     .alert.danger .bar {
       background: var(--pq-danger);
@@ -491,14 +493,14 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       display: block;
       height: 100%;
       border-radius: inherit;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
     }
     .fill.active {
       background: var(--pq-success);
     }
     .fill.grace,
     .fill.trial {
-      background: var(--pq-highlight);
+      background: var(--pq-highlight-solid);
     }
     .fill.read_only,
     .fill.none {
@@ -520,6 +522,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
   `,
 })
 export class ControlOverviewPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly toast = inject(ToastService);
@@ -619,9 +622,24 @@ export class ControlOverviewPage {
   }
 
   /** New, being handled, resolved or ignored: kept with a note in the alert history. */
-  protected async follow(alert: ControlAlert, status: string): Promise<void> {
+  protected async follow(
+    alert: ControlAlert,
+    status: string,
+    picker: HTMLSelectElement,
+  ): Promise<void> {
     const note =
-      status === 'new' ? '' : (prompt('Note (facultatif) :', alert.note ?? '') ?? alert.note ?? '');
+      status === 'new'
+        ? ''
+        : await this.confirm.askText({
+            title: `${this.statusLabel(status)} : ${alert.title}`,
+            field: 'Note (facultatif)',
+            value: alert.note ?? '',
+            action: 'Enregistrer',
+          });
+    if (note === null) {
+      picker.value = alert.status; // cancelled: the list shows the current state again
+      return;
+    }
     try {
       await this.api.invoke(platformAlertStatus, {
         body: { key: alert.key, title: alert.title, status: status as never, note },

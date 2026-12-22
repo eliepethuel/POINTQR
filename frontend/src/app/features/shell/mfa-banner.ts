@@ -104,7 +104,7 @@ type Setup = Extract<LoginStep, { kind: 'mfa_setup' }>;
       color: var(--pq-danger);
     }
     .banner.ok {
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
     }
   `,
 })

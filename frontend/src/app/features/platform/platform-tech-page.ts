@@ -24,6 +24,7 @@ import { problemMessage } from '../../core/http/problem';
 import { EChart } from '../../shared/charts/echart';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const OUTCOMES: Record<string, string> = {
   processed: 'Traité',
@@ -36,7 +37,7 @@ const OUTCOMES: Record<string, string> = {
 /** Technical monitoring: requests, errors, database, queue, disk, backups and integrations. */
 @Component({
   selector: 'pq-platform-tech-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, PageHeader, EChart],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, EChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Surveillance technique" eyebrow="Console PointQR · Technique">

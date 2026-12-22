@@ -41,9 +41,9 @@ export interface MapSite {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       border: 3px solid #fff;
-      box-shadow: 0 0 0 0 rgb(124 92 255 / 0.6);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--pq-accent) 60%, transparent);
       animation: pin-pulse 2s ease-out infinite;
     }
     :host ::ng-deep .pq-ripple {
@@ -64,10 +64,10 @@ export interface MapSite {
     }
     @keyframes pin-pulse {
       70% {
-        box-shadow: 0 0 0 14px rgb(124 92 255 / 0);
+        box-shadow: 0 0 0 14px transparent;
       }
       100% {
-        box-shadow: 0 0 0 0 rgb(124 92 255 / 0);
+        box-shadow: 0 0 0 0 transparent;
       }
     }
   `,

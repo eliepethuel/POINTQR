@@ -17,6 +17,7 @@ import { sitesPrintedQrRotate } from '../../api/fn/sites/sites-printed-qr-rotate
 import type { PrintedToken } from '../../api/models/printed-token';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { ConfirmService } from '../../shared/ui/confirm';
 
 /** One SVG path for all dark modules: crisp at any print size, no HTML injection. */
 function qrPath(text: string): { size: number; d: string } {
@@ -167,6 +168,7 @@ function qrPath(text: string): { size: number; d: string } {
   `,
 })
 export class SiteQrPrintPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   protected readonly session = inject(Session);
   readonly id = input.required<string>();
@@ -193,7 +195,14 @@ export class SiteQrPrintPage {
   }
 
   protected async renew(): Promise<void> {
-    if (!confirm('Générer une nouvelle feuille ? Les feuilles déjà imprimées seront refusées.')) {
+    if (
+      !(await this.confirm.ask({
+        title: 'Générer une nouvelle feuille ?',
+        message: 'Les feuilles déjà imprimées seront refusées.',
+        action: 'Générer',
+        danger: true,
+      }))
+    ) {
       return;
     }
     this.busy.set(true);

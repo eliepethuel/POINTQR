@@ -9,6 +9,7 @@ import { RevealOnScroll, Shimmer } from '../../shared/motion';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { reloadOnLive } from '../../core/realtime/live-reload';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const MODE_LABELS: Record<string, string> = {
   A: 'Borne',
@@ -20,7 +21,15 @@ const MODE_LABELS: Record<string, string> = {
 /** Check-ins and fraud anomalies (EF-21): every refusal with its reason. */
 @Component({
   selector: 'pq-checkins-page',
-  imports: [DatePipe, FormsModule, PageHeader, EmptyState, RevealOnScroll, Shimmer],
+  imports: [
+    ResponsiveTable,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+    EmptyState,
+    RevealOnScroll,
+    Shimmer,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
@@ -136,7 +145,7 @@ const MODE_LABELS: Record<string, string> = {
       font: 600 0.8125rem var(--pq-font-body);
     }
     .segmented button.on {
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
     }
     .muted {

@@ -239,7 +239,7 @@ import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
       height: 2rem;
       border-radius: 50%;
       font-weight: 700;
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: #fff;
     }
   `,

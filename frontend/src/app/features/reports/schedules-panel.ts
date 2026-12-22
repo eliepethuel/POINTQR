@@ -23,6 +23,7 @@ import type { ReportSchedule } from '../../api/models/report-schedule';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { ToastService } from '../../shared/ui/toast';
+import { ConfirmService } from '../../shared/ui/confirm';
 
 const FREQUENCIES: { value: FrequencyEnum; label: string }[] = [
   { value: 'daily', label: 'Chaque jour' },
@@ -250,6 +251,7 @@ interface Draft {
   `,
 })
 export class SchedulesPanel {
+  private readonly confirm = inject(ConfirmService);
   /** Report kinds offered by the page. */
   readonly kinds = input.required<readonly { value: ReportKindEnum; label: string }[]>();
   private readonly api = inject(Api);
@@ -375,10 +377,16 @@ export class SchedulesPanel {
     );
   }
 
-  protected remove(s: ReportSchedule): Promise<void> {
-    if (!confirm(`Supprimer l'envoi automatique « ${this.kindLabel(s.kind)} » ?`)) {
-      return Promise.resolve();
-    }
+  protected async remove(s: ReportSchedule): Promise<void> {
+    if (
+      !(await this.confirm.ask({
+        title: `Supprimer l'envoi « ${this.kindLabel(s.kind)} » ?`,
+        message: 'Le rapport ne sera plus envoyé par e-mail.',
+        action: 'Supprimer',
+        danger: true,
+      }))
+    )
+      return;
     return this.run(() => this.api.invoke(reportSchedulesDestroy, { id: s.id }), 'Envoi supprimé.');
   }
 

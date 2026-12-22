@@ -38,6 +38,7 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { reloadOnLive } from '../../core/realtime/live-reload';
+import { ConfirmService } from '../../shared/ui/confirm';
 
 type Draft = Partial<AgentRequest> & { id?: string };
 
@@ -63,6 +64,7 @@ const SHARE_LABEL = "Lien d'invitation";
   styleUrl: './agents-page.css',
 })
 export class AgentsPage {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   protected readonly session = inject(Session);
@@ -162,10 +164,16 @@ export class AgentsPage {
    * archived (kept 5 years, never shown); their e-mail is freed so they can create a new account.
    */
   protected async remove(agent: Agent): Promise<void> {
-    const question =
-      `Supprimer ${agent.full_name} ?\n\nIl disparaîtra de l'application et ne pourra plus se ` +
-      `connecter. Ses pointages passés restent archivés. Il pourra recréer un compte.`;
-    if (!confirm(question)) return;
+    if (
+      !(await this.confirm.ask({
+        title: `Supprimer ${agent.full_name} ?`,
+        message:
+          "L'agent disparaîtra de l'application et ne pourra plus se connecter. Ses pointages passés restent archivés, et il pourra recréer un compte.",
+        action: 'Supprimer',
+        danger: true,
+      }))
+    )
+      return;
     this.deleting.set(true);
     try {
       await this.api.invoke(agentsDeletePermanently, { id: agent.id });

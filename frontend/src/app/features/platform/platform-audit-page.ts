@@ -19,6 +19,7 @@ import { problemMessage } from '../../core/http/problem';
 import { auditIsSensitive, auditLabel } from '../../shared/audit-labels';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 type Kind = '' | 'team' | 'company' | 'system' | 'me';
 const PAGE = 50;
@@ -37,7 +38,7 @@ const KINDS: { value: Kind; label: string }[] = [
  */
 @Component({
   selector: 'pq-platform-audit-page',
-  imports: [DatePipe, JsonPipe, FormsModule, PageHeader],
+  imports: [ResponsiveTable, DatePipe, JsonPipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Journal de traçabilité" eyebrow="Console PointQR · Sécurité & audit">
@@ -188,7 +189,7 @@ const KINDS: { value: Kind; label: string }[] = [
       cursor: pointer;
     }
     .kinds button.on {
-      background: var(--pq-accent);
+      background: var(--pq-accent-fill);
       color: var(--pq-accent-contrast);
     }
     .toolbar {
@@ -223,7 +224,7 @@ const KINDS: { value: Kind; label: string }[] = [
       color: var(--pq-danger);
     }
     .who.team {
-      color: var(--pq-accent);
+      color: var(--pq-accent-text);
       font-weight: 600;
     }
     .nowrap {

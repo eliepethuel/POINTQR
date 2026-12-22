@@ -76,7 +76,7 @@
 }
 .nav-item.active {
   color: var(--pq-text);
-  background: rgb(124 92 255 / 0.14);
+  background: color-mix(in srgb, var(--pq-accent) 14%, transparent);
 }
 .nav-item.active::before {
   content: '';
@@ -86,7 +86,7 @@
   bottom: 8px;
   width: 3px;
   border-radius: 3px;
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
 }
 .label {
   transition: opacity var(--pq-dur-base);
@@ -169,7 +169,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
   font: 700 0.75rem var(--pq-font-mono);
 }

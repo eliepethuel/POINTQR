@@ -23,6 +23,7 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 function rows<T>(value: unknown): T[] {
   return (
@@ -33,7 +34,7 @@ function rows<T>(value: unknown): T[] {
 /** Promo codes on subscriptions and the partners who bring clients (commission). */
 @Component({
   selector: 'pq-platform-promotions-page',
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Promotions & partenaires" eyebrow="Console PointQR · Commercial" />

@@ -36,6 +36,7 @@ import type { Quote } from '../../api/models/quote';
 import { problemMessage } from '../../core/http/problem';
 import { fcfa } from '../../shared/offers';
 import { ToastService } from '../../shared/ui/toast';
+import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const METHODS: Record<string, string> = {
   transfer: 'Virement',
@@ -61,7 +62,7 @@ const FOLLOW_DELAY_MS = 4000;
  */
 @Component({
   selector: 'pq-billing-panel',
-  imports: [DatePipe, FormsModule],
+  imports: [ResponsiveTable, DatePipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './billing-panel.html',
   styleUrl: './billing-panel.css',

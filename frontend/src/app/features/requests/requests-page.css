@@ -17,7 +17,7 @@
   font: 600 0.8125rem var(--pq-font-body);
 }
 .segmented button.on {
-  background: var(--pq-accent);
+  background: var(--pq-accent-fill);
   color: var(--pq-accent-contrast);
 }
 .list {
@@ -62,15 +62,15 @@
   max-width: 320px;
 }
 [data-status='approved'] {
-  background: rgb(61 220 151 / 0.14);
+  background: color-mix(in srgb, var(--pq-success) 14%, transparent);
   color: var(--pq-success);
 }
 [data-status='rejected'] {
-  background: rgb(255 107 74 / 0.14);
+  background: color-mix(in srgb, var(--pq-danger) 14%, transparent);
   color: var(--pq-danger);
 }
 [data-status^='pending'] {
-  background: rgb(212 255 58 / 0.14);
+  background: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
   color: var(--pq-highlight);
 }
 .form {
