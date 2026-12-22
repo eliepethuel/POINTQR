@@ -8,6 +8,8 @@ export interface Problem {
   detail: string;
   code: string;
   errors?: Record<string, string[] | string>;
+  /** Seconds to wait before trying again (locked account, too many requests). */
+  retry_after?: number;
 }
 
 export function asProblem(error: unknown): Problem | null {

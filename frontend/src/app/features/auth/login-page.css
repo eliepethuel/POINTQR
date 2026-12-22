@@ -115,3 +115,7 @@ h1 {
   font-size: 0.8125rem;
   color: var(--pq-accent);
 }
+.time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

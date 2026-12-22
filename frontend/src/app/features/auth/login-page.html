@@ -131,5 +131,15 @@
     @if (error(); as message) {
       <p class="pq-error-text" role="alert">{{ message }}</p>
     }
+    @if (lock(); as l) {
+      @if (l.over) {
+        <p class="lead" role="status">Vous pouvez réessayer maintenant.</p>
+      } @else {
+        <p class="pq-error-text" role="alert">
+          Compte bloqué après trop d'échecs. Réessayez dans
+          <strong class="time" role="timer" aria-live="off">{{ l.time }}</strong>.
+        </p>
+      }
+    }
   </section>
 </main>
