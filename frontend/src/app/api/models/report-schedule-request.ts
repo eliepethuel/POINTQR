@@ -10,7 +10,12 @@ export interface ReportScheduleRequest {
   frequency: FrequencyEnum;
   hour?: number;
   is_active?: boolean;
-  kind: ReportKindEnum;
+  kind?: ReportKindEnum;
+
+  /**
+   * Rapports joints à l'e-mail
+   */
+  kinds?: Array<ReportKindEnum>;
   period?: PeriodEnum | BlankEnum;
 
   /**

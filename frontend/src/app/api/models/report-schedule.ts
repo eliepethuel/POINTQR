@@ -11,7 +11,12 @@ export interface ReportSchedule {
   hour?: number;
   id: string;
   is_active?: boolean;
-  kind: ReportKindEnum;
+  kind?: ReportKindEnum;
+
+  /**
+   * Rapports joints à l'e-mail
+   */
+  kinds?: Array<ReportKindEnum>;
   last_sent_at: string | null;
 
   /**
