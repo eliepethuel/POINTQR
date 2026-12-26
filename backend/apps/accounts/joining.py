@@ -184,7 +184,7 @@ def join(company: Company, code: str, data: dict[str, Any], *, request: Any = No
                 CONFIRM_SECONDS,
             )
             link = f"{settings.FRONTEND_URL}/rejoindre/confirmer/{token}"
-            _mail("confirm", email, company=company.legal_name, link=link)
+            _mail("confirm", email, company=company.legal_name, name=agent.full_name, link=link)
             return Joined("confirm_email", email)
         _tell_administrators(agent)
     return Joined("pending", email)
@@ -243,7 +243,7 @@ def approve(agent: Agent, data: dict[str, Any], *, actor: Any, request: Any = No
     agent.save()
     record("agent.join_approved", agent, actor=actor, request=request, after={"by": "admin"})
     if agent.email:
-        _mail("approved", agent.email, company=company.legal_name, first_name=agent.first_names)
+        _mail("approved", agent.email, company=company.legal_name, name=agent.full_name)
     return agent
 
 

@@ -65,6 +65,7 @@ def test_sign_up_creates_a_pending_company_and_emails_a_link(
     assert signup.email == "awa.kone@palmiers.ci"
     assert signup.terms_version and signup.dpa_version and signup.accepted_at  # ENF-24
     assert len(mail.outbox) == 1 and "/inscription/confirmer/" in mail.outbox[0].body
+    assert mail.outbox[0].body.startswith(f"Bonjour {FORM['full_name']},")
     with tenant_context(company.id):
         owner = User.objects.get(company=company)
     assert owner.roles == [Role.OWNER] and owner.username == "awa.kone@palmiers.ci"
@@ -109,9 +110,13 @@ def test_confirmation_activates_the_company_with_a_14_day_trial(
     assert later.offer.code == "gratuit"  # RG-29
     assert "CLINIQUE" in mail.outbox[-1].body  # welcome e-mail with the code
 
-    # The link works once.
-    again = client.post("/api/v1/signup/confirm/", {"token": token}, format="json")
-    assert again.status_code == 422 and again.json()["code"] == "signup_link_invalid"
+    # Clicked again, even much later: the same page, without a second trial or e-mail.
+    Signup.objects.update(expires_at=timezone.now() - timedelta(days=1))
+    sent = len(mail.outbox)
+    with django_capture_on_commit_callbacks(execute=True):
+        again = client.post("/api/v1/signup/confirm/", {"token": token}, format="json")
+    assert again.status_code == 200 and again.json() == res.json()
+    assert len(mail.outbox) == sent and company.subscriptions.count() == 1
 
     login = client.post(
         "/api/v1/auth/login/",
