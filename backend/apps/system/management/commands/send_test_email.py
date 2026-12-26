@@ -6,9 +6,9 @@ Each provider is tried on its own, so a working fallback cannot hide a broken ma
 from typing import Any
 
 from django.conf import settings
-from django.core.mail import EmailMessage
 from django.core.management.base import BaseCommand, CommandError
 
+from common.emails import build_email
 from common.mail import providers
 
 
@@ -31,11 +31,10 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"[{role}] Envoi via {label} de {settings.DEFAULT_FROM_EMAIL} à {to}…"
             )
-            message = EmailMessage(
+            message = build_email(
                 "PointQR — e-mail de test",
                 "Si vous lisez ce message, l'envoi des e-mails de PointQR fonctionne "
-                f"(service {role} : {host or backend}).\n\n— PointQR",
-                settings.DEFAULT_FROM_EMAIL,
+                f"(service {role} : {host or backend}).",
                 [to],
             )
             try:

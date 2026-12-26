@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { signupConfirm } from '../../api/fn/signup/signup-confirm';
 import { problemMessage } from '../../core/http/problem';
+import { linkCode } from '../../core/routing/link-code';
 import { AuthLayout } from '../auth/auth-layout';
 
 /** EF-51: the link of the e-mail activates the company and starts the 14-day trial. */
@@ -16,7 +17,7 @@ import { AuthLayout } from '../auth/auth-layout';
     <pq-auth-layout labelledby="confirm-title" scene="building">
       @if (result.isLoading()) {
         <p class="lead">Création de votre espace…</p>
-      } @else if (result.value(); as r) {
+      } @else if (result.hasValue() && result.value(); as r) {
         <h1 id="confirm-title">{{ r.company_name }} est prête</h1>
         <p class="lead">Notez ces informations : elles servent à chaque connexion.</p>
         <dl class="facts">
@@ -64,7 +65,7 @@ import { AuthLayout } from '../auth/auth-layout';
 })
 export class SignupConfirmPage {
   private readonly api = inject(Api);
-  private readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('jeton') ?? '';
+  private readonly token = linkCode(inject(ActivatedRoute).snapshot);
 
   protected readonly result = resource({
     loader: () =>

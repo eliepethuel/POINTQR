@@ -1,7 +1,6 @@
 """EF-09: HR invites agents, the agent activates their access from the link, then binds a phone."""
 
 from datetime import timedelta
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 import time_machine
@@ -18,7 +17,7 @@ PASSWORD = "Un-mot-de-passe-solide-2026"
 
 
 def _token(link: str) -> str:
-    return parse_qs(urlparse(link).query)["jeton"][0]
+    return link.rsplit("/", 1)[1]
 
 
 @pytest.fixture
@@ -37,7 +36,7 @@ def test_invite_creates_the_account_and_emails_a_single_use_link(
     body = res.json()
     assert body["username"] == "mx0042"
     assert body["sent_to"] == "aya@example.ci"
-    assert "/activation?entreprise=MINX&jeton=" in body["link"]
+    assert "/activation/MINX/" in body["link"]
     assert len(mail.outbox) == 1 and body["link"] in mail.outbox[0].body
     assert "mx0042" in mail.outbox[0].body
     with tenant_context(company_x.id):

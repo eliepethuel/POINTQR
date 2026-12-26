@@ -22,7 +22,7 @@ import { RESOURCE_LABELS } from '../../shared/offers';
           Terminer
         </button>
       </p>
-    } @else if (state.value(); as s) {
+    } @else if (state.hasValue() && state.value(); as s) {
       @if (s.status === 'archived') {
         <p class="pq-alert pq-alert-danger" role="alert">
           <span>

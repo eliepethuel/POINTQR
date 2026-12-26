@@ -7,14 +7,13 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from celery import shared_task
-from django.conf import settings
 from django.core.files.base import ContentFile
-from django.core.mail import EmailMessage
 from django.utils import timezone
 
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
 from apps.tenancy.scoping import for_each_active_company, for_each_company
+from common.emails import build_email
 
 from . import generators
 from .models import ReportJob, ReportSchedule
@@ -146,11 +145,11 @@ def send(schedule: ReportSchedule, company: Company, today: date) -> bool:
     done = [job for job in jobs if job.status == ReportJob.Status.DONE]
     if not done or not schedule.recipients:
         return False
-    mail = EmailMessage(
+    mail = build_email(
         _subject(done, start, end),
         _body(company, done, [job for job in jobs if job not in done], start, end),
-        settings.DEFAULT_FROM_EMAIL,
         schedule.recipients,
+        title="Votre rapport est prêt" if len(done) == 1 else "Vos rapports sont prêts",
     )
     for job in done:
         with job.file.open("rb") as content:
@@ -176,7 +175,7 @@ def _body(
     if failed:
         names = "\n".join(f"- {job.get_kind_display()}" for job in failed)
         text += f"\n\nN'ont pas pu être générés cette fois-ci :\n\n{names}"
-    return f"Bonjour,\n\n{text}\n\nPointQR — Le pointage qui ne ment pas."
+    return f"Bonjour,\n\n{text}"
 
 
 @shared_task(name="reports.send_due")

@@ -1,7 +1,6 @@
 """Getting an account back: forgotten password, reset by an administrator, lost authenticator."""
 
 import uuid
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.core import mail
@@ -20,7 +19,7 @@ NEW_PASSWORD = "Nouveau-mot-de-passe-2026"
 
 
 def _token(link: str) -> str:
-    return parse_qs(urlparse(link).query)["jeton"][0]
+    return link.rsplit("/", 1)[1]
 
 
 def _account(company, *roles, email="aya@example.ci", username=None):
@@ -58,7 +57,7 @@ def test_a_forgotten_password_is_replaced_with_the_emailed_link(
     with django_capture_on_commit_callbacks(execute=True):
         assert _forgot("aya@example.ci").status_code == 202
     assert len(mail.outbox) == 1
-    link = next(w for w in mail.outbox[0].body.split() if "/activation?" in w)
+    link = next(w for w in mail.outbox[0].body.split() if "/activation/" in w)
 
     res = _set_password(_token(link))
     assert res.status_code == 200, res.content
@@ -108,7 +107,7 @@ def test_an_administrator_keeps_the_second_factor_after_a_new_password(
         TOTPDevice.objects.create(user=admin, name="PointQR", confirmed=True)
     with django_capture_on_commit_callbacks(execute=True):
         _forgot("rh")
-    link = next(w for w in mail.outbox[0].body.split() if "/activation?" in w)
+    link = next(w for w in mail.outbox[0].body.split() if "/activation/" in w)
     assert _set_password(_token(link)).json() == {"step": "activated"}
     login = APIClient().post(
         "/api/v1/auth/login/",
@@ -126,7 +125,7 @@ def test_an_administrator_resets_an_agent_without_email(company_x, hr_x):
     res = hr_x.post(f"/api/v1/users/{agent.id}/reset-password/")
     assert res.status_code == 200, res.content
     body = res.json()
-    assert body["sent_to"] == "" and "/activation?entreprise=MINX&jeton=" in body["link"]
+    assert body["sent_to"] == "" and "/activation/MINX/" in body["link"]
     assert _set_password(_token(body["link"])).status_code == 200
 
 

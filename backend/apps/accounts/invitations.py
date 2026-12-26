@@ -4,7 +4,6 @@ The phone itself is bound at the first sign-in of the agent app (RG-13), not her
 """
 
 import hashlib
-import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -19,6 +18,7 @@ from apps.audit.services import record
 from apps.organization.models import Agent
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
+from common.crypto import link_code
 from common.exceptions import DomainError
 
 from .models import ActivationInvite, Role, User
@@ -83,7 +83,7 @@ def invite(agent: Agent, *, actor: Any, request: Any = None) -> Invitation:
     now = timezone.now()
     # A new link replaces the previous ones.
     user.invites.filter(used_at__isnull=True, expires_at__gt=now).update(expires_at=now)
-    token = secrets.token_urlsafe(24)
+    token = link_code()
     company = Company.objects.get(id=agent.company_id)
     invitation = ActivationInvite.objects.create(
         user=user,
@@ -92,7 +92,7 @@ def invite(agent: Agent, *, actor: Any, request: Any = None) -> Invitation:
         sent_to=agent.email,
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
     )
-    link = f"{settings.FRONTEND_URL}/activation?entreprise={company.code}&jeton={token}"
+    link = f"{settings.FRONTEND_URL}/activation/{company.code}/{token}"
     if agent.email:
         from .tasks import send_invitation
 

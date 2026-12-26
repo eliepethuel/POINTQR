@@ -25,6 +25,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.audit.services import record
+from common.crypto import link_code
 from common.exceptions import DomainError
 
 from . import lifecycle
@@ -92,10 +93,10 @@ def _send(kind: str, email: str, **context: str) -> None:
 
 
 def _new_link(signup: Signup) -> str:
-    token = secrets.token_urlsafe(32)
+    token = link_code()
     signup.token_hash = _hash(token)
     signup.expires_at = timezone.now() + timedelta(hours=settings.SIGNUP_CONFIRM_HOURS)
-    return f"{settings.FRONTEND_URL}/inscription/confirmer?jeton={token}"
+    return f"{settings.FRONTEND_URL}/inscription/confirmer/{token}"
 
 
 def _trial_offer(company: Company) -> Offer | None:

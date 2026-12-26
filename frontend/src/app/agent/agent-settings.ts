@@ -38,7 +38,7 @@ interface Draft {
   template: `
     @if (profile.isLoading() && !profile.hasValue()) {
       <p class="muted center">Chargement…</p>
-    } @else if (profile.value(); as p) {
+    } @else if (profile.hasValue() && profile.value(); as p) {
       <section class="settings">
         <div class="identity pq-card">
           <pq-avatar-editor

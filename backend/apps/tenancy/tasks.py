@@ -127,39 +127,46 @@ def archive_inactive() -> list[Any]:
     return for_each_active_company(check)
 
 
-SIGNUP_MAILS = {
-    "confirm": (
-        "Confirmez la création de {company} sur PointQR",
-        "Bonjour,\n\nPour terminer la création de l'espace PointQR de {company}, confirmez votre "
-        "adresse e-mail en ouvrant ce lien :\n\n{link}\n\nCe lien est valable 48 heures. Si vous "
-        "n'êtes pas à l'origine de cette inscription, ignorez ce message.\n\n— PointQR",
-    ),
-    "already": (
-        "Votre espace PointQR existe déjà",
-        "Bonjour,\n\nUne inscription a été demandée avec cette adresse, qui administre déjà "
-        "l'espace de {company} (code entreprise {code}).\n\nConnectez-vous ici : {login}\n\n"
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n— PointQR",
-    ),
-    "welcome": (
-        "Bienvenue sur PointQR : l'espace de {company} est prêt",
-        "Bonjour,\n\nL'espace de {company} est créé, avec 14 jours d'essai de toutes les "
-        "fonctions.\n\nCode entreprise : {code}\nIdentifiant : {username}\nConnexion : {login}\n\n"
-        "À la première connexion, vous activerez la double authentification, puis un assistant "
-        "vous guidera : site, horaire, services, agents et borne.\n\n— PointQR",
-    ),
-}
-
-
 @shared_task(name="tenancy.send_signup_mail", autoretry_for=(OSError,), max_retries=3)
 def send_signup_mail(kind: str, email: str, context: dict[str, str]) -> None:
     """E-mails of the self sign-up (EF-50): confirmation link, known address, welcome."""
-    from django.conf import settings
-    from django.core.mail import send_mail
+    from common.emails import build_email
 
-    subject, body = SIGNUP_MAILS[kind]
-    send_mail(
-        subject.format(**context),
-        body.format(**context),
-        settings.DEFAULT_FROM_EMAIL,
-        [email],
-    )
+    company = context["company"]
+    if kind == "confirm":
+        message = build_email(
+            f"Confirmez la création de {company} sur PointQR",
+            f"Bonjour,\n\nConfirmez votre adresse e-mail pour ouvrir l'espace de {company}. Vous "
+            "aurez 14 jours d'essai de toutes les fonctions, sans carte bancaire.",
+            [email],
+            title=f"Plus qu'une étape pour {company}",
+            button=("Confirmer mon adresse", context["link"]),
+            note="Ce lien est valable 48 heures. Vous n'êtes pas à l'origine de cette "
+            "inscription ? Ignorez ce message.",
+        )
+    elif kind == "already":
+        message = build_email(
+            "Votre espace PointQR existe déjà",
+            "Bonjour,\n\nUne inscription a été demandée avec cette adresse, qui administre déjà "
+            f"l'espace de {company}.",
+            [email],
+            button=("Me connecter", context["login"]),
+            details=[("Code entreprise", context["code"])],
+            note="Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message.",
+        )
+    else:
+        message = build_email(
+            f"Bienvenue sur PointQR : l'espace de {company} est prêt",
+            f"Bonjour,\n\nL'espace de {company} est créé, avec 14 jours d'essai de toutes les "
+            "fonctions.\n\nÀ la première connexion, vous activerez la double authentification, "
+            "puis un assistant vous guidera : site, horaire, services, agents et borne.",
+            [email],
+            title="Bienvenue sur PointQR",
+            button=("Ouvrir mon espace", context["login"]),
+            details=[
+                ("Code entreprise", context["code"]),
+                ("Identifiant", context["username"]),
+            ],
+            note="Gardez ces informations : elles vous serviront à chaque connexion.",
+        )
+    message.send()

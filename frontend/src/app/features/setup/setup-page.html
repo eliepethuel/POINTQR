@@ -173,7 +173,8 @@
       <h2>Vos premiers agents</h2>
       <p class="muted">
         Ajoutez-en quelques-uns maintenant. Pour une liste complète, utilisez l'import Excel du menu
-        Agents. Vous enverrez ensuite les invitations depuis ce même menu.
+        Agents. Vous enverrez ensuite les invitations depuis ce même menu. Vous pouvez aussi passer
+        cette étape et ajouter vos agents plus tard.
       </p>
       <form class="form" (ngSubmit)="saveAgents()">
         <div class="rows">
@@ -216,6 +217,9 @@
         </button>
         <div class="nav">
           <button type="button" class="pq-btn pq-btn-ghost" (click)="go(2)">Précédent</button>
+          <button type="button" class="pq-btn" [disabled]="busy()" (click)="go(4)">
+            Passer cette étape
+          </button>
           <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy()">
             Enregistrer et continuer
           </button>

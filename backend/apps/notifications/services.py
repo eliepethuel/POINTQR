@@ -4,12 +4,11 @@ import logging
 from collections.abc import Iterable
 from typing import Any
 
-from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 
 from apps.accounts.models import Role, User
 from apps.organization.models import Agent
+from common.emails import app_url, build_email
 
 from .models import Notification
 
@@ -38,13 +37,12 @@ def notify(
 
             def _send() -> None:
                 try:
-                    send_mail(
+                    build_email(
                         f"[PointQR] {title}",
                         body,
-                        settings.DEFAULT_FROM_EMAIL,
                         recipients,
-                        fail_silently=False,
-                    )
+                        button=("Voir dans PointQR", app_url(link or "/connexion")),
+                    ).send()
                 except Exception:
                     logger.warning("E-mail notification failed", exc_info=True)
 
