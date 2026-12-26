@@ -14,6 +14,7 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -24,12 +25,14 @@ from apps.organization.services import ensure_badge_key, next_employee_number
 from apps.tenancy import lifecycle
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
+from common.crypto import link_code
 from common.exceptions import DomainError
 
 from .models import JoinCode, Role, User
 
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I: read aloud or typed by hand
 CONFIRM_SALT = "pointqr.join.confirm"
+CONFIRM_KEY = "pq:join:confirm:"
 CONFIRM_SECONDS = 48 * 3600
 
 
@@ -174,21 +177,32 @@ def join(company: Company, code: str, data: dict[str, Any], *, request: Any = No
         )
         by_domain = bool(jc.email_domain) and email.endswith("@" + jc.email_domain)
         if by_domain:
-            token = signing.dumps({"c": str(company.id), "a": str(agent.id)}, salt=CONFIRM_SALT)
-            link = f"{settings.FRONTEND_URL}/rejoindre/confirmer?jeton={token}"
-            _mail("confirm", email, company=company.legal_name, link=link)
+            token = link_code()
+            cache.set(
+                CONFIRM_KEY + token,
+                {"c": str(company.id), "a": str(agent.id)},
+                CONFIRM_SECONDS,
+            )
+            link = f"{settings.FRONTEND_URL}/rejoindre/confirmer/{token}"
+            _mail("confirm", email, company=company.legal_name, name=agent.full_name, link=link)
             return Joined("confirm_email", email)
         _tell_administrators(agent)
     return Joined("pending", email)
 
 
-def confirm_email(token: str, *, request: Any = None) -> Agent:
+def _signed_link(token: str) -> dict[str, str]:
+    """Links sent before the short ones: the signed content is in the address itself."""
     try:
-        data = signing.loads(token.strip(), salt=CONFIRM_SALT, max_age=CONFIRM_SECONDS)
+        data: dict[str, str] = signing.loads(token, salt=CONFIRM_SALT, max_age=CONFIRM_SECONDS)
     except signing.BadSignature as exc:
         raise DomainError(
             "Ce lien de confirmation est invalide ou expiré.", code="join_link_invalid"
         ) from exc
+    return data
+
+
+def confirm_email(token: str, *, request: Any = None) -> Agent:
+    data = cache.get(CONFIRM_KEY + token.strip()) or _signed_link(token.strip())
     company = Company.objects.filter(id=data["c"]).first()
     if company is None or not company.is_active:
         raise DomainError(
@@ -229,7 +243,7 @@ def approve(agent: Agent, data: dict[str, Any], *, actor: Any, request: Any = No
     agent.save()
     record("agent.join_approved", agent, actor=actor, request=request, after={"by": "admin"})
     if agent.email:
-        _mail("approved", agent.email, company=company.legal_name, first_name=agent.first_names)
+        _mail("approved", agent.email, company=company.legal_name, name=agent.full_name)
     return agent
 
 

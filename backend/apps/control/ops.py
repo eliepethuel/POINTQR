@@ -208,16 +208,16 @@ def test_integration(key: str, user: Any) -> tuple[bool, str]:
             stores = jeko.stores()
             return True, f"Jèko répond : {len(stores)} boutique(s) visible(s)."
         if key == "email":
-            from django.core.mail import send_mail
+            from common.emails import build_email
 
             if not user.email:
                 return False, "Renseignez d'abord votre e-mail dans « Mon profil »."
-            send_mail(
+            build_email(
                 "[PointQR] Test d'envoi",
                 "Ce message confirme que l'envoi d'e-mails fonctionne.",
-                settings.DEFAULT_FROM_EMAIL,
                 [user.email],
-            )
+                name=user.display_name,
+            ).send()
             return True, f"E-mail de test envoyé à {user.email}."
         if key == "storage":
             from django.core.files.base import ContentFile

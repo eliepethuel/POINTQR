@@ -8,6 +8,15 @@ from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
+#: Letters and digits that cannot be mistaken for one another (no 0/O, 1/l/I).
+LINK_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+
+
+def link_code() -> str:
+    """Secret end of the address in an e-mail: short and readable, about 93 random bits, for
+    links that expire."""
+    return "".join(secrets.choice(LINK_ALPHABET) for _ in range(16))
+
 
 @lru_cache(maxsize=1)
 def _fernet() -> Fernet:

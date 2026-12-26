@@ -1,19 +1,15 @@
 """Notify users in the app and by e-mail (console backend in development)."""
 
-import logging
 from collections.abc import Iterable
 from typing import Any
 
-from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 
 from apps.accounts.models import Role, User
 from apps.organization.models import Agent
+from common.emails import app_url, send_to_each
 
 from .models import Notification
-
-logger = logging.getLogger(__name__)
 
 
 def notify(
@@ -33,22 +29,12 @@ def notify(
     if created:
         _deliver(created)
     if email:
-        recipients = sorted({u.email for u in users if u.email})
-        if recipients:
-
-            def _send() -> None:
-                try:
-                    send_mail(
-                        f"[PointQR] {title}",
-                        body,
-                        settings.DEFAULT_FROM_EMAIL,
-                        recipients,
-                        fail_silently=False,
-                    )
-                except Exception:
-                    logger.warning("E-mail notification failed", exc_info=True)
-
-            transaction.on_commit(_send)
+        people = [(u.email, u.display_name) for u in users if u.email]
+        if people:
+            button = ("Voir dans PointQR", app_url(link or "/connexion"))
+            transaction.on_commit(
+                lambda: send_to_each(people, f"[PointQR] {title}", body, button=button)
+            )
     return created
 
 

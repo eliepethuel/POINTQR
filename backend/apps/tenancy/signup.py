@@ -25,6 +25,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.audit.services import record
+from common.crypto import link_code
 from common.exceptions import DomainError
 
 from . import lifecycle
@@ -92,10 +93,10 @@ def _send(kind: str, email: str, **context: str) -> None:
 
 
 def _new_link(signup: Signup) -> str:
-    token = secrets.token_urlsafe(32)
+    token = link_code()
     signup.token_hash = _hash(token)
     signup.expires_at = timezone.now() + timedelta(hours=settings.SIGNUP_CONFIRM_HOURS)
-    return f"{settings.FRONTEND_URL}/inscription/confirmer?jeton={token}"
+    return f"{settings.FRONTEND_URL}/inscription/confirmer/{token}"
 
 
 def _trial_offer(company: Company) -> Offer | None:
@@ -122,12 +123,19 @@ def register(data: dict[str, Any], *, request: Any = None) -> None:
         if existing.confirmed_at is None:  # lost the first e-mail: a fresh link
             link = _new_link(existing)
             existing.save(update_fields=["token_hash", "expires_at"])
-            _send("confirm", email, company=existing.company.legal_name, link=link)
+            _send(
+                "confirm",
+                email,
+                company=existing.company.legal_name,
+                name=existing.company.contact_name,
+                link=link,
+            )
         else:
             _send(
                 "already",
                 email,
                 company=existing.company.legal_name,
+                name=existing.company.contact_name,
                 code=existing.company.code,
                 login=f"{settings.FRONTEND_URL}/connexion",
             )
@@ -187,15 +195,25 @@ def register(data: dict[str, Any], *, request: Any = None) -> None:
                     "dpa_version": signup.dpa_version,
                 },
             )
-        _send("confirm", email, company=company.legal_name, link=link)
+        _send(
+            "confirm",
+            email,
+            company=company.legal_name,
+            name=company.contact_name,
+            link=link,
+        )
 
 
+@transaction.atomic
 def confirm(token: str, *, request: Any = None) -> Confirmed:
-    signup = (
-        Signup.objects.select_related("company")
-        .filter(token_hash=_hash(token), confirmed_at__isnull=True)
+    signup = (  # locked: two clicks on the button at once start a single trial
+        Signup.objects.select_for_update(of=("self",))
+        .select_related("company")
+        .filter(token_hash=_hash(token))
         .first()
     )
+    if signup and signup.confirmed_at and signup.company.status == Company.Status.ACTIVE:
+        return Confirmed(signup.company, signup.email)  # clicked again: the same page, no change
     if signup is None or signup.expires_at <= timezone.now():
         raise DomainError(
             "Ce lien de confirmation est invalide ou expiré : refaites l'inscription avec la même "
@@ -237,6 +255,7 @@ def confirm(token: str, *, request: Any = None) -> Confirmed:
         "welcome",
         signup.email,
         company=company.legal_name,
+        name=company.contact_name,
         code=company.code,
         username=signup.email,
         login=f"{settings.FRONTEND_URL}/connexion",

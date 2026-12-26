@@ -13,7 +13,6 @@ page that sets the first password also sets a new one. Choosing it closes every 
 Every step goes to the company's audit log.
 """
 
-import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -27,6 +26,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from apps.audit.services import record
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Company
+from common.crypto import link_code
 from common.exceptions import DomainError
 
 from .invitations import _hash
@@ -48,7 +48,7 @@ class ResetLink:
 def _issue(user: User, company: Company, lifetime: timedelta, actor: Any) -> tuple[str, Any]:
     now = timezone.now()
     user.invites.filter(used_at__isnull=True, expires_at__gt=now).update(expires_at=now)
-    token = secrets.token_urlsafe(24)
+    token = link_code()
     invite = ActivationInvite.objects.create(
         user=user,
         token_hash=_hash(token),
@@ -56,7 +56,7 @@ def _issue(user: User, company: Company, lifetime: timedelta, actor: Any) -> tup
         sent_to=user.email,
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
     )
-    link = f"{settings.FRONTEND_URL}/activation?entreprise={company.code}&jeton={token}"
+    link = f"{settings.FRONTEND_URL}/activation/{company.code}/{token}"
     return link, invite
 
 
@@ -67,7 +67,7 @@ def _mail(user: User, company: Company, link: str, expires_at: datetime) -> None
 
     args = (
         user.email,
-        user.display_name or user.username,
+        user.display_name,
         company.legal_name,
         user.username,
         link,
