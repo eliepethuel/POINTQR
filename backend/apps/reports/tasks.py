@@ -132,26 +132,51 @@ def next_send(schedule: ReportSchedule, now: datetime) -> datetime | None:
 
 
 def send(schedule: ReportSchedule, company: Company, today: date) -> bool:
-    """Builds the report and e-mails it to the recipients; True when sent."""
+    """Builds the chosen reports and e-mails them together; True when sent.
+
+    A report that fails does not hold back the others: the e-mail names the missing one.
+    """
     start, end = period_for(schedule, today)
-    job = build(ReportJob.objects.create(kind=schedule.kind, start=start, end=end))
+    jobs = [
+        build(ReportJob.objects.create(kind=kind, start=start, end=end))
+        for kind in schedule.report_kinds
+    ]
     schedule.last_sent_at = timezone.now()
     schedule.save(update_fields=["last_sent_at", "updated_at"])
-    if job.status != ReportJob.Status.DONE or not schedule.recipients:
+    done = [job for job in jobs if job.status == ReportJob.Status.DONE]
+    if not done or not schedule.recipients:
         return False
     mail = EmailMessage(
-        f"[PointQR] {job.get_kind_display()} du {start:%d/%m} au {end:%d/%m/%Y}",
-        f"Bonjour,\n\nVeuillez trouver ci-joint le rapport « {job.get_kind_display()} » "
-        f"de {company.legal_name}, du {start:%d/%m/%Y} au {end:%d/%m/%Y}.\n\n"
-        "PointQR — Le pointage qui ne ment pas.",
+        _subject(done, start, end),
+        _body(company, done, [job for job in jobs if job not in done], start, end),
         settings.DEFAULT_FROM_EMAIL,
         schedule.recipients,
     )
-    job.file.open("rb")
-    mail.attach(job.filename, job.file.read())
-    job.file.close()
+    for job in done:
+        with job.file.open("rb") as content:
+            mail.attach(job.filename, content.read())
     mail.send(fail_silently=True)
     return True
+
+
+def _subject(done: list[ReportJob], start: date, end: date) -> str:
+    title = done[0].get_kind_display() if len(done) == 1 else f"{len(done)} rapports"
+    return f"[PointQR] {title} du {start:%d/%m} au {end:%d/%m/%Y}"
+
+
+def _body(
+    company: Company, done: list[ReportJob], failed: list[ReportJob], start: date, end: date
+) -> str:
+    covered = f"de {company.legal_name}, du {start:%d/%m/%Y} au {end:%d/%m/%Y}"
+    if len(done) == 1:
+        text = f"Veuillez trouver ci-joint le rapport « {done[0].get_kind_display()} » {covered}."
+    else:
+        names = "\n".join(f"- {job.get_kind_display()}" for job in done)
+        text = f"Veuillez trouver ci-joint les rapports {covered} :\n\n{names}"
+    if failed:
+        names = "\n".join(f"- {job.get_kind_display()}" for job in failed)
+        text += f"\n\nN'ont pas pu être générés cette fois-ci :\n\n{names}"
+    return f"Bonjour,\n\n{text}\n\nPointQR — Le pointage qui ne ment pas."
 
 
 @shared_task(name="reports.send_due")
