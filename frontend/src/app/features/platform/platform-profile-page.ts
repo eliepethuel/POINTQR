@@ -29,7 +29,7 @@ import { PLATFORM_ROLES } from './team-panel';
 
     @if (profile.isLoading() && !profile.hasValue()) {
       <pq-skeleton />
-    } @else if (profile.value(); as p) {
+    } @else if (profile.hasValue() && profile.value(); as p) {
       <div class="grid">
         <section class="pq-card identity">
           <pq-avatar-editor [url]="p.avatar_url" [name]="p.display_name || p.username" />
