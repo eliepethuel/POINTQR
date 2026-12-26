@@ -385,7 +385,7 @@ export const GUIDES: readonly Guide[] = [
     steps: [
       'Ouvrez Rapports, choisissez le type (Ponctualité, Feuilles de présence, Éléments de paie, Pointages bruts) et la période.',
       'Cliquez sur « Générer », puis « Télécharger » quand le fichier est prêt.',
-      'Envois automatiques : programmez un rapport chaque lundi ou chaque fin de mois, par e-mail.',
+      'Envois automatiques : cochez un, plusieurs ou tous les rapports, ils partent par e-mail au rythme choisi.',
       'Paie faite ? « Clôturer le mois » fige les journées : plus aucune correction n’est acceptée.',
     ],
     link: { label: 'Rapports', path: '/app/rapports' },
