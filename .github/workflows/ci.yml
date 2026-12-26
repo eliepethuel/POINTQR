@@ -103,7 +103,8 @@ jobs:
   docker:
     # Phase 6 (ADR-0014): build the images, start the whole stack, smoke-test it.
     runs-on: ubuntu-24.04
-    needs: [backend, frontend, contract]
+    # No "needs": it runs beside the other jobs. A release still waits for all of them, the
+    # server reads the conclusion of the whole run (infra/scripts/auto-update.sh).
     steps:
       - uses: actions/checkout@v5
       - name: Environment with random secrets
