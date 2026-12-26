@@ -11281,6 +11281,11 @@ components:
       properties:
         kind:
           $ref: '#/components/schemas/ReportKindEnum'
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportKindEnum'
+          description: Rapports joints à l'e-mail
         frequency:
           $ref: '#/components/schemas/FrequencyEnum'
         weekday:
@@ -12650,6 +12655,11 @@ components:
           readOnly: true
         kind:
           $ref: '#/components/schemas/ReportKindEnum'
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportKindEnum'
+          description: Rapports joints à l'e-mail
         frequency:
           $ref: '#/components/schemas/FrequencyEnum'
         weekday:
@@ -12685,7 +12695,6 @@ components:
       required:
       - frequency
       - id
-      - kind
       - last_sent_at
       - next_period
     ReportScheduleRequest:
@@ -12693,6 +12702,11 @@ components:
       properties:
         kind:
           $ref: '#/components/schemas/ReportKindEnum'
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportKindEnum'
+          description: Rapports joints à l'e-mail
         frequency:
           $ref: '#/components/schemas/FrequencyEnum'
         weekday:
@@ -12717,7 +12731,6 @@ components:
           type: boolean
       required:
       - frequency
-      - kind
     Request:
       type: object
       properties:
