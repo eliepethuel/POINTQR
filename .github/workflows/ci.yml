@@ -145,6 +145,14 @@ jobs:
           exit 1
       - name: Files are stored on S3 (write, read back, delete)
         run: docker compose exec -T backend python manage.py ensure_storage --probe
+      - name: Stored files are backed up and restored
+        run: |
+          docker compose exec -T backend sh -ec '
+            python manage.py shell -c "from django.core.files.base import ContentFile as C; from django.core.files.storage import default_storage as s; s.save(\"ci/essai.txt\", C(b\"essai\"))"
+            mkdir -p /tmp/b && python manage.py backup_files --to /tmp/b
+            python manage.py shell -c "from django.core.files.storage import default_storage as s; s.delete(\"ci/essai.txt\")"
+            python manage.py restore_files /tmp/b/*.tar.gz
+            python manage.py shell -c "from django.core.files.storage import default_storage as s; assert s.open(\"ci/essai.txt\").read() == b\"essai\"; s.delete(\"ci/essai.txt\")"'
       - uses: actions/setup-node@v5
         with:
           node-version: "24.22.3"
