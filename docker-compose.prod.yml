@@ -106,6 +106,24 @@ services:
         condition: service_healthy
     logging: *logging
 
+  # The files of the S3 storage (supporting documents, logos, photos, reports).
+  backup-files:
+    extends:
+      file: docker-compose.yml
+      service: worker
+    user: root  # the backup folder belongs to the host
+    env_file: [.env]
+    environment:
+      <<: *prod-env
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-02}
+      TZ: ${TZ:-Africa/Abidjan}
+    command: ["sh", "/backup-files.sh"]
+    volumes:
+      - ./infra/backup/backup-files.sh:/backup-files.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    logging: *logging
+
 volumes:
   caddy_data:
   caddy_config:

@@ -3,8 +3,9 @@
 #
 # Every run (systemd timer, infra/systemd/pointqr-auto-update.timer): fetch the tags, and when a
 # newer vX.Y.Z tag sits on origin/main and GitHub's checks (ci.yml) passed for that commit, back up
-# the database, check it out, rebuild and restart the stack, then wait for /api/v1/health/ to report the new version. If the new version never
-# becomes healthy, the previous tag is put back (migrations are not undone: the backup is there).
+# the database, check it out, download the images that GitHub built and tested for this commit
+# (built here when they cannot be downloaded), restart the stack, then wait for /api/v1/health/ to
+# report the new version. If the new version never becomes healthy, the previous tag is put back (migrations are not undone: the backup is there).
 #
 # Installed as /usr/local/sbin/pointqr-auto-update (a copy, so a checkout never rewrites the
 # script while it runs): sudo infra/scripts/auto-update.sh --install
@@ -13,6 +14,8 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/home/admin/pointqr}"
 OWNER="${OWNER:-admin}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-300}"
+#: Where ci.yml publishes the images, tagged with the commit.
+REGISTRY="${REGISTRY:-ghcr.io/eliepethuel}"
 LOCK=/run/pointqr-auto-update.lock
 #: A release that failed once is not retried; delete this file to try it again.
 FAILED=/var/lib/pointqr-auto-update/failed
@@ -105,12 +108,29 @@ if [ -z "${latest:-}" ] || [ "$latest" = "$before" ]; then
 fi
 log "backup: $latest"
 
+# The images of a release under the names of docker-compose.yml: pull_images <commit> <version>
+pull_images() {
+  local name remote
+  for name in pointqr-api pointqr-web; do
+    remote="$REGISTRY/$name:$1"
+    timeout 300 docker pull --quiet "$remote" >/dev/null || return 1
+    docker tag "$remote" "$name:$2" || return 1
+    docker rmi "$remote" >/dev/null || true  # only the name: the image stays under its version
+  done
+}
+
 deploy() {
   local from
   from="$(git_ rev-parse HEAD)"
   git_ checkout --quiet "$1"
   sed -i "s/^APP_VERSION=.*/APP_VERSION=${1#v}/" "$APP_DIR/.env"
-  compose up -d --build --remove-orphans
+  if pull_images "$(git_ rev-parse HEAD)" "${1#v}"; then
+    log "$1: images downloaded"
+    compose up -d --no-build --remove-orphans
+  else
+    log "$1: images not available, building them here"
+    compose up -d --build --remove-orphans
+  fi
   # The Caddyfile is a single-file bind mount: a checkout replaces the file, so Caddy only sees
   # the new one after a restart.
   if ! git_ diff --quiet "$from" "$1" -- infra/caddy; then
