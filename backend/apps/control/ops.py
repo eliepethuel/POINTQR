@@ -216,6 +216,7 @@ def test_integration(key: str, user: Any) -> tuple[bool, str]:
                 "[PointQR] Test d'envoi",
                 "Ce message confirme que l'envoi d'e-mails fonctionne.",
                 [user.email],
+                name=user.display_name,
             ).send()
             return True, f"E-mail de test envoyé à {user.email}."
         if key == "storage":

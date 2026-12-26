@@ -98,7 +98,7 @@ def invite(agent: Agent, *, actor: Any, request: Any = None) -> Invitation:
 
         args = (
             agent.email,
-            agent.first_names,
+            agent.full_name,
             company.legal_name,
             user.username,
             link,

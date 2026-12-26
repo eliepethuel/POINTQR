@@ -67,7 +67,7 @@ def _mail(user: User, company: Company, link: str, expires_at: datetime) -> None
 
     args = (
         user.email,
-        user.display_name or user.username,
+        user.display_name,
         company.legal_name,
         user.username,
         link,

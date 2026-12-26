@@ -132,13 +132,14 @@ def send_signup_mail(kind: str, email: str, context: dict[str, str]) -> None:
     """E-mails of the self sign-up (EF-50): confirmation link, known address, welcome."""
     from common.emails import build_email
 
-    company = context["company"]
+    company, name = context["company"], context.get("name", "")
     if kind == "confirm":
         message = build_email(
             f"Confirmez la création de {company} sur PointQR",
-            f"Bonjour,\n\nConfirmez votre adresse e-mail pour ouvrir l'espace de {company}. Vous "
+            f"Confirmez votre adresse e-mail pour ouvrir l'espace de {company}. Vous "
             "aurez 14 jours d'essai de toutes les fonctions, sans carte bancaire.",
             [email],
+            name=name,
             title=f"Plus qu'une étape pour {company}",
             button=("Confirmer mon adresse", context["link"]),
             note="Ce lien est valable 48 heures. Vous n'êtes pas à l'origine de cette "
@@ -147,9 +148,10 @@ def send_signup_mail(kind: str, email: str, context: dict[str, str]) -> None:
     elif kind == "already":
         message = build_email(
             "Votre espace PointQR existe déjà",
-            "Bonjour,\n\nUne inscription a été demandée avec cette adresse, qui administre déjà "
+            "Une inscription a été demandée avec cette adresse, qui administre déjà "
             f"l'espace de {company}.",
             [email],
+            name=name,
             button=("Me connecter", context["login"]),
             details=[("Code entreprise", context["code"])],
             note="Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message.",
@@ -157,10 +159,11 @@ def send_signup_mail(kind: str, email: str, context: dict[str, str]) -> None:
     else:
         message = build_email(
             f"Bienvenue sur PointQR : l'espace de {company} est prêt",
-            f"Bonjour,\n\nL'espace de {company} est créé, avec 14 jours d'essai de toutes les "
+            f"L'espace de {company} est créé, avec 14 jours d'essai de toutes les "
             "fonctions.\n\nÀ la première connexion, vous activerez la double authentification, "
             "puis un assistant vous guidera : site, horaire, services, agents et borne.",
             [email],
+            name=name,
             title="Bienvenue sur PointQR",
             button=("Ouvrir mon espace", context["login"]),
             details=[
