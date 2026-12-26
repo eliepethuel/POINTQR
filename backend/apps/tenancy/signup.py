@@ -123,12 +123,19 @@ def register(data: dict[str, Any], *, request: Any = None) -> None:
         if existing.confirmed_at is None:  # lost the first e-mail: a fresh link
             link = _new_link(existing)
             existing.save(update_fields=["token_hash", "expires_at"])
-            _send("confirm", email, company=existing.company.legal_name, link=link)
+            _send(
+                "confirm",
+                email,
+                company=existing.company.legal_name,
+                name=existing.company.contact_name,
+                link=link,
+            )
         else:
             _send(
                 "already",
                 email,
                 company=existing.company.legal_name,
+                name=existing.company.contact_name,
                 code=existing.company.code,
                 login=f"{settings.FRONTEND_URL}/connexion",
             )
@@ -188,15 +195,25 @@ def register(data: dict[str, Any], *, request: Any = None) -> None:
                     "dpa_version": signup.dpa_version,
                 },
             )
-        _send("confirm", email, company=company.legal_name, link=link)
+        _send(
+            "confirm",
+            email,
+            company=company.legal_name,
+            name=company.contact_name,
+            link=link,
+        )
 
 
+@transaction.atomic
 def confirm(token: str, *, request: Any = None) -> Confirmed:
-    signup = (
-        Signup.objects.select_related("company")
-        .filter(token_hash=_hash(token), confirmed_at__isnull=True)
+    signup = (  # locked: two clicks on the button at once start a single trial
+        Signup.objects.select_for_update(of=("self",))
+        .select_related("company")
+        .filter(token_hash=_hash(token))
         .first()
     )
+    if signup and signup.confirmed_at and signup.company.status == Company.Status.ACTIVE:
+        return Confirmed(signup.company, signup.email)  # clicked again: the same page, no change
     if signup is None or signup.expires_at <= timezone.now():
         raise DomainError(
             "Ce lien de confirmation est invalide ou expiré : refaites l'inscription avec la même "
@@ -238,6 +255,7 @@ def confirm(token: str, *, request: Any = None) -> Confirmed:
         "welcome",
         signup.email,
         company=company.legal_name,
+        name=company.contact_name,
         code=company.code,
         username=signup.email,
         login=f"{settings.FRONTEND_URL}/connexion",
