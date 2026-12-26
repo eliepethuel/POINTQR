@@ -105,6 +105,9 @@ jobs:
     runs-on: ubuntu-24.04
     # No "needs": it runs beside the other jobs. A release still waits for all of them, the
     # server reads the conclusion of the whole run (infra/scripts/auto-update.sh).
+    permissions:
+      contents: read
+      packages: write  # last step: the tested images go to ghcr.io
     steps:
       - uses: actions/checkout@v5
       - name: Environment with random secrets
@@ -157,6 +160,19 @@ jobs:
           E2E_PREPARE: docker compose exec -T -e POINTQR_E2E=1 backend python manage.py e2e_prepare
           E2E_PREPARE_CWD: ${{ github.workspace }}
         run: npx playwright test
+      - name: Publish the tested images, named after the commit (the server downloads them)
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for name in pointqr-api pointqr-web; do
+            tested="$(docker compose config --images | grep "^$name:" | sort -u)"
+            docker tag "$tested" "$REGISTRY/$name:$GITHUB_SHA"
+            docker push --quiet "$REGISTRY/$name:$GITHUB_SHA"
+          done
+          docker logout ghcr.io
       - name: Playwright report
         if: failure()
         uses: actions/upload-artifact@v5
