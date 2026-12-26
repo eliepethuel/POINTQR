@@ -48,7 +48,7 @@ const DEFAULT_PERIOD: Record<FrequencyEnum, PeriodEnum> = {
 const UNSCHEDULABLE = new Set(['badges', 'full_export']);
 
 interface Draft {
-  kind: ReportKindEnum;
+  kinds: ReportKindEnum[];
   frequency: FrequencyEnum;
   weekday: number;
   day_of_month: number;
@@ -58,7 +58,7 @@ interface Draft {
 }
 
 /**
- * Reports e-mailed automatically (EF-38): any report, every day, on a chosen weekday or day of
+ * Reports e-mailed automatically (EF-38): one, several or all reports, every day, on a chosen weekday or day of
  * the month, at a chosen hour, covering the chosen period. Edit, pause, delete, or send now.
  */
 @Component({
@@ -69,19 +69,33 @@ interface Draft {
     <section class="pq-card">
       <h2>Envois automatiques</h2>
       <p class="muted">
-        Le rapport est généré puis envoyé par e-mail aux destinataires, au jour et à l'heure choisis
-        (heure de l'entreprise).
+        Les rapports choisis sont générés puis envoyés dans un seul e-mail aux destinataires, au
+        jour et à l'heure choisis (heure de l'entreprise).
       </p>
       @if (canEdit()) {
         <form class="grid" (ngSubmit)="submit()">
-          <label class="pq-field">
-            <span class="pq-label">Rapport</span>
-            <select class="pq-select" name="kind" [(ngModel)]="draft.kind">
-              @for (k of schedulable(); track k.value) {
-                <option [value]="k.value">{{ k.label }}</option>
-              }
-            </select>
-          </label>
+          <fieldset class="kinds wide">
+            <legend class="pq-label">Rapports à envoyer</legend>
+            <label class="kind">
+              <input
+                type="checkbox"
+                [checked]="hasAll(draft.kinds)"
+                [indeterminate]="draft.kinds.length > 0 && !hasAll(draft.kinds)"
+                (change)="toggleAll()"
+              />
+              <strong>Tous les rapports</strong>
+            </label>
+            @for (k of schedulable(); track k.value) {
+              <label class="kind">
+                <input
+                  type="checkbox"
+                  [checked]="draft.kinds.includes(k.value)"
+                  (change)="toggleKind(k.value)"
+                />
+                {{ k.label }}
+              </label>
+            }
+          </fieldset>
           <label class="pq-field">
             <span class="pq-label">Fréquence</span>
             <select
@@ -124,7 +138,7 @@ interface Draft {
             </select>
           </label>
           <label class="pq-field wide">
-            <span class="pq-label">Période couverte par le rapport</span>
+            <span class="pq-label">Période couverte</span>
             <select class="pq-select" name="period" [(ngModel)]="draft.period">
               @for (p of periods; track p.value) {
                 <option [value]="p.value">{{ p.label }}</option>
@@ -151,7 +165,7 @@ interface Draft {
             <button
               type="submit"
               class="pq-btn pq-btn-primary"
-              [disabled]="busy() || !draft.recipients.trim()"
+              [disabled]="busy() || !draft.kinds.length || !draft.recipients.trim()"
             >
               {{ editing() ? 'Enregistrer les modifications' : 'Programmer' }}
             </button>
@@ -162,7 +176,7 @@ interface Draft {
       @for (s of schedules(); track s.id) {
         <article class="item" [class.paused]="s.is_active === false">
           <div class="meta">
-            <strong>{{ kindLabel(s.kind) }}</strong>
+            <strong>{{ kindsLabel(kindsOf(s)) }}</strong>
             <span>{{ when(s) }}</span>
             <span class="muted"
               >Prochain envoi {{ s.next_period }} · {{ recipientsOf(s) }}
@@ -214,6 +228,27 @@ interface Draft {
     }
     .wide {
       grid-column: 1 / -1;
+    }
+    .kinds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 18px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .kind {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .kind input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--pq-accent-fill);
     }
     .summary {
       margin: 0;
@@ -282,8 +317,32 @@ export class SchedulesPanel {
     this.draft = { ...this.draft, frequency: value, period: DEFAULT_PERIOD[value] };
   }
 
-  protected kindLabel(kind: string): string {
-    return this.kinds().find((k) => k.value === kind)?.label ?? kind;
+  protected hasAll(kinds: readonly ReportKindEnum[]): boolean {
+    return this.schedulable().every((k) => kinds.includes(k.value));
+  }
+
+  protected toggleAll(): void {
+    const kinds = this.hasAll(this.draft.kinds) ? [] : this.schedulable().map((k) => k.value);
+    this.draft = { ...this.draft, kinds };
+  }
+
+  protected toggleKind(kind: ReportKindEnum): void {
+    const chosen = this.draft.kinds;
+    const kinds = chosen.includes(kind) ? chosen.filter((k) => k !== kind) : [...chosen, kind];
+    this.draft = { ...this.draft, kinds };
+  }
+
+  protected kindsOf(s: ReportSchedule): ReportKindEnum[] {
+    return s.kinds ?? (s.kind ? [s.kind] : []);
+  }
+
+  /** « Tous les rapports », or the chosen ones in the order of the page. */
+  protected kindsLabel(kinds: readonly ReportKindEnum[]): string {
+    if (this.hasAll(kinds)) return 'Tous les rapports';
+    return this.schedulable()
+      .filter((k) => kinds.includes(k.value))
+      .map((k) => k.label)
+      .join(', ');
   }
 
   protected recipientsOf(s: ReportSchedule): string {
@@ -313,13 +372,14 @@ export class SchedulesPanel {
   }
 
   protected summary(d: Draft): string {
-    return `${this.kindLabel(d.kind)} : ${this.when(d)}.`;
+    if (!d.kinds.length) return 'Choisissez au moins un rapport.';
+    return `${this.kindsLabel(d.kinds)} : ${this.when(d)}.`;
   }
 
   protected edit(s: ReportSchedule): void {
     this.editing.set(s.id);
     this.draft = {
-      kind: s.kind,
+      kinds: this.kindsOf(s),
       frequency: s.frequency,
       weekday: s.weekday ?? 0,
       day_of_month: s.day_of_month ?? 1,
@@ -340,7 +400,7 @@ export class SchedulesPanel {
       .map((r) => r.trim())
       .filter(Boolean);
     const body = {
-      kind: this.draft.kind,
+      kinds: this.draft.kinds,
       frequency: this.draft.frequency,
       weekday: Number(this.draft.weekday),
       day_of_month: Number(this.draft.day_of_month),
@@ -380,8 +440,8 @@ export class SchedulesPanel {
   protected async remove(s: ReportSchedule): Promise<void> {
     if (
       !(await this.confirm.ask({
-        title: `Supprimer l'envoi « ${this.kindLabel(s.kind)} » ?`,
-        message: 'Le rapport ne sera plus envoyé par e-mail.',
+        title: `Supprimer l'envoi « ${this.kindsLabel(this.kindsOf(s))} » ?`,
+        message: 'Plus aucun e-mail ne partira pour cet envoi.',
         action: 'Supprimer',
         danger: true,
       }))
@@ -392,7 +452,7 @@ export class SchedulesPanel {
 
   private empty(): Draft {
     return {
-      kind: 'punctuality',
+      kinds: ['punctuality'],
       frequency: 'monthly',
       weekday: 0,
       day_of_month: 1,
