@@ -35,7 +35,8 @@ _LINK = re.compile(r"https?://[^\s\"'<>]+")
 
 def links_of(message: EmailMessage) -> list[str]:
     bodies = [str(message.body or "")]
-    bodies += [str(content) for content, _ in getattr(message, "alternatives", [])]
+    if not _LINK.search(bodies[0]):  # otherwise the HTML version only repeats them
+        bodies += [str(content) for content, _ in getattr(message, "alternatives", [])]
     seen: dict[str, None] = {}
     for body in bodies:
         for link in _LINK.findall(body):
