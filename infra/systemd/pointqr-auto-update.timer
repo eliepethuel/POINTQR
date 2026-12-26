@@ -1,10 +1,11 @@
 [Unit]
-Description=PointQR: look for a new release every 10 minutes
+Description=PointQR: look for a new release every minute
 
 [Timer]
 OnBootSec=5min
-OnUnitActiveSec=10min
-RandomizedDelaySec=60
+OnUnitActiveSec=1min
+# The default accuracy (1 min) would let systemd double the wait.
+AccuracySec=5s
 
 [Install]
 WantedBy=timers.target
