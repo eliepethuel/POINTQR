@@ -104,11 +104,19 @@ class ReportJobViewSet(
 
 
 class ReportScheduleSerializer(serializers.ModelSerializer[ReportSchedule]):
+    kinds = serializers.ListField(
+        child=serializers.ChoiceField(choices=ReportJob.Kind.choices),
+        allow_empty=False,
+        required=False,
+        help_text="Rapports joints à l'e-mail",
+    )
+
     class Meta:
         model = ReportSchedule
         fields = [
             "id",
             "kind",
+            "kinds",
             "frequency",
             "weekday",
             "day_of_month",
@@ -121,6 +129,8 @@ class ReportScheduleSerializer(serializers.ModelSerializer[ReportSchedule]):
         ]
         read_only_fields = ["last_sent_at", "next_period"]
         extra_kwargs = {
+            # Still accepted alone, from an installed application not updated yet.
+            "kind": {"required": False},
             "weekday": {"min_value": 0, "max_value": 6},
             "day_of_month": {"min_value": 0, "max_value": 28},
             "hour": {"min_value": 0, "max_value": 23},
@@ -154,6 +164,22 @@ class ReportScheduleSerializer(serializers.ModelSerializer[ReportSchedule]):
         if value in (ReportJob.Kind.FULL_EXPORT, ReportJob.Kind.BADGES):
             raise serializers.ValidationError("Ce document ne se programme pas.")
         return value
+
+    def validate_kinds(self, value: list[str]) -> list[str]:
+        chosen = {self.validate_kind(kind) for kind in value}
+        return [kind for kind in ReportJob.Kind.values if kind in chosen]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if "kinds" in attrs:
+            attrs["kind"] = attrs["kinds"][0]
+        elif "kind" in attrs:
+            attrs["kinds"] = [attrs["kind"]]
+        elif self.instance is None:
+            raise serializers.ValidationError({"kinds": "Choisissez au moins un rapport."})
+        return attrs
+
+    def to_representation(self, instance: ReportSchedule) -> dict[str, Any]:
+        return {**super().to_representation(instance), "kinds": instance.report_kinds}
 
     def validate_recipients(self, value: Any) -> list[str]:
         from django.core.validators import validate_email

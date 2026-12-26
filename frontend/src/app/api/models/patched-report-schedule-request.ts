@@ -11,6 +11,11 @@ export interface PatchedReportScheduleRequest {
   hour?: number;
   is_active?: boolean;
   kind?: ReportKindEnum;
+
+  /**
+   * Rapports joints à l'e-mail
+   */
+  kinds?: Array<ReportKindEnum>;
   period?: PeriodEnum | BlankEnum;
 
   /**

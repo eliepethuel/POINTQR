@@ -137,6 +137,64 @@ def test_scheduled_monthly_report_is_emailed(company_x):
         assert ReportJob.objects.filter(status="done").count() == 1
 
 
+ALL_KINDS = ["punctuality", "monthly_sheet", "payroll", "checkins"]
+
+
+def _send_on_december_first(company, **fields):
+    with tenant_context(company.id):
+        ReportSchedule.objects.create(
+            frequency="monthly", recipients=["drh@ministere-x.ci"], **fields
+        )
+    with time_machine.travel(datetime(2026, 12, 1, 8, 0, tzinfo=UTC), tick=False):
+        tasks.send_due()
+
+
+def test_the_chosen_reports_leave_in_one_email(company_x):
+    factories.AgentFactory(company=company_x)
+    _send_on_december_first(company_x, kind="punctuality", kinds=ALL_KINDS)
+    assert len(mail.outbox) == 1
+    names = [attachment[0] for attachment in mail.outbox[0].attachments]
+    assert [name.rsplit(".", 1)[1] for name in names] == ["xlsx", "pdf", "xlsx", "csv"]
+    assert "4 rapports" in mail.outbox[0].subject
+
+
+def test_a_failed_report_does_not_hold_back_the_others(company_x, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setitem(tasks.BUILDERS, "payroll", (broken, "xlsx"))
+    _send_on_december_first(company_x, kind="punctuality", kinds=["punctuality", "payroll"])
+    message = mail.outbox[0]
+    assert len(message.attachments) == 1
+    assert "pas pu être générés" in message.body
+    assert "Éléments variables de paie" in message.body
+
+
+def test_the_administrator_chooses_one_several_or_all_reports(hr_x, company_x):
+    url = "/api/v1/report-schedules/"
+    body = {"frequency": "weekly", "recipients": ["drh@ministere-x.ci"]}
+    created = hr_x.post(url, {**body, "kinds": ["checkins", "punctuality"]}, format="json")
+    assert created.status_code == 201, created.content
+    assert created.json()["kinds"] == ["punctuality", "checkins"]
+    one = f"{url}{created.json()['id']}/"
+    changed = hr_x.patch(one, {"kinds": ALL_KINDS}, format="json")
+    assert changed.json()["kinds"] == ALL_KINDS
+    paused = hr_x.patch(one, {"is_active": False}, format="json")
+    assert paused.json()["kinds"] == ALL_KINDS
+    for refused in ({}, {"kinds": []}, {"kinds": ["punctuality", "badges"]}, {"kinds": ["x"]}):
+        assert hr_x.post(url, {**body, **refused}, format="json").status_code == 400
+    # An application not updated yet still sends a single report.
+    old = hr_x.post(url, {**body, "kind": "payroll"}, format="json")
+    assert old.json()["kinds"] == ["payroll"]
+
+
+def test_a_schedule_older_than_the_choice_keeps_its_report(hr_x, company_x):
+    with tenant_context(company_x.id):
+        ReportSchedule.objects.create(kind="payroll", frequency="weekly", recipients=["a@b.ci"])
+    listed = hr_x.get("/api/v1/report-schedules/").json()["results"]
+    assert [row["kinds"] for row in listed] == [["payroll"]]
+
+
 def _due(**fields):
     schedule = ReportSchedule(kind="punctuality", recipients=["a@b.ci"], **fields)
     return lambda when: tasks.is_due(schedule, when)

@@ -62,7 +62,10 @@ class ReportSchedule(TenantModel):
         MONTH_TO_DATE = "month_to_date", "Le mois en cours (jusqu'à la veille)"
         LAST_30_DAYS = "last_30_days", "Les 30 derniers jours"
 
+    #: First report of the e-mail. Rows older than ``kinds`` only have this one.
     kind = models.CharField(max_length=20, choices=ReportJob.Kind.choices)
+    #: Every report attached to the e-mail; read it through ``report_kinds``.
+    kinds = models.JSONField(default=list, db_default=[], blank=True)
     frequency = models.CharField(max_length=10, choices=Frequency.choices)
     #: Weekly: 0 = Monday … 6 = Sunday.
     weekday = models.PositiveSmallIntegerField(default=0)
@@ -78,3 +81,7 @@ class ReportSchedule(TenantModel):
     class Meta:
         verbose_name = "rapport programmé"
         ordering = ["kind"]
+
+    @property
+    def report_kinds(self) -> list[str]:
+        return self.kinds or [self.kind]
