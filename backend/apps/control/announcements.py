@@ -105,20 +105,18 @@ def active_banners(company_id: Any) -> list[Announcement]:
 
 
 def _email(users: list[Any], announcement: Announcement) -> None:
-    from django.conf import settings
-    from django.core.mail import send_mail
+    from common.emails import app_url, build_email
 
     recipients = sorted({u.email for u in users if u.email})
     if not recipients:
         return
     try:
-        send_mail(
+        build_email(
             f"[PointQR] {announcement.title}",
             announcement.body,
-            settings.DEFAULT_FROM_EMAIL,
             recipients,
-            fail_silently=False,
-        )
+            button=("Ouvrir PointQR", app_url("/connexion")),
+        ).send()
     except Exception:  # an e-mail failure never stops the in-app announcement
         import logging
 
