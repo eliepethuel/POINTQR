@@ -52,12 +52,23 @@ export const routes: Routes = [
       import('./features/signup/signup-confirm-page').then((m) => m.SignupConfirmPage),
   },
   {
+    path: 'inscription/confirmer/:code',
+    title: "Confirmation de l'inscription · PointQR",
+    loadComponent: () =>
+      import('./features/signup/signup-confirm-page').then((m) => m.SignupConfirmPage),
+  },
+  {
     path: 'rejoindre',
     title: 'Rejoindre mon entreprise · PointQR',
     loadComponent: () => import('./features/join/join-page').then((m) => m.JoinPage),
   },
   {
     path: 'rejoindre/confirmer',
+    title: 'Confirmer mon adhésion · PointQR',
+    loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
+  },
+  {
+    path: 'rejoindre/confirmer/:code',
     title: 'Confirmer mon adhésion · PointQR',
     loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
   },
@@ -86,6 +97,11 @@ export const routes: Routes = [
   },
   {
     path: 'activation',
+    title: 'Choisir mon mot de passe · PointQR',
+    loadComponent: () => import('./features/auth/activation-page').then((m) => m.ActivationPage),
+  },
+  {
+    path: 'activation/:company/:code',
     title: 'Choisir mon mot de passe · PointQR',
     loadComponent: () => import('./features/auth/activation-page').then((m) => m.ActivationPage),
   },

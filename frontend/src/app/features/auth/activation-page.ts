@@ -13,6 +13,7 @@ import { Api } from '../../api/api';
 import { authActivationCheck } from '../../api/fn/auth/auth-activation-check';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { linkCode } from '../../core/routing/link-code';
 import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
 import { RevealPassword } from '../../shared/ui/reveal-password';
 import { AuthLayout } from './auth-layout';
@@ -87,10 +88,12 @@ export class ActivationPage {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
-  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly route = inject(ActivatedRoute).snapshot;
 
-  private readonly company = this.query.get('entreprise') ?? '';
-  private readonly token = this.query.get('jeton') ?? '';
+  // /activation/ENTREPRISE/code; the query parameters are those of the links sent before.
+  private readonly company =
+    this.route.paramMap.get('company') ?? this.route.queryParamMap.get('entreprise') ?? '';
+  private readonly token = linkCode(this.route);
   protected readonly hasLink = Boolean(this.company && this.token);
   protected readonly passwordAccepted = passwordAccepted;
   protected password = '';

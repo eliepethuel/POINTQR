@@ -46,7 +46,7 @@ def _sign_up(client, capture, **changes):
 
 
 def _link_token() -> str:
-    found = re.search(r"jeton=([\w-]+)", mail.outbox[-1].body)
+    found = re.search(r"/inscription/confirmer/(\w+)", mail.outbox[-1].body)
     assert found, mail.outbox[-1].body
     return found.group(1)
 
@@ -64,7 +64,7 @@ def test_sign_up_creates_a_pending_company_and_emails_a_link(
     signup = Signup.objects.get(company=company)
     assert signup.email == "awa.kone@palmiers.ci"
     assert signup.terms_version and signup.dpa_version and signup.accepted_at  # ENF-24
-    assert len(mail.outbox) == 1 and "/inscription/confirmer?jeton=" in mail.outbox[0].body
+    assert len(mail.outbox) == 1 and "/inscription/confirmer/" in mail.outbox[0].body
     with tenant_context(company.id):
         owner = User.objects.get(company=company)
     assert owner.roles == [Role.OWNER] and owner.username == "awa.kone@palmiers.ci"

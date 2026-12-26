@@ -133,7 +133,7 @@ def test_an_address_of_the_trusted_domain_is_validated_after_confirmation(
     code = _code(admin_x, email_domain="@Palmiers.ci")["code"]
     res = _join(anon, company_x, code, django_capture_on_commit_callbacks, email="awa@palmiers.ci")
     assert res.json()["state"] == "confirm_email"
-    token = re.search(r"jeton=([\w:.-]+)", mail.outbox[-1].body).group(1)
+    token = re.search(r"/rejoindre/confirmer/(\w+)", mail.outbox[-1].body).group(1)
     done = anon.post("/api/v1/auth/join/confirm/", {"token": token}, format="json")
     assert done.status_code == 200 and done.json()["status"] == "active"
 
@@ -143,3 +143,12 @@ def test_an_existing_member_cannot_join_twice(anon, admin_x, company_x):
     _join(anon, company_x, code)
     again = _join(anon, company_x, code)
     assert again.status_code == 409 and again.json()["code"] == "already_member"
+
+
+def test_links_sent_before_the_short_ones_still_work():
+    from django.core import signing
+
+    from apps.accounts import joining
+
+    token = signing.dumps({"c": "company", "a": "agent"}, salt=joining.CONFIRM_SALT)
+    assert joining._signed_link(token) == {"c": "company", "a": "agent"}
