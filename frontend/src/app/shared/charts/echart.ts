@@ -19,6 +19,14 @@ import { MotionService } from '../motion/motion-service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #host class="chart" role="img" [attr.aria-label]="label()"></div>`,
   styles: `
+    /* Its width comes from the page, never from the canvas: a window made narrower would
+       otherwise be pushed wide by the drawing it already holds. */
+    :host {
+      display: block;
+      height: 100%;
+      min-width: 0;
+      contain: inline-size;
+    }
     .chart {
       width: 100%;
       height: 100%;
