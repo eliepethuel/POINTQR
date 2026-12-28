@@ -1372,3 +1372,99 @@ input[type='range']::-moz-range-thumb {
   background: var(--pq-accent-soft);
   color: var(--pq-text);
 }
+
+/* On / off, for a setting that applies as a whole. */
+.pq-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.pq-switch input[type='checkbox'] {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: 8px;
+  background: var(--pq-surface-2);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color var(--pq-dur-fast) ease,
+    border-color var(--pq-dur-fast) ease;
+}
+.pq-switch input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 28%;
+  background: var(--pq-text-muted);
+  opacity: 1;
+  clip-path: none;
+  transform: none;
+  transition:
+    transform var(--pq-dur-base) var(--pq-ease-out-expo),
+    background-color var(--pq-dur-fast) ease;
+}
+.pq-switch input[type='checkbox']:checked {
+  border-color: var(--pq-accent-fill);
+  background: var(--pq-accent-fill);
+}
+.pq-switch input[type='checkbox']:checked::before {
+  background: #fff;
+  transform: translateX(18px);
+}
+.pq-switch input[type='checkbox']::after {
+  content: none;
+}
+
+/* A list whose rows open something: what it is, one line about it, its state. */
+.pq-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pq-rows > li {
+  border-top: 1px solid var(--pq-border);
+}
+.pq-rows > li:first-child {
+  border-top: 0;
+}
+.pq-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: 100%;
+  padding: 14px 10px;
+  border: 0;
+  border-radius: var(--pq-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.pq-row {
+  cursor: pointer;
+  transition: background-color var(--pq-dur-fast) ease;
+}
+button.pq-row:hover {
+  background: var(--pq-hover);
+}
+.pq-row-main {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pq-row small {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
