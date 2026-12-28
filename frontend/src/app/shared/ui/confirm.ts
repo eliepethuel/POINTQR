@@ -6,9 +6,11 @@ import {
   afterNextRender,
   effect,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
+import { LucideCircleQuestionMark, LucideTriangleAlert } from '@lucide/angular';
 
 export interface ConfirmOptions {
   readonly title: string;
@@ -54,11 +56,19 @@ export class ConfirmService {
 /** Single host, in the root component: a native modal dialog (focus kept inside, Escape closes). */
 @Component({
   selector: 'pq-confirm-host',
+  imports: [LucideCircleQuestionMark, LucideTriangleAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog aria-labelledby="pq-confirm-title" (close)="confirm.settle(null)">
-      @if (confirm.pending(); as p) {
+      @if (shown(); as p) {
         <form method="dialog" (submit)="accept($event)">
+          <span class="pq-tile" [attr.data-tone]="p.danger ? 'danger' : null" aria-hidden="true">
+            @if (p.danger) {
+              <svg lucideTriangleAlert [size]="20"></svg>
+            } @else {
+              <svg lucideCircleQuestionMark [size]="20"></svg>
+            }
+          </span>
           <h2 id="pq-confirm-title">{{ p.title }}</h2>
           @if (p.message) {
             <p>{{ p.message }}</p>
@@ -95,13 +105,37 @@ export class ConfirmService {
       background: var(--pq-raised);
       color: var(--pq-text);
       box-shadow: var(--pq-shadow);
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      transition:
+        opacity 160ms ease,
+        transform 160ms ease-in,
+        overlay 160ms allow-discrete,
+        display 160ms allow-discrete;
     }
     dialog[open] {
-      animation: rise var(--pq-dur-base) var(--pq-ease-out-expo) both;
+      opacity: 1;
+      transform: none;
+      transition-duration: 280ms;
+      transition-timing-function: var(--pq-ease-out-expo);
+      @starting-style {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
     }
     dialog::backdrop {
       background: var(--pq-scrim);
-      animation: fade var(--pq-dur-fast) ease both;
+      opacity: 0;
+      transition:
+        opacity 180ms ease,
+        overlay 180ms allow-discrete,
+        display 180ms allow-discrete;
+    }
+    dialog[open]::backdrop {
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
     }
     form {
       display: grid;
@@ -141,25 +175,19 @@ export class ConfirmService {
         min-height: 48px;
       }
     }
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: perspective(900px) translateY(20px) rotateX(-18deg);
-      }
-    }
-    @keyframes fade {
-      from {
-        opacity: 0;
-      }
-    }
     :host-context([data-motion='reduced']) dialog,
     :host-context([data-motion='reduced']) dialog::backdrop {
-      animation: none;
+      transition: none;
     }
   `,
 })
 export class ConfirmHost {
   protected readonly confirm = inject(ConfirmService);
+  /** The last question stays readable while the dialog goes away. */
+  protected readonly shown = linkedSignal<Pending | null, Pending | null>({
+    source: this.confirm.pending,
+    computation: (next, previous) => next ?? previous?.value ?? null,
+  });
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
 
