@@ -32,6 +32,7 @@ export class EChart {
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   private readonly motion = inject(MotionService);
   private chart: ECharts | null = null;
+  private shape = '';
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -75,14 +76,21 @@ export class EChart {
 
   private render(): void {
     if (!this.chart) return;
+    // Same drawing, other figures: the marks slide to their new place instead of starting over.
+    const shape = JSON.stringify(
+      [this.options()['series']].flat().map((s) => (s as { type?: string } | undefined)?.type),
+    );
+    const redraw = shape !== this.shape;
+    this.shape = shape;
     this.chart.setOption(
       {
         animation: !this.motion.reduced(),
-        animationDuration: 450,
+        animationDuration: 800,
+        animationDurationUpdate: 500,
         animationEasing: 'cubicOut',
         ...this.options(),
       },
-      true,
+      redraw,
     );
   }
 }
