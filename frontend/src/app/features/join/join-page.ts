@@ -14,6 +14,7 @@ import { authJoin } from '../../api/fn/auth/auth-join';
 import { authJoinCheck } from '../../api/fn/auth/auth-join-check';
 import type { JoinResult } from '../../api/models/join-result';
 import { problemMessage } from '../../core/http/problem';
+import { unitLabel } from '../../shared/org-unit';
 import { RevealPassword } from '../../shared/ui/reveal-password';
 import { AuthLayout } from '../auth/auth-layout';
 
@@ -36,10 +37,15 @@ import { AuthLayout } from '../auth/auth-layout';
             heures : votre accès sera activé aussitôt.
           </p>
         } @else {
-          <h1 id="join-title">Demande envoyée</h1>
+          <h1 id="join-title">Bienvenue {{ firstNames }} !</h1>
           <p class="lead">
-            Un administrateur de {{ info.value()?.company }} va valider votre adhésion. Vous
-            recevrez un e-mail ; vous pourrez alors pointer.
+            Votre demande est envoyée. Un administrateur de {{ info.value()?.company }} va valider
+            votre adhésion. Vous recevrez un e-mail ; vous pourrez alors pointer.
+          </p>
+        }
+        @if (d.org_unit) {
+          <p class="unit">
+            Votre {{ unitLabel(d.org_unit_kind) }} : <strong>{{ d.org_unit }}</strong>
           </p>
         }
         <p class="lead">
@@ -90,6 +96,11 @@ import { AuthLayout } from '../auth/auth-layout';
         </button>
       } @else if (info.value(); as i) {
         <h1 id="join-title">Rejoindre {{ i.company }}</h1>
+        @if (i.org_unit) {
+          <p class="unit">
+            Votre {{ unitLabel(i.org_unit_kind) }} : <strong>{{ i.org_unit }}</strong>
+          </p>
+        }
         <p class="lead">
           Créez votre accès PointQR. Un administrateur validera votre adhésion avant votre premier
           pointage.
@@ -184,13 +195,25 @@ import { AuthLayout } from '../auth/auth-layout';
       }
     </pq-auth-layout>
   `,
+  styles: `
+    .unit {
+      margin: 0;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--pq-accent-soft);
+      color: var(--pq-text);
+    }
+  `,
 })
 export class JoinPage {
   private readonly api = inject(Api);
-  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  protected readonly unitLabel = unitLabel;
 
-  protected companyCode = this.query.get('entreprise') ?? '';
-  protected code = this.query.get('code') ?? '';
+  /** « /rejoindre/ENTREPRISE/CODE », or « ?entreprise=…&code=… » in the older links. */
+  protected companyCode =
+    this.route.paramMap.get('company') ?? this.route.queryParamMap.get('entreprise') ?? '';
+  protected code = this.route.paramMap.get('code') ?? this.route.queryParamMap.get('code') ?? '';
   protected readonly manual = signal(!(this.companyCode && this.code));
   private readonly codes = signal({ company: this.companyCode, code: this.code });
 

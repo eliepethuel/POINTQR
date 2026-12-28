@@ -5,6 +5,7 @@ import { Api } from '../../api/api';
 import { authJoinConfirm } from '../../api/fn/auth/auth-join-confirm';
 import { problemMessage } from '../../core/http/problem';
 import { linkCode } from '../../core/routing/link-code';
+import { unitLabel } from '../../shared/org-unit';
 import { AuthLayout } from '../auth/auth-layout';
 
 /** The address of the trusted domain is confirmed: the access is validated (RG-19). */
@@ -25,6 +26,11 @@ import { AuthLayout } from '../auth/auth-layout';
           <h1 id="jc-title">Adresse confirmée</h1>
           <p class="lead">Un administrateur va valider votre adhésion.</p>
         }
+        @if (r.org_unit) {
+          <p class="lead">
+            Votre {{ unitLabel(r.org_unit_kind) }} : <strong>{{ r.org_unit }}</strong>
+          </p>
+        }
         <a
           class="pq-btn pq-btn-primary submit"
           routerLink="/connexion"
@@ -40,6 +46,7 @@ import { AuthLayout } from '../auth/auth-layout';
 })
 export class JoinConfirmPage {
   private readonly api = inject(Api);
+  protected readonly unitLabel = unitLabel;
   private readonly token = linkCode(inject(ActivatedRoute).snapshot);
   protected readonly result = resource({
     loader: () =>
