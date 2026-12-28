@@ -17,7 +17,7 @@
       <span
         class="pq-badge"
         [class.pq-badge-success]="s.status === 'active'"
-        [class.pq-badge-highlight]="s.status === 'trial' || s.status === 'grace'"
+        [class.pq-badge-pending]="s.status === 'trial' || s.status === 'grace'"
         [class.pq-badge-danger]="
           s.status === 'read_only' || s.status === 'none' || s.status === 'archived'
         "

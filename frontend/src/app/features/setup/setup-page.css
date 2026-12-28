@@ -120,5 +120,5 @@ h2 {
   font-size: clamp(1.75rem, 9vw, 2.5rem);
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: var(--pq-highlight);
+  color: var(--pq-warning);
 }

@@ -46,7 +46,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                 <td>
                   <span
                     class="pq-badge"
-                    [class.pq-badge-highlight]="r.status === 'grace'"
+                    [class.pq-badge-pending]="r.status === 'grace'"
                     [class.pq-badge-danger]="r.status === 'read_only'"
                     >{{ labels[r.status] ?? r.status }}</span
                   >

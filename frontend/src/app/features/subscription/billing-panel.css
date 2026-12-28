@@ -86,7 +86,7 @@ h4 {
   stroke-linejoin: round;
 }
 .sandbox {
-  border: 1px dashed var(--pq-highlight);
+  border: 1px dashed var(--pq-warning);
   display: flex;
   flex-wrap: wrap;
   gap: 12px;

@@ -66,8 +66,8 @@
   color: var(--pq-danger);
 }
 [data-status^='pending'] {
-  background: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
-  color: var(--pq-highlight);
+  background: var(--pq-warning-soft);
+  color: var(--pq-warning);
 }
 .form {
   display: grid;

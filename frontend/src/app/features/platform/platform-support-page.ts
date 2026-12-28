@@ -115,7 +115,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                   <span
                     class="pq-badge"
                     [class.pq-badge-danger]="t.priority === 'critical'"
-                    [class.pq-badge-highlight]="t.priority === 'high'"
+                    [class.pq-badge-pending]="t.priority === 'high'"
                     >{{ priority(t.priority) }}</span
                   >
                 </td>

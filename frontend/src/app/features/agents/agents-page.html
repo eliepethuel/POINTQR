@@ -72,7 +72,7 @@
         <span>
           <!-- The state that matters first: a newcomer waits for validation (Adhésions). -->
           @if (agent.status === 'pending') {
-            <span class="pq-badge pq-badge-highlight" title="À valider dans Adhésions"
+            <span class="pq-badge pq-badge-pending" title="À valider dans Adhésions"
               >en attente</span
             >
           } @else if (agent.status === 'inactive') {

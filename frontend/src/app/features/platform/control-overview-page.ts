@@ -304,7 +304,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       color: var(--pq-danger);
     }
     .warn {
-      color: var(--pq-highlight);
+      color: var(--pq-warning);
     }
     .grid {
       display: grid;

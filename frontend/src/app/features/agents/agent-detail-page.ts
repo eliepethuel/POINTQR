@@ -176,8 +176,8 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
     }
     [data-status='late'],
     [data-status='incomplete'] {
-      background: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
-      color: var(--pq-highlight);
+      background: var(--pq-warning-soft);
+      color: var(--pq-warning);
     }
     [data-status='absent'] {
       background: color-mix(in srgb, var(--pq-danger) 14%, transparent);

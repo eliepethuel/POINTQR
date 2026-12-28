@@ -273,7 +273,7 @@ import {
       border-left-color: var(--pq-danger);
     }
     .day[data-status='incomplete'] {
-      border-left-color: var(--pq-highlight);
+      border-left-color: var(--pq-warning);
     }
     .day[data-status='late_justified'],
     .day[data-status='absent_justified'] {
@@ -380,7 +380,7 @@ import {
       font-size: 0.8125rem;
     }
     .warn {
-      color: var(--pq-highlight);
+      color: var(--pq-warning);
     }
     .bad {
       color: var(--pq-danger);

@@ -183,7 +183,7 @@ const AUDIENCES: Record<string, string> = {
                       {{ a.recipients }} destinataire(s)</small
                     >
                   } @else {
-                    <span class="pq-badge pq-badge-highlight">Brouillon</span>
+                    <span class="pq-badge pq-badge-pending">Brouillon</span>
                   }
                 </td>
                 <td>

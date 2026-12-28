@@ -48,7 +48,7 @@ const LABELS: Record<Key, string> = {
           <header>
             <h2>{{ label(key) }}</h2>
             @if (st[key]?.has_unpublished_changes) {
-              <span class="pq-badge pq-badge-highlight">Brouillon non publié</span>
+              <span class="pq-badge pq-badge-pending">Brouillon non publié</span>
             } @else if (st[key]?.published_at) {
               <span class="pq-badge pq-badge-success"
                 >Publié le {{ st[key]?.published_at | date: 'dd/MM/yyyy HH:mm' }}</span

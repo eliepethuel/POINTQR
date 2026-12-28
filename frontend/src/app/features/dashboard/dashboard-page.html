@@ -227,7 +227,7 @@
             <span class="k-dot" [class.on]="kiosk.online" aria-hidden="true"></span>
             <span class="k-name">{{ kiosk.name }}</span>
             @if (kiosk.pending) {
-              <span class="pq-badge pq-badge-highlight">{{ kiosk.pending }} en attente</span>
+              <span class="pq-badge pq-badge-pending">{{ kiosk.pending }} en attente</span>
             }
             <span class="muted">{{ kiosk.online ? 'en ligne' : 'hors ligne' }}</span>
           </p>

@@ -196,7 +196,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
       margin: 6px 0;
       font-size: clamp(2rem, 11vw, 3rem);
       letter-spacing: 0.2em;
-      color: var(--pq-highlight);
+      color: var(--pq-warning);
     }
     .grid {
       display: grid;

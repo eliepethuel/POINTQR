@@ -39,7 +39,7 @@ h2 {
   font-size: 2rem;
   font-weight: 700;
   letter-spacing: 0.15em;
-  color: var(--pq-highlight);
+  color: var(--pq-warning);
 }
 .show .pq-input {
   width: 100%;

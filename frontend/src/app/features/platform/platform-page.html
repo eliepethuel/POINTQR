@@ -57,7 +57,7 @@
               @if (company.current_subscription; as sub) {
                 <strong>{{ sub.offer.name }}</strong>
                 @if (sub.status === 'trial') {
-                  <span class="pq-badge pq-badge-highlight">essai</span>
+                  <span class="pq-badge pq-badge-pending">essai</span>
                 }
                 <br /><span class="muted"
                   >{{ limitOf(sub.max_agents) }} agents ·
@@ -75,7 +75,7 @@
               <span
                 class="pq-badge"
                 [class.pq-badge-success]="company.status === 'active'"
-                [class.pq-badge-highlight]="company.status === 'pending'"
+                [class.pq-badge-pending]="company.status === 'pending'"
                 [class.pq-badge-danger]="
                   company.status === 'suspended' || company.status === 'archived'
                 "

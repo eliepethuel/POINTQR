@@ -228,7 +228,7 @@
               <span
                 class="pq-badge"
                 [class.pq-badge-success]="p.status === 'paid'"
-                [class.pq-badge-highlight]="p.status === 'pending'"
+                [class.pq-badge-pending]="p.status === 'pending'"
                 [class.pq-badge-danger]="p.status === 'failed'"
                 >{{ statuses[p.status] }}</span
               >

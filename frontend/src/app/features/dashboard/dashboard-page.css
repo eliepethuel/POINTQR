@@ -212,7 +212,7 @@ button.stat:not(:disabled):hover {
   background: var(--pq-success);
 }
 .key.late {
-  background: var(--pq-highlight);
+  background: var(--pq-warning);
 }
 .key.absent {
   background: none;
