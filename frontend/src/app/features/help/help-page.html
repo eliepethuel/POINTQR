@@ -1,4 +1,8 @@
-<pq-page-header title="Aide" eyebrow="Aide" />
+<pq-page-header
+  title="Aide"
+  eyebrow="Aide"
+  subtitle="Une réponse rapide, ou un message à l'équipe PointQR."
+/>
 
 <div class="layout">
   <section class="pq-card block" aria-labelledby="write-title">
@@ -73,15 +77,18 @@
 
   <section class="pq-card block" aria-labelledby="faq-title">
     <h2 id="faq-title">Réponses rapides</h2>
-    <p class="pq-hint">
-      Tous les guides, étape par étape :
-      <a routerLink="/app/guides">ouvrir le centre de guides</a>.
-    </p>
     @for (item of faq; track item.question) {
-      <details>
+      <details class="pq-accordion">
         <summary>{{ item.question }}</summary>
         <p>{{ item.answer }}</p>
       </details>
     }
+    <a class="more" routerLink="/app/guides">
+      <span class="pq-tile" aria-hidden="true"><svg lucideBookOpen [size]="19"></svg></span>
+      <span
+        ><strong>Tous les guides</strong><small>Étape par étape, pour chaque situation</small></span
+      >
+      <svg lucideArrowRight [size]="18" aria-hidden="true"></svg>
+    </a>
   </section>
 </div>

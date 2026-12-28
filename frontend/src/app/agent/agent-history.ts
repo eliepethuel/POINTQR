@@ -14,6 +14,8 @@ import { Api } from '../api/api';
 import { meExport } from '../api/fn/me/me-export';
 import { meHistory } from '../api/fn/me/me-history';
 import { DashboardSocket } from '../core/realtime/dashboard-socket';
+import { CountUp } from '../shared/motion';
+import { EmptyState } from '../shared/ui/empty-state';
 import { Skeleton } from '../shared/ui/skeleton';
 import {
   DAY_STATUS,
@@ -34,7 +36,7 @@ import {
  */
 @Component({
   selector: 'pq-agent-history',
-  imports: [DatePipe, LucideChevronDown, Skeleton],
+  imports: [CountUp, EmptyState, DatePipe, LucideChevronDown, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="history">
@@ -54,16 +56,15 @@ import {
       @if (history.isLoading() && !history.hasValue()) {
         <pq-skeleton [rows]="6" />
       } @else if (history.error()) {
-        <p class="pq-error-text center" role="alert">
-          Historique indisponible pour le moment.
-          <button type="button" class="link" (click)="history.reload()">Réessayer</button>
-        </p>
+        <pq-empty-state title="Historique indisponible" message="Vérifiez votre réseau.">
+          <button type="button" class="pq-btn" (click)="history.reload()">Réessayer</button>
+        </pq-empty-state>
       } @else {
         @let s = summary();
         <dl class="totals">
           <div>
             <dt>Jours travaillés</dt>
-            <dd class="pq-mono">{{ s.worked }}</dd>
+            <dd class="pq-mono" [pqCountUp]="s.worked"></dd>
           </div>
           <div>
             <dt>Heures</dt>
@@ -71,7 +72,7 @@ import {
           </div>
           <div>
             <dt>Retards</dt>
-            <dd class="pq-mono" [class.bad]="s.late">
+            <dd class="pq-mono" [class.warn]="s.late">
               {{ s.late }}
               @if (s.lateMinutes) {
                 <small>{{ hours(s.lateMinutes) }}</small>
@@ -133,7 +134,7 @@ import {
                       @if (w.late_minutes) {
                         <div>
                           <dt>Retard</dt>
-                          <dd class="pq-mono bad">{{ hours(w.late_minutes) }}</dd>
+                          <dd class="pq-mono warn">{{ hours(w.late_minutes) }}</dd>
                         </div>
                       }
                       @if (w.early_leave_minutes) {
@@ -193,7 +194,12 @@ import {
               }
             </li>
           } @empty {
-            <li class="muted center">Aucun pointage sur cette période.</li>
+            <li>
+              <pq-empty-state
+                title="Aucun pointage"
+                message="Rien n'a été enregistré sur cette période."
+              />
+            </li>
           }
         </ol>
 
@@ -264,16 +270,16 @@ import {
       overflow: hidden;
       border-left: 4px solid var(--pq-border);
     }
-    /* On time in green, late in red; the day's name stays in the normal text colour. */
+    /* The same tones as everywhere: on time green, late amber, absent coral. */
     .day[data-status='present'] {
       border-left-color: var(--pq-success);
     }
-    .day[data-status='late'],
     .day[data-status='absent'] {
       border-left-color: var(--pq-danger);
     }
+    .day[data-status='late'],
     .day[data-status='incomplete'] {
-      border-left-color: var(--pq-highlight);
+      border-left-color: var(--pq-warning);
     }
     .day[data-status='late_justified'],
     .day[data-status='absent_justified'] {
@@ -283,7 +289,10 @@ import {
       background: color-mix(in srgb, var(--pq-success) 16%, transparent);
       color: var(--pq-success);
     }
-    .day[data-status='late'] .badge,
+    .day[data-status='late'] .badge {
+      background: color-mix(in srgb, var(--pq-warning) 16%, transparent);
+      color: var(--pq-warning);
+    }
     .day[data-status='absent'] .badge {
       background: color-mix(in srgb, var(--pq-danger) 16%, transparent);
       color: var(--pq-danger);
@@ -339,6 +348,13 @@ import {
       gap: 10px;
       padding: 0 14px 14px;
       border-top: 1px solid var(--pq-border);
+      animation: day-open var(--pq-dur-base) var(--pq-ease-out-expo);
+    }
+    @keyframes day-open {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
     }
     .facts {
       display: grid;
@@ -380,24 +396,13 @@ import {
       font-size: 0.8125rem;
     }
     .warn {
-      color: var(--pq-highlight);
+      color: var(--pq-warning);
     }
     .bad {
       color: var(--pq-danger);
     }
     .muted {
       color: var(--pq-text-muted);
-    }
-    .center {
-      text-align: center;
-    }
-    .link {
-      border: 0;
-      background: none;
-      color: var(--pq-accent-text);
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
     }
     .actions {
       display: grid;

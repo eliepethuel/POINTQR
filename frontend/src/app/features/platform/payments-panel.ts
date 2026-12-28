@@ -11,6 +11,7 @@ import type { Payment } from '../../api/models/payment';
 import { problemMessage } from '../../core/http/problem';
 import { fcfa } from '../../shared/offers';
 import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ConfirmService } from '../../shared/ui/confirm';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
@@ -18,26 +19,31 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
 /** Finance (EF-49, EF-61): transfers to check, then activated with their invoice. */
 @Component({
   selector: 'pq-payments-panel',
-  imports: [ResponsiveTable, DatePipe, FormsModule, EmptyState],
+  imports: [ResponsiveTable, DatePipe, FormsModule, EmptyState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <div class="pq-segmented filters" role="group" aria-label="État">
+      @for (f of filters; track f.key) {
+        <button
+          type="button"
+          [attr.aria-pressed]="status() === f.key"
+          [class.on]="status() === f.key"
+          (click)="status.set(f.key)"
+        >
+          {{ f.label }}
+        </button>
+      }
+    </div>
     <section class="pq-card">
-      <div class="pq-segmented filters" role="tablist" aria-label="État">
-        @for (f of filters; track f.key) {
-          <button
-            type="button"
-            role="tab"
-            [attr.aria-selected]="status() === f.key"
-            [class.on]="status() === f.key"
-            (click)="status.set(f.key)"
-          >
-            {{ f.label }}
-          </button>
-        }
-      </div>
-      @if ((payments.value()?.results ?? []).length === 0) {
+      @if (payments.error()) {
+        <pq-empty-state title="Paiements indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="payments.reload()">Réessayer</button>
+        </pq-empty-state>
+      } @else if (!payments.hasValue()) {
+        <pq-skeleton [rows]="5" />
+      } @else if (!payments.value().results.length) {
         <pq-empty-state
-          title="Aucun paiement"
+          [title]="status() === 'pending' ? 'Rien à vérifier' : 'Aucun paiement'"
           message="Les commandes des clients apparaissent ici."
         />
       } @else {
@@ -53,7 +59,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
             </tr>
           </thead>
           <tbody>
-            @for (p of payments.value()?.results ?? []; track p.id) {
+            @for (p of payments.value().results; track p.id) {
               <tr>
                 <td class="pq-mono">
                   {{ p.reference }}<br /><span class="muted">{{
@@ -72,7 +78,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                 <td>
                   <strong>{{ fcfa(p.amount_ttc) }}</strong>
                 </td>
-                <td>{{ p.method }}</td>
+                <td>{{ methods[p.method] ?? p.method }}</td>
                 <td class="pq-row-actions">
                   @if (p.status === 'pending') {
                     <input
@@ -83,7 +89,7 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
                     />
                     <button
                       type="button"
-                      class="pq-btn pq-btn-sm pq-btn-primary"
+                      class="pq-btn pq-btn-sm pq-btn-approve"
                       (click)="confirm(p)"
                     >
                       Reçu
@@ -138,6 +144,14 @@ export class PaymentsPanel {
     { key: 'paid', label: 'Payés' },
     { key: '', label: 'Tous' },
   ];
+  protected readonly methods: Record<string, string> = {
+    transfer: 'Virement',
+    wave: 'Wave',
+    orange_money: 'Orange Money',
+    mtn_momo: 'MTN MoMo',
+    moov_money: 'Moov Money',
+    djamo: 'Djamo',
+  };
   protected readonly status = signal('pending');
   protected refs: Record<string, string> = {};
   protected readonly payments = resource({

@@ -94,14 +94,17 @@
       </form>
     }
 
-    @for (site of sites.value()?.results ?? []; track site.id; let i = $index) {
-      <article class="pq-card site" pqRevealOnScroll [revealIndex]="i">
-        <div>
+    @for (site of rows(); track site.id; let i = $index) {
+      <article class="pq-card pq-lift site" pqRevealOnScroll [revealIndex]="i">
+        <span class="pq-tile" aria-hidden="true"><svg lucideMapPin [size]="19"></svg></span>
+        <div class="about">
           <h3>{{ site.name }}</h3>
           <p class="muted">{{ site.address || 'Adresse non renseignée' }}</p>
           <p class="meta">
             <span class="pq-badge pq-badge-accent pq-mono">{{ site.radius_m }} m</span>
-            <span class="pq-badge">{{ site.agent_count ?? 0 }} agents</span>
+            <span class="pq-badge"
+              >{{ site.agent_count ?? 0 }} agent{{ (site.agent_count ?? 0) > 1 ? 's' : '' }}</span
+            >
           </p>
         </div>
         @if (canEdit()) {
@@ -119,7 +122,13 @@
         }
       </article>
     } @empty {
-      @if (!draft()) {
+      @if (sites.error()) {
+        <pq-empty-state title="Sites indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="sites.reload()">Réessayer</button>
+        </pq-empty-state>
+      } @else if (sites.isLoading()) {
+        <pq-skeleton [rows]="4" />
+      } @else if (!draft()) {
         <pq-empty-state
           title="Aucun site"
           message="Ajoutez le premier lieu de pointage de l'entreprise."

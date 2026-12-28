@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideCheck, LucideMinus } from '@lucide/angular';
 
 import { Api } from '../../api/api';
 import { offersPublic } from '../../api/fn/offers/offers-public';
@@ -16,7 +17,9 @@ import { subscriptionHistory } from '../../api/fn/subscription/subscription-hist
 import type { Limit } from '../../api/models/limit';
 import type { Offer } from '../../api/models/offer';
 import { Session } from '../../core/auth/session';
+import { CountUp } from '../../shared/motion';
 import { FEATURE_LABELS, RESOURCE_LABELS, capacityOf, limitOf, priceOf } from '../../shared/offers';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { BillingPanel } from './billing-panel';
 
@@ -32,7 +35,16 @@ const EVENT_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'pq-subscription-page',
-  imports: [DatePipe, PageHeader, BillingPanel, RouterLink],
+  imports: [
+    BillingPanel,
+    CountUp,
+    DatePipe,
+    EmptyState,
+    LucideCheck,
+    LucideMinus,
+    PageHeader,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subscription-page.html',
   styleUrl: './subscription-page.css',
@@ -57,6 +69,33 @@ export class SubscriptionPage {
   protected readonly limitOf = limitOf;
   protected readonly capacityOf = capacityOf;
 
+  /** ``value()`` throws while a resource is in error. */
+  protected readonly settings = computed(() =>
+    this.state.hasValue() ? this.state.value() : undefined,
+  );
+  protected readonly currentCode = computed(() => this.settings()?.offer?.code);
+  private readonly allOffers = computed(() =>
+    this.catalogue.hasValue() ? this.catalogue.value() : [],
+  );
+  protected readonly stateTone = computed(() => {
+    const status = this.settings()?.status;
+    if (status === 'active') return 'success';
+    return status === 'trial' || status === 'grace' ? 'pending' : 'danger';
+  });
+
+  /** « 24 900 FCFA » and « / mois », shown on two lines. */
+  protected priceParts(offer: Offer): [string, string] {
+    const [amount, ...period] = priceOf(offer).split(' / ');
+    return [amount, period.length ? `par ${period.join(' / ')}` : ''];
+  }
+
+  /** The cheaper offers stay possible, without being pushed forward. */
+  protected isUpgrade(offer: Offer): boolean {
+    const current = this.settings()?.offer;
+    const price = (o: Offer) => o.monthly_price ?? o.annual_price ?? 0;
+    return !current || price(offer) > price(current);
+  }
+
   private readonly billing = viewChild(BillingPanel);
 
   /** Opens the order form with this offer (upgrade, downgrade or renewal). */
@@ -65,13 +104,13 @@ export class SubscriptionPage {
   }
 
   protected offerName(code: unknown): string {
-    return (this.catalogue.value() ?? []).find((o) => o.code === code)?.name ?? String(code);
+    return this.allOffers().find((o) => o.code === code)?.name ?? String(code);
   }
 
   /** Offers of the same range as the current one, so a school sees the Éducation grid. */
   protected readonly offers = computed<Offer[]>(() => {
-    const range = this.state.value()?.offer?.range ?? 'general';
-    return (this.catalogue.value() ?? []).filter((o) => (o.range ?? 'general') === range);
+    const range = this.settings()?.offer?.range ?? 'general';
+    return this.allOffers().filter((o) => (o.range ?? 'general') === range);
   });
 
   protected percent(limit: Limit): number {
@@ -86,6 +125,6 @@ export class SubscriptionPage {
   }
 
   protected has(feature: string): boolean {
-    return this.state.value()?.features.includes(feature) ?? false;
+    return this.settings()?.features.includes(feature) ?? false;
   }
 }

@@ -22,10 +22,17 @@ import { tokenKind } from '../../core/crypto/qr-token';
   selector: 'pq-qr-scanner',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="viewfinder" [class.found]="found() || busy()">
-      <video #video muted playsinline aria-label="Aperçu de la caméra"></video>
+    <div class="viewfinder" [class.found]="found() || busy()" [class.live]="live()">
+      <video
+        #video
+        muted
+        playsinline
+        (playing)="live.set(true)"
+        aria-label="Aperçu de la caméra"
+      ></video>
       <span class="corner tl"></span><span class="corner tr"></span> <span class="corner bl"></span
       ><span class="corner br"></span>
+      <span class="sweep" aria-hidden="true"></span>
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -49,7 +56,7 @@ import { tokenKind } from '../../core/crypto/qr-token';
       position: absolute;
       width: 18%;
       height: 18%;
-      border: 4px solid var(--pq-highlight);
+      border: 4px solid var(--pq-highlight-solid);
       transition:
         transform var(--pq-dur-fast) var(--pq-ease-out-expo),
         border-color var(--pq-dur-fast) ease;
@@ -81,6 +88,34 @@ import { tokenKind } from '../../core/crypto/qr-token';
       border-left: 0;
       border-top: 0;
       border-radius: 0 0 14px 0;
+    }
+    /* The camera is reading: a line goes over the picture, and stops with the reading. */
+    .sweep {
+      position: absolute;
+      inset: 12% 10%;
+      border-top: 2px solid var(--pq-highlight-solid);
+      opacity: 0;
+    }
+    .live:not(.found) .sweep {
+      animation: sweep 2.6s ease-in-out infinite alternate;
+    }
+    @keyframes sweep {
+      from {
+        opacity: 0.75;
+        transform: translateY(0);
+      }
+      to {
+        opacity: 0.75;
+        transform: translateY(100%);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live:not(.found) .sweep {
+        animation: none;
+      }
+    }
+    :host-context([data-motion='reduced']) .sweep {
+      animation: none !important;
     }
     /* A code has been read: the frame closes on it, before the answer of the server. */
     .found .corner {
@@ -118,6 +153,7 @@ export class QrScanner {
   readonly scanned = output<string>();
   protected readonly error = signal<string | null>(null);
   protected readonly found = signal(false);
+  protected readonly live = signal(false);
   private foundTimer: ReturnType<typeof setTimeout> | undefined;
 
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');

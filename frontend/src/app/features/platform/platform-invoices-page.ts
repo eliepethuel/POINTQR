@@ -15,6 +15,9 @@ import { platformInvoicePdf } from '../../api/fn/platform/platform-invoice-pdf';
 import { platformInvoicesList } from '../../api/fn/platform/platform-invoices-list';
 import type { PlatformInvoice } from '../../api/models/platform-invoice';
 import { problemMessage } from '../../core/http/problem';
+import { CountUp } from '../../shared/motion';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { LucideDownload } from '@lucide/angular';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
@@ -33,7 +36,17 @@ const MAX_ROWS = 500;
 /** Finance: every invoice PointQR issued, by year, with its PDF and a CSV for the accountant. */
 @Component({
   selector: 'pq-platform-invoices-page',
-  imports: [Skeleton, ResponsiveTable, DatePipe, DecimalPipe, FormsModule, PageHeader],
+  imports: [
+    LucideDownload,
+    EmptyState,
+    CountUp,
+    Skeleton,
+    ResponsiveTable,
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    PageHeader,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Facturation" eyebrow="Console PointQR · Finance">
@@ -65,24 +78,27 @@ const MAX_ROWS = 500;
 
     <section class="pq-stats" aria-label="Totaux">
       <div class="pq-stat">
-        <strong>{{ rows().length }}</strong><small>facture(s)</small>
+        <strong [pqCountUp]="rows().length"></strong><small>facture(s)</small>
       </div>
+      <div class="pq-stat"><strong [pqCountUp]="total().ht"></strong><small>FCFA HT</small></div>
       <div class="pq-stat">
-        <strong>{{ total().ht | number: '1.0-0' }}</strong><small>FCFA HT</small>
+        <strong [pqCountUp]="total().vat"></strong><small>FCFA de TVA</small>
       </div>
-      <div class="pq-stat">
-        <strong>{{ total().vat | number: '1.0-0' }}</strong><small>FCFA de TVA</small>
-      </div>
-      <div class="pq-stat">
-        <strong>{{ total().ttc | number: '1.0-0' }}</strong><small>FCFA TTC</small>
-      </div>
+      <div class="pq-stat"><strong [pqCountUp]="total().ttc"></strong><small>FCFA TTC</small></div>
     </section>
 
     <section class="pq-card wrap">
       @if (invoices.isLoading() && !invoices.hasValue()) {
         <pq-skeleton />
+      } @else if (invoices.error() && !invoices.hasValue()) {
+        <pq-empty-state title="Factures indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="invoices.reload()">Réessayer</button>
+        </pq-empty-state>
       } @else if (rows().length === 0) {
-        <p class="muted">Aucune facture pour {{ year() }}.</p>
+        <pq-empty-state
+          [title]="'Aucune facture pour ' + year()"
+          message="Une facture est créée à chaque paiement confirmé."
+        />
       } @else {
         <table class="pq-table">
           <thead>
@@ -125,9 +141,7 @@ const MAX_ROWS = 500;
                     [disabled]="downloading() === i.id"
                     (click)="pdf(i)"
                   >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
-                    </svg>
+                    <svg lucideDownload [size]="16"></svg>
                     Télécharger
                   </button>
                 </td>
@@ -155,16 +169,6 @@ const MAX_ROWS = 500;
       --pq-head-gap: 4px;
       display: grid;
       gap: 16px;
-    }
-    .pq-btn svg {
-      flex: none;
-      width: 16px;
-      height: 16px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
     .wrap {
       overflow-x: auto;

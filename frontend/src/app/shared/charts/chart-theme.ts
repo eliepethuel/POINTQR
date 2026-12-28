@@ -4,6 +4,14 @@ import { Injectable, computed, inject } from '@angular/core';
 import { Session } from '../../core/auth/session';
 import { ThemeService } from '../../core/theme/theme';
 
+/** The same colour seen through: ECharts reads « #rrggbbaa », not `color-mix()`. */
+export function faded(color: string, alpha: number): string {
+  const byte = Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return /^#[\da-f]{6}$/i.test(color) ? color + byte : color;
+}
+
 /** The design tokens as plain colours (ECharts cannot read CSS variables). */
 @Injectable({ providedIn: 'root' })
 export class ChartTheme {
@@ -22,6 +30,8 @@ export class ChartTheme {
       accent: read('--pq-accent', '#7c5cff'),
       highlight: read('--pq-highlight-solid', '#d4ff3a'),
       success: read('--pq-success', '#3ddc97'),
+      warning: read('--pq-warning', '#ffb547'),
+      info: read('--pq-info', '#5fb8ff'),
       danger: read('--pq-danger', '#ff6b4a'),
       text: read('--pq-text', '#f4f4f6'),
       muted: read('--pq-text-muted', '#9a9cb0'),

@@ -22,16 +22,16 @@ import { Solid } from '../solid';
       display: grid;
       justify-items: center;
       gap: 8px;
-      padding: clamp(28px, 6vw, 48px) 16px;
+      padding: clamp(28px, 5vw, 56px) 16px;
       text-align: center;
     }
     pq-solid {
-      width: 104px;
-      margin-bottom: 4px;
+      width: 128px;
+      margin-bottom: 2px;
     }
     .title {
       margin: 0;
-      font: 600 1.05rem var(--pq-font-display);
+      font: 600 1.1875rem var(--pq-font-display);
     }
     .message {
       margin: 0;

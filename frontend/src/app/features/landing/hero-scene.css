@@ -77,7 +77,7 @@ p {
   animation: pop 420ms var(--pq-ease-out-back) backwards;
 }
 .modules [data-state='late'] {
-  background: var(--pq-highlight);
+  background: var(--pq-warning);
 }
 @keyframes pop {
   from {
@@ -198,8 +198,8 @@ p {
   color: var(--pq-success);
 }
 .result.late small {
-  background: var(--pq-highlight-soft);
-  color: var(--pq-highlight);
+  background: var(--pq-warning-soft);
+  color: var(--pq-warning);
 }
 .ok {
   display: grid;

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { LucideMessageSquare } from '@lucide/angular';
 
 import { Api } from '../../api/api';
 import { supportTicketsCreate } from '../../api/fn/support/support-tickets-create';
@@ -18,67 +19,70 @@ import {
   type TicketReply,
 } from '../../shared/support/ticket-thread';
 import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
-import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** « Assistance PointQR »: the company's administrators write to the PointQR team. */
 @Component({
   selector: 'pq-company-support-page',
-  imports: [Skeleton, ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
+  imports: [
+    EmptyState,
+    LucideMessageSquare,
+    Skeleton,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+    Drawer,
+    TicketThread,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pq-page-header title="Assistance PointQR" eyebrow="Aide">
+    <pq-page-header
+      title="Assistance PointQR"
+      eyebrow="Aide"
+      subtitle="Écrivez à l'équipe PointQR : la réponse arrive ici et par notification."
+    >
       <button type="button" class="pq-btn pq-btn-primary" (click)="creating.set(true)">
         Nouvelle demande
       </button>
     </pq-page-header>
 
-    <p class="muted intro">
-      Un problème de connexion, de pointage, de paiement ? Écrivez à l'équipe PointQR : la réponse
-      arrive ici et par notification.
-    </p>
-
     <section class="pq-card wrap">
-      @if (tickets.isLoading() && !tickets.hasValue()) {
+      @if (tickets.error() && !tickets.hasValue()) {
+        <pq-empty-state title="Assistance indisponible" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="tickets.reload()">Réessayer</button>
+        </pq-empty-state>
+      } @else if (!tickets.hasValue()) {
         <pq-skeleton />
-      } @else if (
-        ((tickets.hasValue() ? tickets.value() : undefined)?.results ?? []).length === 0
-      ) {
-        <p class="muted">Aucune demande pour le moment.</p>
+      } @else if (!tickets.value().results.length) {
+        <pq-empty-state
+          title="Aucune demande"
+          message="Un problème de connexion, de pointage, de paiement ? Écrivez-nous."
+        />
       } @else {
-        <table class="pq-table">
-          <thead>
-            <tr>
-              <th>Référence</th>
-              <th>Sujet</th>
-              <th>État</th>
-              <th>Dernière activité</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (
-              t of (tickets.hasValue() ? tickets.value() : undefined)?.results ?? [];
-              track t.id
-            ) {
-              <tr class="row" tabindex="0" (click)="open(t)" (keydown.enter)="open(t)">
-                <td class="pq-mono">{{ t.reference }}</td>
-                <td>
-                  {{ t.subject }}<small class="muted block">{{ category(t.category) }}</small>
-                </td>
-                <td class="pq-corner">
-                  <span
-                    class="pq-badge"
-                    [class.pq-badge-success]="t.status === 'resolved' || t.status === 'closed'"
-                    >{{ statusLabel(t.status) }}</span
+        <ul class="tickets">
+          @for (t of tickets.value().results; track t.id) {
+            <li>
+              <button type="button" (click)="open(t)">
+                <span class="pq-tile" [attr.data-tone]="tone(t.status)" aria-hidden="true"
+                  ><svg lucideMessageSquare [size]="18"></svg
+                ></span>
+                <span class="about">
+                  <strong>{{ t.subject }}</strong>
+                  <small
+                    ><span class="pq-mono">{{ t.reference }}</span> · {{ category(t.category) }} ·
+                    {{ t.updated_at | date: 'dd/MM/yyyy HH:mm' }}</small
                   >
-                </td>
-                <td>{{ t.updated_at | date: 'dd/MM/yyyy HH:mm' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                </span>
+                <span class="pq-badge" [attr.data-tone]="tone(t.status)">{{
+                  statusLabel(t.status)
+                }}</span>
+              </button>
+            </li>
+          }
+        </ul>
       }
     </section>
 
@@ -122,8 +126,9 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
             [(ngModel)]="body"
           ></textarea>
         </label>
-        <label class="file">
-          <input type="file" (change)="pick($event)" /> Capture d'écran (facultatif)
+        <label class="pq-drop">
+          <input type="file" class="pq-sr-only" (change)="pick($event)" />
+          <span>{{ fileName() || "Capture d'écran (facultatif)" }}</span>
         </label>
         <button
           type="submit"
@@ -153,17 +158,43 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
       display: grid;
       gap: 16px;
     }
-    .intro {
-      margin: 0;
+    .tickets {
+      display: grid;
+      margin: -8px;
+      padding: 0;
+      list-style: none;
     }
-    .wrap {
-      overflow-x: auto;
+    .tickets li + li {
+      border-top: 1px solid var(--pq-border);
     }
-    .row {
+    .tickets button {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      width: 100%;
+      padding: 14px 10px;
+      border: 0;
+      border-radius: var(--pq-radius-sm);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
       cursor: pointer;
+      transition: background-color var(--pq-dur-fast) ease;
     }
-    .block {
-      display: block;
+    .tickets button:hover {
+      background: var(--pq-hover);
+    }
+    .about {
+      flex: 1 1 200px;
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .about small {
+      color: var(--pq-text-muted);
     }
     .muted {
       color: var(--pq-text-muted);
@@ -180,10 +211,6 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
       display: grid;
       gap: 12px;
     }
-    .file {
-      font-size: 0.8125rem;
-      color: var(--pq-text-muted);
-    }
   `,
 })
 export class CompanySupportPage {
@@ -198,6 +225,7 @@ export class CompanySupportPage {
   protected categoryValue = 'technical';
   protected priorityValue = 'normal';
   private file: File | null = null;
+  protected readonly fileName = signal('');
   protected readonly tickets = resource({
     loader: () => this.api.invoke(supportTicketsList, { limit: 100 }),
   });
@@ -213,8 +241,12 @@ export class CompanySupportPage {
   protected statusLabel(key: string): string {
     return TICKET_STATUS[key] ?? key;
   }
+  protected tone(status: string): string {
+    return status === 'resolved' || status === 'closed' ? 'success' : 'info';
+  }
   protected pick(event: Event): void {
     this.file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.fileName.set(this.file?.name ?? '');
   }
   protected open(t: Ticket): void {
     void this.load(t.id);
@@ -234,6 +266,7 @@ export class CompanySupportPage {
       this.creating.set(false);
       this.subject = this.body = '';
       this.file = null;
+      this.fileName.set('');
       this.current.set(t);
       this.toast.success(`Demande ${t.reference} envoyée à l'équipe PointQR.`);
     });

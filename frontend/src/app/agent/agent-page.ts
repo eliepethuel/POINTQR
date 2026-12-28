@@ -4,10 +4,13 @@ import {
   LucideCircleHelp,
   LucideDynamicIcon,
   LucideHistory,
+  LucideLogIn,
+  LucideLogOut,
   type LucideIconInput,
   LucideQrCode,
   LucideScanLine,
   LucideSettings,
+  LucideX,
 } from '@lucide/angular';
 import {
   ChangeDetectionStrategy,
@@ -74,6 +77,9 @@ const TABS: readonly { id: Tab; label: string; icon: LucideIconInput; query: str
     Skeleton,
     Toaster,
     LucideDynamicIcon,
+    LucideLogIn,
+    LucideLogOut,
+    LucideX,
     RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +95,8 @@ export class AgentPage {
 
   protected readonly tabs = TABS;
   protected readonly tab = signal<Tab>('scan');
+  /** Where the mark of the bottom bar slides to. */
+  protected readonly tabIndex = computed(() => TABS.findIndex((t) => t.id === this.tab()));
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly result = signal<CheckInOutcome | null>(null);
@@ -97,11 +105,13 @@ export class AgentPage {
     loader: () => this.api.invoke(mobileStatus, { device_id: this.device }),
   });
   protected readonly unitLabel = unitLabel;
-  protected readonly bound = computed(() => this.status.value()?.device_bound ?? false);
-  protected readonly phoneState = computed(() => this.status.value()?.phone_state ?? 'unbound');
-  protected readonly firstName = computed(
-    () => this.status.value()?.agent_name.split(' ')[0] ?? '',
+  /** `value()` throws while the resource is in error: the screen still has to say so. */
+  private readonly known = computed(() =>
+    this.status.hasValue() ? this.status.value() : undefined,
   );
+  protected readonly bound = computed(() => this.known()?.device_bound ?? false);
+  protected readonly phoneState = computed(() => this.known()?.phone_state ?? 'unbound');
+  protected readonly firstName = computed(() => this.known()?.agent_name.split(' ')[0] ?? '');
 
   protected readonly personalQr = signal<string | null>(null);
   private personalKey: CryptoKey | null = null;
@@ -179,8 +189,9 @@ export class AgentPage {
         const res = await this.api.invoke(mobilePersonalKey, { device_id: this.device });
         this.personalKey = await importHmacKey(res.key);
       }
-      const agentId = this.status.value()?.agent_id;
       const refresh = async () => {
+        // Read each time: the tab may be opened by a link before the status has arrived.
+        const agentId = this.known()?.agent_id;
         if (this.personalKey && agentId) {
           this.personalQr.set(await personalToken(this.personalKey, agentId, windowOf(Date.now())));
         }

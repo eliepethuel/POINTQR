@@ -11,99 +11,142 @@
 </pq-page-header>
 
 <div class="pq-toolbar">
-  <div class="pq-segmented" role="radiogroup" aria-label="Filtre">
-    <button type="button" [class.on]="filter() === 'pending'" (click)="filter.set('pending')">
+  <div class="pq-segmented" role="group" aria-label="Filtre">
+    <button
+      type="button"
+      [class.on]="filter() === 'pending'"
+      [attr.aria-pressed]="filter() === 'pending'"
+      (click)="filter.set('pending')"
+    >
       À traiter
     </button>
-    <button type="button" [class.on]="filter() === ''" (click)="filter.set('')">Toutes</button>
+    <button
+      type="button"
+      [class.on]="filter() === ''"
+      [attr.aria-pressed]="filter() === ''"
+      (click)="filter.set('')"
+    >
+      Toutes
+    </button>
   </div>
+  @if (list.hasValue()) {
+    <span class="pq-count">{{ rows().length }} demande(s)</span>
+  }
 </div>
 
-<section class="list">
-  @for (req of list.value()?.results ?? []; track req.id; let i = $index) {
-    <article class="pq-card item" pqRevealOnScroll [revealIndex]="i">
-      <header>
-        <div>
-          <strong>{{ req.agent_name }}</strong>
-          <p class="muted">
-            {{ categoryLabels[req.category] }} du {{ req.target_date | date: 'dd/MM/yyyy' }}
-          </p>
-        </div>
-        <span class="pq-badge" [attr.data-status]="req.status">{{
-          statusLabels[req.status ?? '']
-        }}</span>
-      </header>
-      <p class="reason">
-        @if (req.reason_label) {
-          <strong>{{ req.reason_label }}</strong>
-        }
-        @if (req.reason_label && req.reason) {
-          ·
-        }
-        {{ req.reason }}
-      </p>
-      @if (req.requested_time) {
-        <p class="muted">
-          Heure demandée :
-          <strong class="pq-mono">{{ req.requested_time | date: 'HH:mm' }}</strong> ({{
-            req.requested_direction === 'in' ? 'entrée' : 'sortie'
-          }})
-        </p>
-      }
-      @if (req.attachment_url) {
-        <a class="pq-btn pq-btn-sm" [href]="req.attachment_url">Voir la pièce jointe</a>
-      }
-      @if (req.decisions.length) {
-        <ol class="timeline">
-          @for (d of req.decisions; track d.id) {
-            <li [class.ok]="d.approved">
-              <span class="pq-mono">{{ d.created_at | date: 'dd/MM HH:mm' }}</span>
-              {{ d.approved ? 'Validée' : 'Refusée' }} par {{ d.decided_by_name }}
-              {{ d.comment ? '« ' + d.comment + ' »' : '' }}
-            </li>
+@if (list.error() && !rows().length) {
+  <section class="pq-card">
+    <pq-empty-state title="Demandes indisponibles" message="Réessayez dans un instant.">
+      <button type="button" class="pq-btn" (click)="list.reload()">Réessayer</button>
+    </pq-empty-state>
+  </section>
+} @else if (list.isLoading() && !rows().length) {
+  <section class="list" aria-hidden="true">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="ghost pq-shimmer"></div>
+    }
+  </section>
+} @else {
+  <section class="list">
+    @for (req of rows(); track req.id; let i = $index) {
+      <article
+        class="pq-card item"
+        [attr.data-tone]="tones[req.status ?? '']"
+        pqRevealOnScroll
+        [revealIndex]="i % 8"
+      >
+        <header>
+          <span class="pq-person">
+            <pq-avatar [name]="req.agent_name" [size]="42" />
+            <span>
+              <strong>{{ req.agent_name }}</strong>
+              <small>{{ categoryLabels[req.category] }}</small>
+            </span>
+          </span>
+          <span class="pq-badge" [attr.data-tone]="tones[req.status ?? '']">{{
+            statusLabels[req.status ?? '']
+          }}</span>
+        </header>
+        <dl class="facts">
+          <div>
+            <dt>Jour concerné</dt>
+            <dd>{{ req.target_date | date: 'EEEE d MMMM' }}</dd>
+          </div>
+          @if (req.requested_time) {
+            <div>
+              <dt>{{ req.requested_direction === 'in' ? 'Entrée' : 'Sortie' }} demandée</dt>
+              <dd class="pq-mono">{{ req.requested_time | date: 'HH:mm' }}</dd>
+            </div>
           }
-        </ol>
-      }
-      @if (req.can_decide) {
-        <div class="decide">
-          <input
-            class="pq-input"
-            [ngModel]="comments()[req.id] ?? ''"
-            (ngModelChange)="setComment(req.id, $event)"
-            [name]="'comment-' + req.id"
-            placeholder="Commentaire (optionnel)"
-            aria-label="Commentaire"
-          />
-          <button
-            type="button"
-            class="pq-btn pq-btn-primary pq-btn-sm"
-            [disabled]="deciding() === req.id"
-            (click)="decide(req, true)"
+        </dl>
+        <p class="reason">
+          @if (req.reason_label) {
+            <strong>{{ req.reason_label }}</strong>
+          }
+          @if (req.reason_label && req.reason) {
+            ·
+          }
+          {{ req.reason }}
+        </p>
+        @if (req.attachment_url) {
+          <a class="pq-btn pq-btn-sm file" [href]="req.attachment_url"
+            ><svg lucidePaperclip [size]="15"></svg> Voir la pièce jointe</a
           >
-            Valider
+        }
+        @if (req.decisions.length) {
+          <ol class="timeline">
+            @for (d of req.decisions; track d.id) {
+              <li [attr.data-tone]="d.approved ? 'success' : 'danger'">
+                <span class="pq-mono">{{ d.created_at | date: 'dd/MM HH:mm' }}</span>
+                {{ d.approved ? 'Validée' : 'Refusée' }} par {{ d.decided_by_name }}
+                {{ d.comment ? '« ' + d.comment + ' »' : '' }}
+              </li>
+            }
+          </ol>
+        }
+        @if (req.can_decide) {
+          <div class="decide">
+            <input
+              class="pq-input"
+              [ngModel]="comments()[req.id] ?? ''"
+              (ngModelChange)="setComment(req.id, $event)"
+              [name]="'comment-' + req.id"
+              placeholder="Commentaire (optionnel)"
+              aria-label="Commentaire"
+            />
+            <button
+              type="button"
+              class="pq-btn pq-btn-approve"
+              [disabled]="deciding() === req.id"
+              (click)="decide(req, true)"
+            >
+              Valider
+            </button>
+            <button
+              type="button"
+              class="pq-btn pq-btn-danger"
+              [disabled]="deciding() === req.id"
+              (click)="decide(req, false)"
+            >
+              Refuser
+            </button>
+          </div>
+        } @else if (req.agent === session.user()?.agent_id && req.status === 'pending') {
+          <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="cancel(req)">
+            Annuler ma demande
           </button>
-          <button
-            type="button"
-            class="pq-btn pq-btn-danger pq-btn-sm"
-            [disabled]="deciding() === req.id"
-            (click)="decide(req, false)"
-          >
-            Refuser
-          </button>
-        </div>
-      } @else if (req.agent === session.user()?.agent_id && req.status === 'pending') {
-        <button type="button" class="pq-btn pq-btn-ghost pq-btn-sm" (click)="cancel(req)">
-          Annuler ma demande
-        </button>
-      }
-    </article>
-  } @empty {
-    <pq-empty-state
-      title="Rien à traiter"
-      message="Les demandes de justificatif et de correction apparaissent ici."
-    />
-  }
-</section>
+        }
+      </article>
+    } @empty {
+      <div class="pq-card wide">
+        <pq-empty-state
+          title="Rien à traiter"
+          message="Les demandes de justificatif et de correction apparaissent ici."
+        />
+      </div>
+    }
+  </section>
+}
 
 <pq-drawer [open]="!!draft()" title="Nouvelle demande" (closed)="draft.set(null)">
   @if (draft(); as d) {
@@ -197,6 +240,7 @@
         (drop)="onDrop($event)"
       >
         <input type="file" accept=".pdf,image/*" class="sr-only" (change)="onFile($event)" />
+        <svg lucidePaperclip [size]="20"></svg>
         <span>{{
           d.file?.name ?? 'Glissez une pièce jointe (PDF, photo) ou cliquez — 5 Mo max.'
         }}</span>

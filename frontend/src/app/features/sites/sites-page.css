@@ -34,6 +34,10 @@ h3 {
   gap: 12px;
   align-items: flex-start;
 }
+.about {
+  flex: 1;
+  min-width: 0;
+}
 .muted {
   margin: 4px 0;
   color: var(--pq-text-muted);

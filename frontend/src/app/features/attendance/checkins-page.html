@@ -1,0 +1,258 @@
+<pq-page-header
+  title="Pointages"
+  eyebrow="Suivi"
+  subtitle="Heure serveur, mode et motif de chaque refus."
+>
+  <div class="day-nav">
+    <button type="button" class="pq-btn pq-btn-icon" aria-label="Veille" (click)="move(-1)">
+      <svg lucideChevronLeft [size]="18"></svg>
+    </button>
+    <input
+      class="pq-input"
+      type="date"
+      aria-label="Jour"
+      [max]="today"
+      [ngModel]="day()"
+      (ngModelChange)="day.set($event)"
+    />
+    <button
+      type="button"
+      class="pq-btn pq-btn-icon"
+      aria-label="Lendemain"
+      [disabled]="day() >= today"
+      (click)="move(1)"
+    >
+      <svg lucideChevronRight [size]="18"></svg>
+    </button>
+    @if (day() !== today) {
+      <button type="button" class="pq-btn pq-btn-ghost" (click)="day.set(today)">
+        Aujourd'hui
+      </button>
+    }
+  </div>
+</pq-page-header>
+
+@if (shown()) {
+  @let f = figures();
+  <section class="pq-hero day" [class.stale]="rows.isLoading()" aria-label="Bilan">
+    <dl class="figures">
+      <div data-tone="success">
+        <dt>Entrées</dt>
+        <dd [pqCountUp]="f.entries"></dd>
+      </div>
+      <div data-tone="info">
+        <dt>Sorties</dt>
+        <dd [pqCountUp]="f.exits"></dd>
+      </div>
+      <div data-tone="danger">
+        <dt>Refusés</dt>
+        <dd [pqCountUp]="f.refused"></dd>
+      </div>
+      <div>
+        <dt>Personnes</dt>
+        <dd [pqCountUp]="f.people"></dd>
+      </div>
+    </dl>
+    @if (f.hours.length) {
+      <div class="hours" aria-hidden="true">
+        @for (h of f.hours; track h.hour) {
+          <div
+            class="hour"
+            [title]="
+              h.hour +
+              ' h : ' +
+              h.entries +
+              ' entrée(s), ' +
+              h.exits +
+              ' sortie(s), ' +
+              h.refused +
+              ' refus'
+            "
+          >
+            <span class="bar" [style.animation-delay.ms]="$index * 25">
+              <i data-tone="danger" [style.flex-grow]="h.refused"></i>
+              <i data-tone="info" [style.flex-grow]="h.exits"></i>
+              <i data-tone="success" [style.flex-grow]="h.entries"></i>
+              <i class="rest" [style.flex-grow]="f.peak - h.entries - h.exits - h.refused"></i>
+            </span>
+            <small>{{ h.hour }} h</small>
+          </div>
+        }
+      </div>
+    }
+    @if (f.reasons.length) {
+      <ul class="reasons">
+        @for (r of f.reasons.slice(0, 5); track r.label) {
+          <li>
+            <span class="pq-badge pq-badge-danger">{{ r.count }}</span> {{ r.label }}
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+
+<div class="pq-toolbar">
+  @if (canSeePeople()) {
+    <div class="pq-segmented" role="group" aria-label="Affichage">
+      <button
+        type="button"
+        [class.on]="view() === 'checkins'"
+        [attr.aria-pressed]="view() === 'checkins'"
+        (click)="view.set('checkins')"
+      >
+        Passages
+      </button>
+      <button
+        type="button"
+        [class.on]="view() === 'people'"
+        [attr.aria-pressed]="view() === 'people'"
+        (click)="view.set('people')"
+      >
+        Par personne
+      </button>
+    </div>
+  }
+  @if (view() === 'checkins') {
+    <div class="pq-segmented" role="group" aria-label="Filtre">
+      @for (f of filters; track f.value) {
+        <button
+          type="button"
+          [class.on]="result() === f.value"
+          [attr.aria-pressed]="result() === f.value"
+          (click)="result.set(f.value)"
+        >
+          {{ f.label }}
+        </button>
+      }
+    </div>
+  }
+  <input
+    class="pq-input"
+    type="search"
+    placeholder="Nom ou matricule…"
+    aria-label="Rechercher un agent"
+    [ngModel]="search()"
+    (ngModelChange)="search.set($event)"
+  />
+</div>
+
+@if (view() === 'people') {
+  <section class="pq-card" [class.stale]="people.isLoading() && people.hasValue()">
+    @if (people.error()) {
+      <pq-empty-state title="Journées indisponibles" message="Réessayez dans un instant.">
+        <button type="button" class="pq-btn" (click)="people.reload()">Réessayer</button>
+      </pq-empty-state>
+    } @else if (!people.hasValue()) {
+      <pq-skeleton [rows]="8" />
+    } @else if (peopleList().length) {
+      <table class="pq-table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Statut</th>
+            <th>Entrée</th>
+            <th>Sortie</th>
+            <th>Retard</th>
+            <th>Travaillé</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of peopleList(); track d.id) {
+            <tr>
+              <td>
+                <a class="person" [routerLink]="['/app/agents', d.agent]">{{ d.agent_name }}</a>
+                <span class="muted pq-mono">{{ d.employee_number }}</span>
+              </td>
+              <td class="pq-corner">
+                <span class="pq-badge status" [attr.data-tone]="dayTones[d.status]">{{
+                  dayLabels[d.status]
+                }}</span>
+              </td>
+              <td class="pq-mono">{{ (d.first_in | date: 'HH:mm') ?? '—' }}</td>
+              <td class="pq-mono">{{ (d.last_out | date: 'HH:mm') ?? '—' }}</td>
+              <td class="pq-mono">{{ d.late_minutes ? span(d.late_minutes) : '—' }}</td>
+              <td class="pq-mono">{{ d.worked_minutes ? span(d.worked_minutes) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <pq-empty-state title="Personne" message="Aucune journée enregistrée pour ce jour." />
+    }
+  </section>
+} @else {
+  <section class="pq-card" [class.stale]="rows.isLoading() && shown()">
+    @if (rows.error()) {
+      <pq-empty-state title="Pointages indisponibles" message="Réessayez dans un instant.">
+        <button type="button" class="pq-btn" (click)="rows.reload()">Réessayer</button>
+      </pq-empty-state>
+    } @else if (!shown()) {
+      <pq-skeleton [rows]="8" />
+    } @else if (list().length) {
+      <table class="pq-table">
+        <thead>
+          <tr>
+            <th>Heure</th>
+            <th>Agent</th>
+            <th>Sens</th>
+            <th>Mode</th>
+            <th>Site</th>
+            <th>Résultat</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of list(); track c.id; let i = $index) {
+            <tr pqRevealOnScroll [revealIndex]="i % 15">
+              <td class="pq-mono">
+                {{ c.effective_ts | date: 'HH:mm:ss' }}
+                @if (c.offline) {
+                  <span class="pq-badge">hors-ligne</span>
+                }
+                @if (c.is_correction) {
+                  <span
+                    class="pq-badge pq-badge-info"
+                    title="Ajouté par une correction validée (EF-31)"
+                    >correction</span
+                  >
+                }
+              </td>
+              <td>
+                @if (c.agent) {
+                  <a class="person" [routerLink]="['/app/agents', c.agent]">{{ c.agent_name }}</a>
+                } @else {
+                  Inconnu
+                }
+                <span class="muted pq-mono">{{ c.employee_number }}</span>
+              </td>
+              <td>{{ directions[c.direction] ?? (c.direction || '—') }}</td>
+              <td>{{ modeLabels[c.mode] }}</td>
+              <td>{{ c.site_name ?? '—' }}</td>
+              <td class="pq-corner">
+                @switch (c.result) {
+                  @case ('accepted') {
+                    <span class="pq-badge pq-badge-success">accepté</span>
+                  }
+                  @case ('ignored') {
+                    <span class="pq-badge">doublon</span>
+                  }
+                  @default {
+                    <span class="pq-badge pq-badge-danger">{{ c.refusal_label }}</span>
+                    @if (c.distance_m) {
+                      <span class="muted nowrap"> à {{ c.distance_m }} m</span>
+                    }
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (shown()?.partial) {
+        <p class="muted">Les {{ shown()?.rows?.length }} derniers pointages de la journée.</p>
+      }
+    } @else {
+      <pq-empty-state title="Aucun pointage" message="Rien sur ce filtre pour ce jour." />
+    }
+  </section>
+}

@@ -267,11 +267,15 @@ export class LandingPage {
   protected readonly yearly = signal(false);
   protected readonly showAll = signal(false);
   protected readonly visibleOffers = computed<Offer[]>(() => {
-    const all = (this.offers.value() ?? []).filter((o) => (o.range ?? 'general') === this.range());
+    const all = (this.offers.hasValue() ? this.offers.value() : []).filter(
+      (o) => (o.range ?? 'general') === this.range(),
+    );
     return this.showAll() ? all : all.filter((o) => o.highlighted);
   });
   protected readonly hiddenCount = computed(() => {
-    const all = (this.offers.value() ?? []).filter((o) => (o.range ?? 'general') === this.range());
+    const all = (this.offers.hasValue() ? this.offers.value() : []).filter(
+      (o) => (o.range ?? 'general') === this.range(),
+    );
     return all.length - all.filter((o) => o.highlighted).length;
   });
 

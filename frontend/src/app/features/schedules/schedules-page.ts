@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { LucideChevronLeft, LucideChevronRight, LucideMoon, LucideSun } from '@lucide/angular';
+
 import { Api } from '../../api/api';
 import { holidaysCreate } from '../../api/fn/holidays/holidays-create';
 import { holidaysDestroy } from '../../api/fn/holidays/holidays-destroy';
@@ -22,8 +24,10 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { RevealOnScroll } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { iso } from '../statistics/statistics';
 
 const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MONTHS = [
@@ -55,7 +59,18 @@ interface Draft {
 /** Schedules with tolerances (EF-12, EF-13) and the public holidays calendar (EF-15). */
 @Component({
   selector: 'pq-schedules-page',
-  imports: [DatePipe, FormsModule, PageHeader, Drawer, RevealOnScroll],
+  imports: [
+    DatePipe,
+    Drawer,
+    EmptyState,
+    FormsModule,
+    LucideChevronLeft,
+    LucideChevronRight,
+    LucideMoon,
+    LucideSun,
+    PageHeader,
+    RevealOnScroll,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './schedules-page.html',
   styleUrl: './schedules-page.css',
@@ -79,9 +94,24 @@ export class SchedulesPage {
   /** Holidays grouped by month for the calendar view. */
   protected readonly byMonth = computed(() => {
     const groups: Holiday[][] = MONTHS.map(() => []);
-    for (const h of this.holidays.value()?.results ?? [])
+    for (const h of this.holidays.hasValue() ? this.holidays.value().results : [])
       groups[new Date(h.date).getMonth()]?.push(h);
     return groups;
+  });
+
+  protected readonly today = iso(new Date());
+  /** The next one of the year shown, and how long until then. */
+  protected readonly nextHoliday = computed(() => {
+    const all = this.byMonth().flat();
+    const next = all
+      .filter((h) => h.date >= this.today)
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (!next) return null;
+    const days = Math.round((Date.parse(next.date) - Date.parse(this.today)) / 86_400_000);
+    return {
+      ...next,
+      in: days === 0 ? "aujourd'hui" : days === 1 ? 'demain' : `dans ${days} jours`,
+    };
   });
 
   protected readonly draft = signal<Draft | null>(null);

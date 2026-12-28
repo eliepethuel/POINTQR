@@ -15,7 +15,11 @@ import { AuthLayout } from '../auth/auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../auth/login-page.css',
   template: `
-    <pq-auth-layout labelledby="jc-title" scene="people">
+    <pq-auth-layout
+      labelledby="jc-title"
+      scene="people"
+      [outcome]="result.isLoading() ? null : result.hasValue() ? 'success' : 'danger'"
+    >
       @if (result.isLoading()) {
         <p class="lead">Confirmation…</p>
       } @else if (result.hasValue() && result.value(); as r) {

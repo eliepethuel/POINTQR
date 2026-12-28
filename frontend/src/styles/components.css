@@ -10,7 +10,8 @@
   padding: 0 16px;
   border-radius: var(--pq-radius-sm);
   border: 1px solid var(--pq-border-strong);
-  background: var(--pq-raised);
+  background: var(--pq-raised) linear-gradient(180deg, rgb(255 255 255 / 0.045), transparent);
+  box-shadow: var(--pq-edge), var(--pq-shadow-sm);
   color: var(--pq-text);
   font: 600 var(--pq-text-base) / 1.15 var(--pq-font-body);
   text-align: center;
@@ -22,32 +23,82 @@
     background-color var(--pq-dur-fast) ease,
     border-color var(--pq-dur-fast) ease,
     color var(--pq-dur-fast) ease,
-    transform var(--pq-dur-fast) var(--pq-ease-out-expo),
+    box-shadow var(--pq-dur-fast) ease,
+    transform var(--pq-dur-base) var(--pq-ease-out-expo),
     opacity var(--pq-dur-fast) ease;
 }
 .pq-btn svg {
   flex: none;
+  transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
 }
 .pq-btn:active:not(:disabled) {
   transform: scale(0.97);
+  transition-duration: 80ms;
 }
 .pq-btn:disabled {
   opacity: 0.5;
+  box-shadow: none;
   cursor: not-allowed;
 }
+/* At work (core/http/activity.ts sets aria-busy): readable, with a wheel, and not clickable. */
+.pq-btn[aria-busy='true'] {
+  opacity: 0.86;
+  cursor: progress;
+}
+.pq-btn[aria-busy='true']::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation:
+    pq-spin 700ms linear infinite,
+    pq-fade-in var(--pq-dur-fast) ease both;
+}
+.pq-btn-icon[aria-busy='true'] > svg {
+  display: none;
+}
+@keyframes pq-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes pq-fade-in {
+  from {
+    opacity: 0;
+  }
+}
 .pq-btn-primary {
-  background: var(--pq-accent-fill);
+  background: var(--pq-accent-fill)
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 70%);
   border-color: transparent;
   color: var(--pq-accent-contrast);
 }
+/* An action repeated on every row: present, without shouting. */
+.pq-btn-soft {
+  background: var(--pq-accent-soft);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--pq-accent-text);
+}
+.pq-btn-approve {
+  background: var(--pq-success-soft);
+  border-color: color-mix(in srgb, var(--pq-success) 30%, transparent);
+  box-shadow: none;
+  color: var(--pq-success);
+}
 /* Clocking in, and the main call of the public site: nothing else is lime. */
 .pq-btn-highlight {
-  background: var(--pq-highlight-solid);
+  background: var(--pq-highlight-solid)
+    linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 70%);
   border-color: transparent;
   color: var(--pq-highlight-contrast);
 }
 .pq-btn-danger {
   background: transparent;
+  box-shadow: none;
   border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
   color: var(--pq-danger);
 }
@@ -62,16 +113,30 @@
 .pq-btn-ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 @media (hover: hover) {
+  .pq-btn:hover:not(:disabled, :active) {
+    transform: translateY(-1px);
+  }
   .pq-btn:hover:not(:disabled) {
-    background: var(--pq-surface-2);
+    background-color: var(--pq-surface-2);
   }
   .pq-btn-primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--pq-accent-fill) 88%, white);
+    background-color: color-mix(in srgb, var(--pq-accent-fill) 88%, white);
+    box-shadow:
+      var(--pq-edge),
+      0 10px 24px -10px color-mix(in srgb, var(--pq-accent) 85%, transparent);
   }
   .pq-btn-highlight:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--pq-highlight-solid) 82%, white);
+    background-color: color-mix(in srgb, var(--pq-highlight-solid) 82%, white);
+    box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--pq-highlight-solid) 60%, transparent);
+  }
+  .pq-btn-soft:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--pq-accent) 26%, transparent);
+  }
+  .pq-btn-approve:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--pq-success) 24%, transparent);
   }
   .pq-btn-danger:hover:not(:disabled) {
     background: var(--pq-danger-soft);
@@ -131,7 +196,14 @@
   font: 400 0.9375rem/1.4 var(--pq-font-body);
   transition:
     border-color var(--pq-dur-fast) ease,
-    box-shadow var(--pq-dur-fast) ease;
+    background-color var(--pq-dur-fast) ease,
+    box-shadow var(--pq-dur-base) var(--pq-ease-out-expo);
+}
+.pq-label {
+  transition: color var(--pq-dur-fast) ease;
+}
+.pq-field:focus-within > .pq-label {
+  color: var(--pq-accent-text);
 }
 .pq-input::placeholder,
 .pq-textarea::placeholder {
@@ -176,7 +248,7 @@
 .pq-textarea:focus {
   outline: none;
   border-color: var(--pq-accent-text);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pq-accent) 32%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-accent) 24%, transparent);
 }
 .pq-input:disabled,
 .pq-select:disabled,
@@ -192,11 +264,63 @@ input[type='radio'],
 input[type='range'] {
   accent-color: var(--pq-accent-fill);
 }
+/* The box and the dot are modules too: they fill with a small spring. */
 input[type='checkbox'],
 input[type='radio'] {
+  appearance: none;
   flex: none;
-  width: 18px;
-  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--pq-border-strong);
+  border-radius: 6px;
+  background: var(--pq-field);
+  cursor: pointer;
+  transition:
+    background-color var(--pq-dur-fast) ease,
+    border-color var(--pq-dur-fast) ease;
+}
+input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']::before,
+input[type='radio']::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: var(--pq-accent-contrast);
+  clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 96% 22%, 84% 11%, 38% 66%);
+  transform: scale(0);
+  transition: transform var(--pq-dur-base) var(--pq-ease-out-back);
+}
+input[type='radio']::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  clip-path: none;
+}
+input[type='checkbox']:indeterminate::before {
+  height: 3px;
+  border-radius: 2px;
+  clip-path: none;
+}
+input:is([type='checkbox'], [type='radio']):is(:checked, :indeterminate) {
+  border-color: transparent;
+  background: var(--pq-accent-fill);
+}
+input:is([type='checkbox'], [type='radio']):is(:checked, :indeterminate)::before {
+  transform: none;
+}
+input:is([type='checkbox'], [type='radio']):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  input:is([type='checkbox'], [type='radio']):hover:not(:checked, :disabled) {
+    border-color: var(--pq-accent-text);
+  }
 }
 /* Eye button over the right end of a password field (shared/ui/reveal-password.ts) */
 .pq-has-reveal {
@@ -242,11 +366,87 @@ input[type='radio'] {
 
 /* ---- Surfaces ----------------------------------------------------------------------------- */
 .pq-card {
-  background: var(--pq-surface);
+  background: var(--pq-card);
   border: 1px solid var(--pq-border);
   border-radius: var(--pq-radius-lg);
-  padding: clamp(16px, 1.6vw, 20px);
+  box-shadow: var(--pq-shadow-card);
+  padding: clamp(16px, 1.7vw, 22px);
   min-width: 0;
+}
+/* A card that opens something: it rises under the cursor. */
+.pq-lift {
+  transition:
+    transform var(--pq-dur-base) var(--pq-ease-out-expo),
+    box-shadow var(--pq-dur-base) ease,
+    border-color var(--pq-dur-fast) ease;
+}
+@media (hover: hover) {
+  .pq-lift:hover {
+    transform: translateY(-3px);
+    border-color: var(--pq-accent-line);
+    box-shadow: var(--pq-shadow-lift);
+  }
+}
+/* The one panel of a page that answers first. */
+.pq-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius-xl);
+  background: var(--pq-hero);
+  box-shadow: var(--pq-shadow-card);
+  min-width: 0;
+}
+/* Direct children come in one after the other. */
+.pq-cascade > * {
+  animation: pq-pop-in var(--pq-dur-slow) var(--pq-ease-out-expo) backwards;
+}
+.pq-cascade > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.pq-cascade > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.pq-cascade > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.pq-cascade > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.pq-cascade > :nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+/* An icon in its module. */
+.pq-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 28%;
+  background: color-mix(in srgb, var(--tone, var(--pq-accent-text)) 14%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--tone, var(--pq-accent-text)) 20%, transparent);
+  color: var(--tone, var(--pq-accent-text));
+}
+[data-tone='success'] {
+  --tone: var(--pq-success);
+}
+[data-tone='danger'] {
+  --tone: var(--pq-danger);
+}
+[data-tone='warning'] {
+  --tone: var(--pq-warning);
+}
+[data-tone='info'] {
+  --tone: var(--pq-info);
+}
+[data-tone='pending'] {
+  --tone: var(--pq-pending);
+}
+[data-tone='muted'] {
+  --tone: var(--pq-text-muted);
 }
 .pq-card > h2:first-child {
   margin-top: 0;
@@ -266,6 +466,7 @@ input[type='radio'] {
   color: var(--pq-text);
   font-size: var(--pq-text-base);
   line-height: 1.45;
+  animation: pq-pop-in var(--pq-dur-slow) var(--pq-ease-out-expo) backwards;
 }
 .pq-alert > :first-child {
   flex: 1 1 220px;
@@ -275,8 +476,8 @@ input[type='radio'] {
   background: var(--pq-success-soft);
 }
 .pq-alert-warn {
-  border-color: color-mix(in srgb, var(--pq-highlight) 40%, transparent);
-  background: var(--pq-highlight-soft);
+  border-color: color-mix(in srgb, var(--pq-warning) 40%, transparent);
+  background: var(--pq-warning-soft);
 }
 .pq-alert-danger {
   border-color: color-mix(in srgb, var(--pq-danger) 45%, transparent);
@@ -288,7 +489,7 @@ input[type='radio'] {
   align-items: center;
   gap: 6px;
   padding: 3px 9px;
-  border-radius: 11px;
+  border-radius: 8px;
   font-size: var(--pq-text-xs);
   font-weight: 600;
   line-height: 1.4;
@@ -302,6 +503,25 @@ input[type='radio'] {
     white-space: normal;
   }
 }
+/* A state: its colour, and a module whose shape says the same (full, or hollow while waiting). */
+.pq-badge:is(
+    .pq-badge-success,
+    .pq-badge-danger,
+    .pq-badge-warn,
+    .pq-badge-pending,
+    .pq-badge-info
+  )::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 28%;
+  background: currentColor;
+}
+.pq-badge.pq-badge-pending::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
 .pq-badge-success {
   background: var(--pq-success-soft);
   color: var(--pq-success);
@@ -310,13 +530,21 @@ input[type='radio'] {
   background: var(--pq-danger-soft);
   color: var(--pq-danger);
 }
+.pq-badge-warn {
+  background: var(--pq-warning-soft);
+  color: var(--pq-warning);
+}
+.pq-badge-pending {
+  background: var(--pq-pending-soft);
+  color: var(--pq-pending);
+}
+.pq-badge-info {
+  background: var(--pq-info-soft);
+  color: var(--pq-info);
+}
 .pq-badge-accent {
   background: var(--pq-accent-soft);
   color: var(--pq-accent-text);
-}
-.pq-badge-highlight {
-  background: var(--pq-highlight-soft);
-  color: var(--pq-highlight);
 }
 
 /* ---- Tables ------------------------------------------------------------------------------- */
@@ -330,7 +558,7 @@ input[type='radio'] {
   font-size: var(--pq-text-sm);
   font-weight: 500;
   color: var(--pq-text-muted);
-  padding: 8px 12px;
+  padding: 4px 12px 10px;
   border-bottom: 1px solid var(--pq-border-strong);
   white-space: nowrap;
 }
@@ -344,10 +572,36 @@ input[type='radio'] {
 }
 .pq-table tbody tr {
   transition: background-color var(--pq-dur-fast) ease;
+  animation: pq-row-in var(--pq-dur-slow) var(--pq-ease-out-expo) backwards;
+}
+.pq-table tbody tr:nth-child(2) {
+  animation-delay: 25ms;
+}
+.pq-table tbody tr:nth-child(3) {
+  animation-delay: 50ms;
+}
+.pq-table tbody tr:nth-child(4) {
+  animation-delay: 75ms;
+}
+.pq-table tbody tr:nth-child(5) {
+  animation-delay: 100ms;
+}
+.pq-table tbody tr:nth-child(n + 6) {
+  animation-delay: 125ms;
+}
+@keyframes pq-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 @media (hover: hover) {
   .pq-table tbody tr:hover {
     background: var(--pq-hover);
+  }
+  /* The row under the cursor carries the marker of the menu. */
+  .pq-table tbody tr:hover > td:first-child {
+    box-shadow: inset 2px 0 0 var(--pq-accent);
   }
 }
 .pq-end {
@@ -472,7 +726,7 @@ input[type='radio'] {
   }
 }
 
-/* ---- Key figures: one band divided in cells, instead of a wall of cards ------------------- */
+/* ---- Key figures: one band, its cells separated by a hairline ----------------------------- */
 .pq-stats {
   display: flex;
   flex-wrap: wrap;
@@ -481,6 +735,7 @@ input[type='radio'] {
   border: 1px solid var(--pq-border);
   border-radius: var(--pq-radius-lg);
   background: var(--pq-border);
+  box-shadow: var(--pq-shadow-card);
 }
 .pq-stat {
   position: relative;
@@ -490,14 +745,25 @@ input[type='radio'] {
   gap: 4px;
   align-content: start;
   min-width: 0;
-  padding: 16px 18px;
+  padding: 18px 20px;
   background: var(--pq-surface);
   color: inherit;
   text-decoration: none;
+  animation: pq-fade-in var(--pq-dur-slow) ease backwards;
+}
+.pq-stat:nth-child(2) {
+  animation-delay: 50ms;
+}
+.pq-stat:nth-child(3) {
+  animation-delay: 100ms;
+}
+.pq-stat:nth-child(n + 4) {
+  animation-delay: 150ms;
 }
 .pq-stat strong {
-  font: 700 1.625rem / 1.15 var(--pq-font-display);
-  letter-spacing: -0.02em;
+  font: 700 1.875rem / 1.1 var(--pq-font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 .pq-stat span {
   font-size: var(--pq-text-sm);
@@ -511,7 +777,7 @@ input[type='radio'] {
   color: var(--pq-success);
 }
 .pq-stat .is-warn {
-  color: var(--pq-highlight);
+  color: var(--pq-warning);
 }
 .pq-stat .is-bad {
   color: var(--pq-danger);
@@ -548,9 +814,15 @@ a.pq-stat:focus-visible {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pq-accent-fill);
+  background: linear-gradient(90deg, var(--pq-accent-fill), var(--pq-accent-text));
   transform-origin: left;
   transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+  animation: pq-grow var(--pq-dur-chart) var(--pq-ease-out-expo) backwards;
+}
+@keyframes pq-grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* Titles inside cards, wherever a page says nothing more precise. */
@@ -655,7 +927,7 @@ input[type='range']::-moz-range-thumb {
   }
   .pq-toolbar > :is(.pq-segmented, .pq-count, .pq-input[type='search'], .pq-wide) {
     grid-column: 1 / -1;
-    max-width: none;
+    max-width: 100%;
   }
   .pq-toolbar :is(.pq-input, .pq-select) {
     width: 100%;
@@ -695,6 +967,36 @@ input[type='range']::-moz-range-thumb {
     background-color var(--pq-dur-base) var(--pq-ease-out-expo),
     color var(--pq-dur-fast) ease;
 }
+/* The pill glides from one choice to the next where CSS anchors exist; it jumps elsewhere. */
+@supports (anchor-scope: --pq-seg) {
+  .pq-segmented {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --pq-seg;
+  }
+  .pq-segmented :is(button, label).on {
+    anchor-name: --pq-seg;
+  }
+  .pq-segmented:has(> .on)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    position-anchor: --pq-seg;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: calc(var(--pq-radius) - 4px);
+    background: var(--pq-surface-2);
+    box-shadow: var(--pq-edge), var(--pq-shadow-sm);
+    transition:
+      left var(--pq-dur-base) var(--pq-ease-out-expo),
+      width var(--pq-dur-base) var(--pq-ease-out-expo);
+  }
+  .pq-segmented:has(> .on)::before {
+    pointer-events: none;
+  }
+}
 .pq-segmented label {
   position: relative;
   display: inline-flex;
@@ -715,9 +1017,13 @@ input[type='range']::-moz-range-thumb {
   color: var(--pq-text);
 }
 .pq-segmented :is(button, label).on {
-  background: var(--pq-surface-2);
   color: var(--pq-text);
-  box-shadow: var(--pq-shadow-sm);
+}
+@supports not (anchor-scope: --pq-seg) {
+  .pq-segmented :is(button, label).on {
+    background: var(--pq-surface-2);
+    box-shadow: var(--pq-shadow-sm);
+  }
 }
 @media (pointer: coarse) {
   .pq-segmented :is(button, label) {
@@ -754,10 +1060,15 @@ input[type='range']::-moz-range-thumb {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--pq-dur-fast) ease;
 }
 .pq-menu-item svg {
   flex: none;
   color: var(--pq-text-muted);
+  transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
+}
+.pq-menu-item:hover svg {
+  transform: translateX(2px);
 }
 .pq-menu-item:hover {
   background: var(--pq-hover);
@@ -768,7 +1079,38 @@ input[type='range']::-moz-range-thumb {
 @keyframes pq-menu-in {
   from {
     opacity: 0;
-    transform: perspective(700px) rotateX(-22deg) translateY(-4px);
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+/* Set by animate.leave: what closes goes back where it came from, quicker than it came. */
+.pq-leave {
+  pointer-events: none;
+  animation: pq-leave 130ms ease-in forwards;
+}
+@keyframes pq-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* ---- Accordions: the answer unfolds instead of jumping ------------------------------------- */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height var(--pq-dur-base) var(--pq-ease-out-expo),
+      opacity var(--pq-dur-base) ease,
+      content-visibility var(--pq-dur-base) allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
   }
 }
 
@@ -802,8 +1144,7 @@ input[type='range']::-moz-range-thumb {
 @keyframes pq-pop-in {
   from {
     opacity: 0;
-    transform: perspective(900px) translateY(calc(18px * var(--pq-motion-scale, 1)))
-      rotateX(calc(-14deg * var(--pq-motion-scale, 1)));
+    transform: translateY(calc(16px * var(--pq-motion-scale, 1))) scale(0.985);
   }
   to {
     opacity: 1;
@@ -815,14 +1156,21 @@ input[type='range']::-moz-range-thumb {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pq-shake,
-  .pq-pop-in,
-  .pq-menu {
+  :is(.pq-shake, .pq-pop-in, .pq-menu, .pq-leave, .pq-alert, .pq-stat, .pq-meter > span),
+  :is(.pq-cascade > *, .pq-table tbody tr) {
     animation: none;
   }
+  .pq-btn[aria-busy='true']::before {
+    animation-duration: 2.4s;
+  }
 }
-:root[data-motion='reduced'] :is(.pq-shake, .pq-pop-in, .pq-menu) {
+:root[data-motion='reduced']
+  :is(.pq-shake, .pq-pop-in, .pq-menu, .pq-leave, .pq-alert, .pq-stat, .pq-meter > span),
+:root[data-motion='reduced'] :is(.pq-cascade > *, .pq-table tbody tr) {
   animation: none;
+}
+:root[data-motion='reduced'] .pq-btn[aria-busy='true']::before {
+  animation-duration: 2.4s;
 }
 
 /* ---- Page transitions --------------------------------------------------------------------- *
@@ -833,7 +1181,7 @@ input[type='range']::-moz-range-thumb {
 }
 ::view-transition-new(root) {
   transform-origin: 50% 40vh;
-  animation: pq-page-in 420ms var(--pq-ease-out-expo) 40ms both;
+  animation: pq-page-in 340ms var(--pq-ease-out-expo) 40ms both;
 }
 @keyframes pq-page-out {
   to {
@@ -843,7 +1191,7 @@ input[type='range']::-moz-range-thumb {
 @keyframes pq-page-in {
   from {
     opacity: 0;
-    transform: perspective(1400px) translateZ(-90px) rotateY(calc(5deg * var(--pq-motion-scale, 1)));
+    transform: translateY(calc(14px * var(--pq-motion-scale, 1))) scale(0.992);
   }
 }
 ::view-transition-group(pq-nav-pill) {
@@ -870,4 +1218,253 @@ input[type='range']::-moz-range-thumb {
 :root[data-theme-switch]::view-transition-old(root),
 :root[data-theme-switch]::view-transition-new(root) {
   animation: none;
+}
+
+/* Page actions on a phone: they share the width instead of leaving one alone on its line. */
+@media (max-width: 600px) {
+  pq-page-header .actions {
+    width: 100%;
+  }
+  pq-page-header .actions > .pq-btn {
+    flex: 1 1 auto;
+  }
+  pq-page-header .actions > .pq-btn-primary {
+    order: -1;
+  }
+}
+
+/* A person in a list: their picture, their name, one line about them. */
+.pq-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.pq-person > :last-child {
+  display: grid;
+  min-width: 0;
+}
+.pq-person strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.pq-person small {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+  font-weight: 400;
+}
+/* Any badge can take one of the state tones. */
+.pq-badge[data-tone] {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+}
+
+/* « How it works », in numbered steps, at the foot of a page. */
+.pq-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.pq-steps > li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 2px 12px;
+  counter-increment: step;
+  font-size: var(--pq-text-base);
+}
+.pq-steps > li::before {
+  content: counter(step);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 28%;
+  background: var(--pq-accent-soft);
+  color: var(--pq-accent-text);
+  font: 700 0.9375rem var(--pq-font-display);
+}
+.pq-steps > li span {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+  line-height: 1.5;
+}
+
+/* Accordion: native <details>, unfolding smoothly where the browser knows how. */
+.pq-accordion {
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius);
+  background: var(--pq-card-quiet);
+  interpolate-size: allow-keywords;
+  transition:
+    border-color var(--pq-dur-fast) ease,
+    background-color var(--pq-dur-fast) ease;
+}
+.pq-accordion:hover,
+.pq-accordion[open] {
+  border-color: var(--pq-accent-line);
+}
+.pq-accordion > summary {
+  position: relative;
+  padding: 14px 44px 14px 16px;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.pq-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.pq-accordion > summary::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  margin-top: -6px;
+  border: solid var(--pq-text-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
+}
+.pq-accordion[open] > summary::after {
+  transform: translateY(4px) rotate(-135deg);
+}
+.pq-accordion::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height var(--pq-dur-base) var(--pq-ease-out-expo),
+    opacity var(--pq-dur-base) ease,
+    content-visibility var(--pq-dur-base) allow-discrete;
+}
+.pq-accordion[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
+/* Where a file is dropped or picked. */
+.pq-drop {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 1.5px dashed var(--pq-border-strong);
+  border-radius: var(--pq-radius);
+  color: var(--pq-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--pq-dur-fast) ease,
+    background-color var(--pq-dur-fast) ease;
+}
+.pq-drop:hover,
+.pq-drop:focus-within,
+.pq-drop.dragging {
+  border-color: var(--pq-accent);
+  background: var(--pq-accent-soft);
+  color: var(--pq-text);
+}
+
+/* On / off, for a setting that applies as a whole. */
+.pq-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.pq-switch input[type='checkbox'] {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: 8px;
+  background: var(--pq-surface-2);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color var(--pq-dur-fast) ease,
+    border-color var(--pq-dur-fast) ease;
+}
+.pq-switch input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 28%;
+  background: var(--pq-text-muted);
+  opacity: 1;
+  clip-path: none;
+  transform: none;
+  transition:
+    transform var(--pq-dur-base) var(--pq-ease-out-expo),
+    background-color var(--pq-dur-fast) ease;
+}
+.pq-switch input[type='checkbox']:checked {
+  border-color: var(--pq-accent-fill);
+  background: var(--pq-accent-fill);
+}
+.pq-switch input[type='checkbox']:checked::before {
+  background: #fff;
+  transform: translateX(18px);
+}
+.pq-switch input[type='checkbox']::after {
+  content: none;
+}
+
+/* A list whose rows open something: what it is, one line about it, its state. */
+.pq-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pq-rows > li {
+  border-top: 1px solid var(--pq-border);
+}
+.pq-rows > li:first-child {
+  border-top: 0;
+}
+.pq-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: 100%;
+  padding: 14px 10px;
+  border: 0;
+  border-radius: var(--pq-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.pq-row {
+  cursor: pointer;
+  transition: background-color var(--pq-dur-fast) ease;
+}
+button.pq-row:hover {
+  background: var(--pq-hover);
+}
+.pq-row-main {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pq-row small {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
 }

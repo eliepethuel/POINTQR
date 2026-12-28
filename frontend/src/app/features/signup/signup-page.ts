@@ -99,7 +99,9 @@ export class SignupPage {
 
   protected readonly range = signal<OfferRangeEnum>('general');
   protected readonly agents = signal<number | null>(null);
-  protected readonly brackets = computed(() => bracketsOf(this.offers.value() ?? [], this.range()));
+  protected readonly brackets = computed(() =>
+    bracketsOf(this.offers.hasValue() ? this.offers.value() : [], this.range()),
+  );
   protected readonly bracket = computed(
     () => this.brackets().find((b) => b.agents === this.agents()) ?? null,
   );

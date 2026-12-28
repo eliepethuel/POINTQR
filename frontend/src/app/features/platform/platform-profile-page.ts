@@ -31,7 +31,7 @@ import { PLATFORM_ROLES } from './team-panel';
       <pq-skeleton />
     } @else if (profile.hasValue() && profile.value(); as p) {
       <div class="grid">
-        <section class="pq-card identity">
+        <section class="pq-hero identity">
           <pq-avatar-editor [url]="p.avatar_url" [name]="p.display_name || p.username" />
           <div>
             <strong>{{ p.display_name || p.username }}</strong>
@@ -125,22 +125,15 @@ import { PLATFORM_ROLES } from './team-panel';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 16px;
+      gap: 16px 32px;
+      padding: clamp(18px, 3vw, 28px);
     }
-    .identity div {
+    .identity strong {
+      font: 700 1.375rem var(--pq-font-display);
+    }
+    .identity > div {
       display: grid;
       gap: 2px;
-    }
-    .avatar {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: var(--pq-accent-fill);
-      color: var(--pq-accent-contrast);
-      font: 700 1.4rem var(--pq-font-display);
     }
     .form {
       display: grid;

@@ -21,6 +21,8 @@ import { platformUsersUnblock } from '../../api/fn/platform/platform-users-unblo
 import type { PlatformUser } from '../../api/models/platform-user';
 import { problemMessage } from '../../core/http/problem';
 import { Drawer } from '../../shared/ui/drawer';
+import { Avatar } from '../../shared/profile/avatar';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
@@ -45,7 +47,16 @@ const ACT_LABELS: Record<Act, string> = {
  */
 @Component({
   selector: 'pq-platform-users-page',
-  imports: [Skeleton, ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer],
+  imports: [
+    EmptyState,
+    Avatar,
+    Skeleton,
+    ResponsiveTable,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+    Drawer,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Utilisateurs & accès" eyebrow="Console PointQR" />
@@ -111,9 +122,11 @@ const ACT_LABELS: Record<Act, string> = {
       @if (users.isLoading() && !users.hasValue()) {
         <pq-skeleton />
       } @else if (users.error() && !users.hasValue()) {
-        <p class="pq-error-text" role="alert">Liste indisponible.</p>
+        <pq-empty-state title="Comptes indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="users.reload()">Réessayer</button>
+        </pq-empty-state>
       } @else if (((users.hasValue() ? users.value() : undefined)?.results ?? []).length === 0) {
-        <p class="muted">Aucun compte ne correspond.</p>
+        <pq-empty-state title="Aucun compte" message="Aucun compte ne correspond à ces filtres." />
       } @else {
         <table class="pq-table">
           <thead>
@@ -149,13 +162,18 @@ const ACT_LABELS: Record<Act, string> = {
               }
               <tr>
                 <td>
-                  <strong>{{ u.display_name || u.username }}</strong>
-                  @for (line of contact(u); track $index) {
-                    <small class="muted block">{{ line }}</small>
-                  }
-                  @if (deleted(u)) {
-                    <small class="block danger">Compte supprimé</small>
-                  }
+                  <span class="pq-person">
+                    <pq-avatar [name]="u.display_name || u.username" />
+                    <span>
+                      <strong>{{ u.display_name || u.username }}</strong>
+                      @for (line of contact(u); track $index) {
+                        <small>{{ line }}</small>
+                      }
+                      @if (deleted(u)) {
+                        <small class="danger">Compte supprimé</small>
+                      }
+                    </span>
+                  </span>
                 </td>
                 @if (!grouped()) {
                   <td>

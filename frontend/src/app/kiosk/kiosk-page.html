@@ -1,8 +1,11 @@
 <main class="kiosk">
   @if (!session.loaded()) {
-    <p class="loading">Démarrage de la borne…</p>
+    <div class="loading" role="status">
+      <pq-solid kind="kiosk" />
+      <p>Démarrage de la borne…</p>
+    </div>
   } @else if (!session.paired()) {
-    <section class="pair pq-card pq-pop-in" aria-labelledby="pair-title">
+    <section class="pair pq-hero pq-pop-in" aria-labelledby="pair-title">
       @if (session.revoked()) {
         <p class="pq-badge pq-badge-danger">Cette borne a été révoquée par l'administrateur.</p>
       }

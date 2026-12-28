@@ -1,5 +1,33 @@
 /* Reusable visual effects. Only transform, opacity and (sparingly) filter are animated. */
 
+/* The canvas behind every screen: a fixed light and a weave of QR modules that fades away. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+body::before {
+  background:
+    radial-gradient(62rem 34rem at 12% -12%, var(--pq-glow-1), transparent 70%),
+    radial-gradient(52rem 30rem at 100% 0%, var(--pq-glow-2), transparent 70%);
+}
+body::after {
+  background: var(--pq-module-ink);
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M4 4h10v10H4zM18 4h10v10H18zM32 18h10v10H32zM4 32h10v10H4zM46 32h10v10H46zM18 46h10v10H18z' stroke='%23000' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(200deg, #000, transparent 46%);
+  mask-composite: intersect;
+}
+@media print {
+  body::before,
+  body::after {
+    display: none;
+  }
+}
+
 /* Skeleton shimmer */
 .pq-shimmer {
   position: relative;
@@ -31,8 +59,8 @@
 [data-reveal] {
   opacity: 0;
   transform-origin: 50% 100%;
-  transform: perspective(1000px) translate3d(0, calc(22px * var(--pq-motion-scale, 1)), 0)
-    rotateX(calc(16deg * var(--pq-motion-scale, 1)));
+  transform: perspective(1200px) translate3d(0, calc(20px * var(--pq-motion-scale, 1)), 0)
+    rotateX(calc(5deg * var(--pq-motion-scale, 1)));
   transition:
     opacity var(--pq-dur-slow) var(--pq-ease-out-expo),
     transform calc(var(--pq-dur-slow) * 1.5) var(--pq-ease-out-expo);

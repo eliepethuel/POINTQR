@@ -17,6 +17,7 @@ import { problemMessage } from '../core/http/problem';
 import { NotificationCenter } from '../core/notifications/notification-center';
 import { AvatarEditor } from '../shared/profile/avatar-editor';
 import { PasswordForm } from '../shared/profile/password-form';
+import { Skeleton } from '../shared/ui/skeleton';
 import { ThemeService, type ThemeMode } from '../core/theme/theme';
 
 interface Draft {
@@ -33,14 +34,14 @@ interface Draft {
  */
 @Component({
   selector: 'pq-agent-settings',
-  imports: [FormsModule, AvatarEditor, PasswordForm],
+  imports: [Skeleton, FormsModule, AvatarEditor, PasswordForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (profile.isLoading() && !profile.hasValue()) {
-      <p class="muted center">Chargement…</p>
+      <pq-skeleton [rows]="6" />
     } @else if (profile.hasValue() && profile.value(); as p) {
       <section class="settings">
-        <div class="identity pq-card">
+        <div class="identity pq-hero">
           <pq-avatar-editor
             [url]="p.avatar_url"
             [name]="(p.first_names || '') + ' ' + (p.last_name || '')"
@@ -213,6 +214,10 @@ interface Draft {
     .identity {
       display: grid;
       gap: 14px;
+      padding: clamp(16px, 5vw, 24px);
+    }
+    .who strong {
+      font: 700 1.25rem var(--pq-font-display);
     }
     .who {
       display: grid;

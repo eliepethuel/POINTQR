@@ -79,5 +79,7 @@ export class SubscriptionBanner {
     loader: () => this.api.invoke(subscriptionCurrent),
   });
 
-  protected readonly full = computed(() => this.state.value()?.warnings.find((w) => w.blocked));
+  protected readonly full = computed(() =>
+    (this.state.hasValue() ? this.state.value() : undefined)?.warnings.find((w) => w.blocked),
+  );
 }

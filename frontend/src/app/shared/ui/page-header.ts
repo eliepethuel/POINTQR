@@ -9,7 +9,7 @@ import { Solid, solidFor } from '../solid';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
-      <pq-solid [kind]="object" />
+      <span class="stage"><pq-solid [kind]="object" /></span>
       <div class="titles">
         @if (eyebrow()) {
           <p class="eyebrow">{{ eyebrow() }}</p>
@@ -26,15 +26,26 @@ import { Solid, solidFor } from '../solid';
     .head {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px 24px;
+      gap: 14px 18px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: var(--pq-head-gap, 20px);
+      margin-bottom: var(--pq-head-gap, 24px);
+    }
+    /* The object of the page stands on its own module, a little larger than it. */
+    .stage {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 68px;
+      height: 68px;
+      border: 1px solid var(--pq-border);
+      border-radius: 28%;
+      background: var(--pq-hero);
+      box-shadow: var(--pq-shadow-card);
     }
     pq-solid {
-      flex: none;
-      width: 76px;
-      margin: -6px -10px -6px -6px;
+      width: 74px;
+      margin: -14px -8px -4px;
     }
     .titles {
       flex: 1 1 220px;
@@ -68,14 +79,23 @@ import { Solid, solidFor } from '../solid';
     .actions:empty {
       display: none;
     }
+    /* The path is written in the top bar of large screens (features/shell). */
+    @media (min-width: 901px) {
+      .eyebrow {
+        display: none;
+      }
+    }
     @media (max-width: 600px) {
       .head {
         gap: 12px 14px;
       }
-      pq-solid {
-        width: 56px;
+      .stage {
+        width: 52px;
+        height: 52px;
         align-self: flex-start;
-        margin: 0 -4px 0 -4px;
+      }
+      pq-solid {
+        width: 58px;
       }
       .titles {
         flex-basis: calc(100% - 80px);

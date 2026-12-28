@@ -38,9 +38,10 @@ interface Command {
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     @if (open()) {
-      <div class="backdrop" (click)="close()" aria-hidden="true"></div>
+      <div class="backdrop" animate.leave="leaving" (click)="close()" aria-hidden="true"></div>
       <div
         class="palette"
+        animate.leave="leaving"
         role="dialog"
         aria-modal="true"
         aria-label="Palette de commandes"
@@ -101,7 +102,7 @@ interface Command {
       border: 1px solid var(--pq-border-strong);
       box-shadow: var(--pq-shadow);
       overflow: hidden;
-      animation: drop 220ms var(--pq-ease-out-expo) both;
+      animation: drop 260ms var(--pq-ease-out-expo) both;
     }
     .search {
       width: 100%;
@@ -128,6 +129,7 @@ interface Command {
       padding: 11px 12px;
       border-radius: var(--pq-radius-sm);
       cursor: pointer;
+      transition: background-color 120ms ease;
     }
     li.active {
       background: color-mix(in srgb, var(--pq-accent) 18%, transparent);
@@ -155,6 +157,15 @@ interface Command {
     @media (pointer: coarse) {
       .keys {
         display: none;
+      }
+    }
+    .leaving {
+      pointer-events: none;
+      animation: lift 140ms ease-in both;
+    }
+    @keyframes lift {
+      to {
+        opacity: 0;
       }
     }
     @keyframes drop {
