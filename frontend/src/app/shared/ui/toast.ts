@@ -6,6 +6,8 @@ export interface Toast {
   readonly id: number;
   readonly kind: ToastKind;
   readonly message: string;
+  /** How long it stays (ms), shown by the line under the message. */
+  readonly life: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -14,7 +16,7 @@ export class ToastService {
   readonly toasts = signal<readonly Toast[]>([]);
 
   show(message: string, kind: ToastKind = 'info', durationMs = 4200): void {
-    const toast: Toast = { id: this.next++, kind, message };
+    const toast: Toast = { id: this.next++, kind, message, life: durationMs };
     this.toasts.update((list) => [...list.slice(-3), toast]);
     setTimeout(() => this.dismiss(toast.id), durationMs);
   }
@@ -40,7 +42,13 @@ export class ToastService {
   template: `
     <div class="toaster" aria-live="polite" aria-atomic="false">
       @for (toast of toasts.toasts(); track toast.id) {
-        <div class="toast" [attr.data-kind]="toast.kind" role="status">
+        <div
+          class="toast"
+          animate.leave="leaving"
+          [attr.data-kind]="toast.kind"
+          [style.--life.ms]="toast.life"
+          role="status"
+        >
           @switch (toast.kind) {
             @case ('success') {
               <svg class="mark" lucideCircleCheck [size]="20"></svg>
@@ -76,6 +84,9 @@ export class ToastService {
       width: min(380px, calc(100vw - 32px));
     }
     .toast {
+      --tone: var(--pq-info);
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -84,7 +95,32 @@ export class ToastService {
       background: var(--pq-raised);
       border: 1px solid var(--pq-border-strong);
       box-shadow: var(--pq-shadow);
-      animation: toast-in 280ms var(--pq-ease-out-expo) both;
+      animation: toast-in 380ms var(--pq-ease-spring) both;
+    }
+    .toast.leaving {
+      pointer-events: none;
+      animation: toast-out 180ms ease-in both;
+    }
+    /* The time left, without a number to read. */
+    .toast::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 2px;
+      background: var(--tone);
+      transform-origin: left;
+      animation: life var(--life) linear both;
+    }
+    @keyframes life {
+      to {
+        transform: scaleX(0);
+      }
+    }
+    @keyframes toast-out {
+      to {
+        opacity: 0;
+        transform: translateX(24px);
+      }
     }
     p {
       margin: 0;
@@ -95,13 +131,19 @@ export class ToastService {
     }
     .mark {
       flex: none;
-      color: var(--pq-accent-text);
+      color: var(--tone);
+      animation: mark-in 420ms 90ms var(--pq-ease-out-back) backwards;
     }
-    [data-kind='success'] .mark {
-      color: var(--pq-success);
+    @keyframes mark-in {
+      from {
+        transform: scale(0.4) rotate(-30deg);
+      }
     }
-    [data-kind='error'] .mark {
-      color: var(--pq-danger);
+    [data-kind='success'] {
+      --tone: var(--pq-success);
+    }
+    [data-kind='error'] {
+      --tone: var(--pq-danger);
     }
     .close {
       flex: none;
@@ -125,9 +167,14 @@ export class ToastService {
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .toast {
+      .toast,
+      .toast::after,
+      .mark {
         animation: none;
       }
+    }
+    :host-context([data-motion='reduced']) :is(.toast, .toast::after, .mark) {
+      animation: none;
     }
   `,
 })
