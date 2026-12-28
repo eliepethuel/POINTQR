@@ -4,16 +4,23 @@
   subtitle="Votre offre, son usage et les fonctions incluses."
 />
 
-@if (state.value(); as s) {
-  <section class="pq-card status" [class]="'is-' + s.status">
-    <div>
+@if (state.error()) {
+  <section class="pq-card">
+    <pq-empty-state title="Abonnement indisponible" message="Réessayez dans un instant.">
+      <button type="button" class="pq-btn" (click)="state.reload()">Réessayer</button>
+    </pq-empty-state>
+  </section>
+} @else if (!state.hasValue()) {
+  <div class="ghost pq-shimmer" aria-hidden="true"></div>
+} @else {
+  @let s = state.value();
+  <section class="pq-hero status" [attr.data-tone]="stateTone()">
+    <div class="plan">
       <p class="muted">Offre actuelle</p>
       <h2>{{ s.offer?.name ?? 'Aucune offre' }}</h2>
       @if (s.offer) {
-        <p class="muted">{{ priceOf(s.offer) }}</p>
+        <p class="price">{{ priceOf(s.offer) }}</p>
       }
-    </div>
-    <div class="state">
       <span
         class="pq-badge"
         [class.pq-badge-success]="s.status === 'active'"
@@ -48,34 +55,36 @@
         }
       }
     </div>
-  </section>
-
-  <section class="pq-stats" aria-label="Usage de l'offre">
-    @for (limit of s.usage; track limit.resource) {
-      <div class="pq-stat meter" [class]="tone(limit)">
-        <span>{{ resourceLabels[limit.resource] }}</span>
-        <strong
-          >{{ limit.used }} <small>/ {{ limitOf(limit.limit) }}</small></strong
-        >
-        @if (limit.limit) {
-          <div
-            class="pq-meter"
-            role="progressbar"
-            [attr.aria-valuenow]="percent(limit)"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            [attr.aria-label]="resourceLabels[limit.resource]"
-          >
-            <span [style.transform]="'scaleX(' + percent(limit) / 100 + ')'"></span>
-          </div>
-        }
-        @if (limit.blocked) {
-          <small>Limite atteinte : les ajouts sont bloqués.</small>
-        } @else if (tone(limit) === 'warn') {
-          <small>Plus de 80 % utilisés.</small>
-        }
-      </div>
-    }
+    <div class="usage" role="group" aria-label="Usage de l'offre">
+      @for (limit of s.usage; track limit.resource) {
+        <div class="meter" [class]="tone(limit)">
+          <p>
+            <span>{{ resourceLabels[limit.resource] }}</span>
+            <strong
+              ><span [pqCountUp]="limit.used"></span>
+              <small>/ {{ limitOf(limit.limit) }}</small></strong
+            >
+          </p>
+          @if (limit.limit) {
+            <div
+              class="pq-meter"
+              role="progressbar"
+              [attr.aria-valuenow]="percent(limit)"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-label]="resourceLabels[limit.resource]"
+            >
+              <span [style.transform]="'scaleX(' + percent(limit) / 100 + ')'"></span>
+            </div>
+          }
+          @if (limit.blocked) {
+            <small>Limite atteinte : les ajouts sont bloqués.</small>
+          } @else if (tone(limit) === 'warn') {
+            <small>Plus de 80 % utilisés.</small>
+          }
+        </div>
+      }
+    </div>
   </section>
 
   <section class="pq-card">
@@ -83,10 +92,16 @@
     <ul class="features">
       @for (feature of allFeatures; track feature) {
         <li [class.off]="!has(feature)">
-          <span aria-hidden="true">{{ has(feature) ? '✓' : '—' }}</span>
+          <span class="mark" aria-hidden="true">
+            @if (has(feature)) {
+              <svg lucideCheck [size]="14"></svg>
+            } @else {
+              <svg lucideMinus [size]="14"></svg>
+            }
+          </span>
           {{ featureLabels[feature] }}
           @if (!has(feature)) {
-            <span class="sr-only">(non incluse)</span>
+            <span class="pq-sr-only">(non incluse)</span>
           }
         </li>
       }
@@ -106,16 +121,24 @@
   </p>
   <div class="offers">
     @for (offer of offers(); track offer.id) {
-      <article class="offer" [class.current]="offer.code === state.value()?.offer?.code">
+      <article class="offer pq-lift" [class.current]="offer.code === currentCode()">
         <h4>{{ offer.name }}</h4>
-        <p class="price">{{ priceOf(offer) }}</p>
+        <p class="price">
+          <strong class="pq-num">{{ priceParts(offer)[0] }}</strong>
+          <small>{{ priceParts(offer)[1] }}</small>
+        </p>
         <p class="muted">{{ capacityOf(offer) }}</p>
-        @if (offer.code === state.value()?.offer?.code) {
+        @if (offer.code === currentCode()) {
           <span class="pq-badge pq-badge-accent">offre actuelle</span>
         } @else if (isOwner() && offer.on_quote) {
           <a class="pq-btn pq-btn-sm" routerLink="/contact">Demander un devis</a>
         } @else if (isOwner() && !offer.is_free) {
-          <button type="button" class="pq-btn pq-btn-primary pq-btn-sm" (click)="choose(offer)">
+          <button
+            type="button"
+            class="pq-btn pq-btn-sm"
+            [class.pq-btn-primary]="isUpgrade(offer)"
+            (click)="choose(offer)"
+          >
             Choisir cette offre
           </button>
         }
@@ -128,19 +151,19 @@
   <pq-billing-panel
     #billing
     [offers]="offers()"
-    [currentOffer]="state.value()?.offer?.code ?? null"
-    [mobileMoney]="state.value()?.mobile_money ?? false"
-    [extraSitePrice]="state.value()?.extra_site_price ?? 10000"
-    [extraAgentPrice]="state.value()?.extra_agent_price ?? 1000"
+    [currentOffer]="currentCode() ?? null"
+    [mobileMoney]="settings()?.mobile_money ?? false"
+    [extraSitePrice]="settings()?.extra_site_price ?? 10000"
+    [extraAgentPrice]="settings()?.extra_agent_price ?? 1000"
     (paid)="state.reload()"
   />
 }
 
-@if (isOwner() && history.value(); as events) {
+@if (isOwner() && history.hasValue()) {
   <section class="pq-card">
     <h3>Historique</h3>
     <ol class="history">
-      @for (event of events; track event.id) {
+      @for (event of history.value(); track event.id) {
         <li>
           <span class="pq-mono muted">{{ event.created_at | date: 'dd/MM/yyyy' }}</span>
           {{ eventLabels[event.kind] ?? event.kind }}

@@ -145,7 +145,7 @@
     }
 
     @if (quote(); as q) {
-      <dl class="quote">
+      <dl class="quote pq-pop-in">
         <dt>{{ q.designation }}</dt>
         <dd>{{ fcfa(q.amount_ht) }} HT</dd>
         @if (q.discount) {
@@ -166,7 +166,7 @@
   </form>
 
   @if (placed(); as p) {
-    <div class="placed" role="status">
+    <div class="placed pq-pop-in" role="status">
       <p>
         Commande <strong class="pq-mono">{{ p.payment.reference }}</strong> enregistrée :
         {{ fcfa(p.payment.amount_ttc) }} TTC.
@@ -182,7 +182,7 @@
     </div>
   }
   @if (waiting(); as w) {
-    <div class="placed" role="status" aria-live="polite">
+    <div class="placed pq-pop-in" role="status" aria-live="polite">
       <p>
         <strong>Validez le paiement sur votre téléphone</strong> : {{ fcfa(w.amount_ttc) }} TTC,
         {{ methods[w.method] }}, référence <span class="pq-mono">{{ w.reference }}</span>.
@@ -194,8 +194,8 @@
 
 <section class="pq-card">
   <h3>Paiements et factures</h3>
-  @if ((payments.value()?.results ?? []).length === 0) {
-    <p class="muted">Aucun paiement pour le moment.</p>
+  @if (paymentRows().length === 0) {
+    <p class="muted">Vos commandes et vos factures apparaîtront ici.</p>
   } @else {
     <table class="pq-table">
       <thead>
@@ -209,7 +209,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (p of payments.value()?.results ?? []; track p.id) {
+        @for (p of paymentRows(); track p.id) {
           <tr>
             <td class="pq-mono">{{ p.reference }}</td>
             <td>
@@ -245,13 +245,13 @@
       </tbody>
     </table>
   }
-  @if ((invoices.value()?.results ?? []).length) {
+  @if (invoiceRows().length) {
     <h4>Vos factures</h4>
     <p class="muted">
       Téléchargez-les en PDF pour les garder ou les transmettre à votre comptable.
     </p>
     <ul class="invoices">
-      @for (i of invoices.value()?.results ?? []; track i.id) {
+      @for (i of invoiceRows(); track i.id) {
         <li>
           <div>
             <strong>{{ i.label }}</strong> · {{ fcfa(i.amount_ttc) }} TTC
