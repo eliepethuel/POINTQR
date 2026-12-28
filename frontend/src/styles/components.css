@@ -927,7 +927,7 @@ input[type='range']::-moz-range-thumb {
   }
   .pq-toolbar > :is(.pq-segmented, .pq-count, .pq-input[type='search'], .pq-wide) {
     grid-column: 1 / -1;
-    max-width: none;
+    max-width: 100%;
   }
   .pq-toolbar :is(.pq-input, .pq-select) {
     width: 100%;
