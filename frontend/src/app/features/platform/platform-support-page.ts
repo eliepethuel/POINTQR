@@ -28,15 +28,25 @@ import {
   type TicketReply,
 } from '../../shared/support/ticket-thread';
 import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { LucideMessageSquare } from '@lucide/angular';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
-import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 /** Support centre of the PointQR team: every ticket, assignment, priority, replies and notes. */
 @Component({
   selector: 'pq-platform-support-page',
-  imports: [Skeleton, ResponsiveTable, DatePipe, FormsModule, PageHeader, Drawer, TicketThread],
+  imports: [
+    LucideMessageSquare,
+    EmptyState,
+    Skeleton,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+    Drawer,
+    TicketThread,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Support & assistance" eyebrow="Console PointQR" />
@@ -77,55 +87,51 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
       >
     </div>
 
-    <section class="pq-card wrap">
+    <section class="pq-card">
       @if (tickets.isLoading() && !tickets.hasValue()) {
         <pq-skeleton />
       } @else if (
         ((tickets.hasValue() ? tickets.value() : undefined)?.results ?? []).length === 0
       ) {
-        <p class="muted">Aucun ticket pour ces filtres.</p>
+        <pq-empty-state
+          title="Aucun ticket"
+          message="Les demandes des entreprises arrivent ici dès leur envoi."
+        />
       } @else {
-        <table class="pq-table">
-          <thead>
-            <tr>
-              <th>Référence</th>
-              <th>Sujet</th>
-              <th>Entreprise</th>
-              <th>Priorité</th>
-              <th>État</th>
-              <th>Assigné à</th>
-              <th>Reçu</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (
-              t of (tickets.hasValue() ? tickets.value() : undefined)?.results ?? [];
-              track t.id
-            ) {
-              <tr class="row" tabindex="0" (click)="open(t)" (keydown.enter)="open(t)">
-                <td class="pq-mono">{{ t.reference }}</td>
-                <td>
-                  {{ t.subject }}
-                  <small class="muted block"
-                    >{{ category(t.category) }} · {{ t.requester_label }}</small
+        <ul class="pq-rows">
+          @for (
+            t of (tickets.hasValue() ? tickets.value() : undefined)?.results ?? [];
+            track t.id
+          ) {
+            <li>
+              <button type="button" class="pq-row" (click)="open(t)">
+                <span class="pq-tile" [attr.data-tone]="tone(t.priority)" aria-hidden="true"
+                  ><svg lucideMessageSquare [size]="18"></svg
+                ></span>
+                <span class="pq-row-main">
+                  <strong>{{ t.subject }}</strong>
+                  <small
+                    >{{ t.company_name }} · {{ category(t.category) }} ·
+                    {{ t.requester_label }}</small
                   >
-                </td>
-                <td>{{ t.company_name }}</td>
-                <td>
-                  <span
-                    class="pq-badge"
-                    [class.pq-badge-danger]="t.priority === 'critical'"
-                    [class.pq-badge-pending]="t.priority === 'high'"
-                    >{{ priority(t.priority) }}</span
+                </span>
+                <span class="side">
+                  <small class="pq-mono">{{ t.reference }}</small>
+                  <small
+                    >{{ t.assigned_to_label || 'Non assigné' }} ·
+                    {{ t.created_at | date: 'dd/MM HH:mm' }}</small
                   >
-                </td>
-                <td>{{ statusLabel(t.status) }}</td>
-                <td>{{ t.assigned_to_label || '—' }}</td>
-                <td class="nowrap">{{ t.created_at | date: 'dd/MM HH:mm' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                </span>
+                @if (t.priority === 'critical' || t.priority === 'high') {
+                  <span class="pq-badge" [attr.data-tone]="tone(t.priority)">{{
+                    priority(t.priority)
+                  }}</span>
+                }
+                <span class="pq-badge">{{ statusLabel(t.status) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
       }
     </section>
     <p class="muted note">
@@ -199,20 +205,9 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
       display: grid;
       gap: 16px;
     }
-    .wrap {
-      overflow-x: auto;
-    }
-    .wrap table {
-      font-size: 0.875rem;
-    }
-    .row {
-      cursor: pointer;
-    }
-    .block {
-      display: block;
-    }
-    .nowrap {
-      white-space: nowrap;
+    .side {
+      display: grid;
+      gap: 2px;
     }
     .muted {
       color: var(--pq-text-muted);
@@ -295,6 +290,10 @@ export class PlatformSupportPage {
   }
   protected statusLabel(key: string): string {
     return TICKET_STATUS[key] ?? key;
+  }
+
+  protected tone(priority: string): string {
+    return priority === 'critical' ? 'danger' : priority === 'high' ? 'warning' : 'info';
   }
 
   protected open(t: Ticket): void {

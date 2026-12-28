@@ -19,10 +19,14 @@ import { platformOffersList } from '../../api/fn/platform/platform-offers-list';
 import type { Announcement } from '../../api/models/announcement';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { RevealOnScroll } from '../../shared/motion';
+import { LucideMegaphone } from '@lucide/angular';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { ConfirmService } from '../../shared/ui/confirm';
-import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 const LEVELS: Record<string, string> = {
   info: 'Information',
@@ -44,14 +48,86 @@ const AUDIENCES: Record<string, string> = {
 /** Communication: write to the companies' administrators, in the app, by e-mail or as a banner. */
 @Component({
   selector: 'pq-platform-announcements-page',
-  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader],
+  imports: [
+    LucideMegaphone,
+    RevealOnScroll,
+    Skeleton,
+    EmptyState,
+    Drawer,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pq-page-header title="Communication & annonces" eyebrow="Console PointQR" />
+    <pq-page-header title="Communication & annonces" eyebrow="Console PointQR">
+      @if (isAdmin()) {
+        <button type="button" class="pq-btn pq-btn-primary" (click)="writing.set(true)">
+          Nouvelle annonce
+        </button>
+      }
+    </pq-page-header>
 
-    @if (isAdmin()) {
-      <form class="pq-card form" (ngSubmit)="create()">
-        <h2>Nouvelle annonce</h2>
+    @if (list.error()) {
+      <section class="pq-card">
+        <pq-empty-state title="Annonces indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="list.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!list.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="4" /></section>
+    } @else {
+      <section class="feed" aria-label="Annonces">
+        @for (a of list.value(); track a.id; let i = $index) {
+          <article class="pq-card" pqRevealOnScroll [revealIndex]="i">
+            <header>
+              <span class="pq-tile" aria-hidden="true"
+                ><svg lucideMegaphone [size]="18"></svg
+              ></span>
+              <div class="about">
+                <h2>{{ a.title }}</h2>
+                <p class="muted">
+                  {{ level(a.level) }} · {{ audienceLabel(a) }} · {{ channels(a) }}
+                </p>
+              </div>
+              @if (a.sent_at) {
+                <span class="pq-badge pq-badge-success">Envoyée</span>
+              } @else {
+                <span class="pq-badge pq-badge-pending">Brouillon</span>
+              }
+            </header>
+            <p class="body">{{ a.body }}</p>
+            <footer>
+              @if (a.sent_at) {
+                <p class="muted">
+                  {{ a.sent_at | date: 'dd/MM/yyyy HH:mm' }} ·
+                  {{ a.companies_reached }} entreprise(s) · {{ a.recipients }} destinataire(s)
+                </p>
+              } @else if (isAdmin()) {
+                <button
+                  type="button"
+                  class="pq-btn pq-btn-sm pq-btn-primary"
+                  [disabled]="busy()"
+                  (click)="send(a)"
+                >
+                  Envoyer
+                </button>
+              }
+            </footer>
+          </article>
+        } @empty {
+          <div class="pq-card">
+            <pq-empty-state
+              title="Aucune annonce"
+              message="Prévenez toutes les entreprises, une offre ou un secteur, dans l'application ou par e-mail."
+            />
+          </div>
+        }
+      </section>
+    }
+
+    <pq-drawer [open]="writing()" title="Nouvelle annonce" (closed)="writing.set(false)">
+      <form class="form" (ngSubmit)="create()">
         <div class="grid">
           <label class="pq-field">
             <span class="pq-label">Titre</span>
@@ -149,61 +225,7 @@ const AUDIENCES: Record<string, string> = {
           Enregistrer le brouillon
         </button>
       </form>
-    }
-
-    <section class="pq-card wrap">
-      <h2>Historique</h2>
-      @if (((list.hasValue() ? list.value() : undefined) ?? []).length === 0) {
-        <p class="muted">Aucune annonce.</p>
-      } @else {
-        <table class="pq-table">
-          <thead>
-            <tr>
-              <th>Annonce</th>
-              <th>Destinataires</th>
-              <th>Canaux</th>
-              <th>Envoi</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (a of (list.hasValue() ? list.value() : undefined) ?? []; track a.id) {
-              <tr>
-                <td>
-                  <strong>{{ a.title }}</strong>
-                  <small class="muted block">{{ level(a.level) }}</small>
-                </td>
-                <td>{{ audienceLabel(a) }}</td>
-                <td>{{ channels(a) }}</td>
-                <td>
-                  @if (a.sent_at) {
-                    {{ a.sent_at | date: 'dd/MM/yyyy HH:mm' }}
-                    <small class="muted block"
-                      >{{ a.companies_reached }} entreprise(s) ·
-                      {{ a.recipients }} destinataire(s)</small
-                    >
-                  } @else {
-                    <span class="pq-badge pq-badge-pending">Brouillon</span>
-                  }
-                </td>
-                <td>
-                  @if (!a.sent_at && isAdmin()) {
-                    <button
-                      type="button"
-                      class="pq-btn pq-btn-sm pq-btn-primary"
-                      [disabled]="busy()"
-                      (click)="send(a)"
-                    >
-                      Envoyer
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </section>
+    </pq-drawer>
   `,
   styles: `
     :host {
@@ -216,8 +238,28 @@ const AUDIENCES: Record<string, string> = {
       gap: 12px;
     }
     h2 {
-      margin: 0 0 8px;
+      margin: 0;
       font: 600 1.05rem var(--pq-font-display);
+    }
+    .feed {
+      display: grid;
+      gap: 14px;
+      max-width: 900px;
+    }
+    article header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .about {
+      flex: 1;
+      min-width: 0;
+    }
+    .body {
+      margin: 14px 0;
+      line-height: 1.6;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
     }
     .grid {
       display: grid;
@@ -240,12 +282,6 @@ const AUDIENCES: Record<string, string> = {
       margin: 0;
       font-size: 0.8125rem;
     }
-    .block {
-      display: block;
-    }
-    .wrap {
-      overflow-x: auto;
-    }
   `,
 })
 export class PlatformAnnouncementsPage {
@@ -257,6 +293,7 @@ export class PlatformAnnouncementsPage {
   protected readonly audiences = Object.entries(AUDIENCES);
   protected readonly isAdmin = computed(() => this.session.platformRole() === 'superadmin');
   protected readonly busy = signal(false);
+  protected readonly writing = signal(false);
   protected readonly audience = signal('all');
   protected readonly value = signal('');
   protected readonly reach = signal<number | null>(null);
@@ -312,6 +349,7 @@ export class PlatformAnnouncementsPage {
         },
       });
       this.draft = this.empty();
+      this.writing.set(false);
       this.toast.success('Brouillon enregistré : relisez-le puis envoyez-le.');
     });
   }
