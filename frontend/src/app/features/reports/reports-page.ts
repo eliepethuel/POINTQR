@@ -19,6 +19,7 @@ import { problemMessage } from '../../core/http/problem';
 import { RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
+import { StatisticsPanel } from '../statistics/statistics-panel';
 import { PeriodsPanel } from './periods-panel';
 import { SchedulesPanel } from './schedules-panel';
 
@@ -62,14 +63,25 @@ function monthRange(): { start: string; end: string } {
 /** Reports in one click, generated in the background with live progress (EF-34 to EF-36). */
 @Component({
   selector: 'pq-reports-page',
-  imports: [DatePipe, FormsModule, PageHeader, PeriodsPanel, RevealOnScroll, SchedulesPanel],
+  imports: [
+    DatePipe,
+    FormsModule,
+    PageHeader,
+    PeriodsPanel,
+    RevealOnScroll,
+    SchedulesPanel,
+    StatisticsPanel,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
       title="Rapports"
       eyebrow="Suivi"
-      subtitle="Générés en arrière-plan : vous pouvez continuer à travailler."
+      subtitle="Les chiffres de votre équipe, et les documents à télécharger."
     />
+    <pq-statistics-panel />
+
+    <h2 class="part">Documents</h2>
     <form class="pq-card form" (ngSubmit)="generate()">
       <div class="kinds" role="radiogroup" aria-label="Type de rapport">
         @for (k of kinds; track k.value) {
@@ -79,8 +91,8 @@ function monthRange(): { start: string; end: string } {
           </label>
         }
       </div>
-      @if (kind !== 'badges') {
-        <div class="dates">
+      <div class="dates">
+        @if (kind !== 'badges') {
           <label class="pq-field"
             ><span class="pq-label">Du</span
             ><input class="pq-input" type="date" name="start" [(ngModel)]="start"
@@ -89,11 +101,11 @@ function monthRange(): { start: string; end: string } {
             ><span class="pq-label">Au</span
             ><input class="pq-input" type="date" name="end" [(ngModel)]="end"
           /></label>
-        </div>
-      }
-      <button type="submit" class="pq-btn pq-btn-primary submit" [disabled]="busy()">
-        Générer
-      </button>
+        }
+        <button type="submit" class="pq-btn pq-btn-primary submit" [disabled]="busy()">
+          Générer
+        </button>
+      </div>
     </form>
 
     <section class="pq-card">
@@ -143,6 +155,10 @@ function monthRange(): { start: string; end: string } {
     </div>
   `,
   styles: `
+    .part {
+      margin: 34px 0 14px;
+      font-size: var(--pq-text-lg);
+    }
     .panels {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
@@ -156,19 +172,20 @@ function monthRange(): { start: string; end: string } {
     }
     .kinds {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
       gap: 10px;
     }
     .kind {
       display: grid;
       gap: 4px;
+      align-content: start;
       padding: 14px;
-      border-radius: 14px;
+      border-radius: var(--pq-radius);
       border: 1px solid var(--pq-border);
       cursor: pointer;
       transition:
-        transform var(--pq-dur-base) var(--pq-ease-out-back),
-        border-color var(--pq-dur-base);
+        background-color var(--pq-dur-fast) ease,
+        border-color var(--pq-dur-fast) ease;
     }
     .kind input {
       position: absolute;
@@ -178,6 +195,9 @@ function monthRange(): { start: string; end: string } {
     .kind span {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
+    }
+    .kind:hover {
+      border-color: var(--pq-border-strong);
     }
     .kind.on {
       border-color: var(--pq-accent);
@@ -195,6 +215,7 @@ function monthRange(): { start: string; end: string } {
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
+      align-items: end;
     }
     .dates .pq-field {
       flex: 0 1 200px;

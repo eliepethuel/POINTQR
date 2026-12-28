@@ -1,0 +1,175 @@
+<div class="pq-toolbar filters">
+  <div class="pq-segmented" role="group" aria-label="Période des statistiques">
+    @for (p of periods; track p.value) {
+      <button
+        type="button"
+        [class.on]="period() === p.value"
+        [attr.aria-pressed]="period() === p.value"
+        (click)="period.set(p.value)"
+      >
+        {{ p.label }}
+      </button>
+    }
+  </div>
+  @if (unitList().length) {
+    <select
+      class="pq-select pq-wide"
+      aria-label="Statistiques d'un service"
+      [value]="unit()"
+      (change)="unit.set($any($event.target).value)"
+    >
+      <option value="">Tous les services</option>
+      @for (u of unitList(); track u.id) {
+        <option [value]="u.id">{{ u.name }}</option>
+      }
+    </select>
+  }
+  <span class="pq-count">Journées terminées, jusqu'à hier</span>
+</div>
+
+@if (cards().length) {
+  <div class="pq-stats" [class.stale]="figures.isLoading()">
+    @for (card of cards(); track card.label) {
+      <div class="pq-stat">
+        <span>{{ card.label }}</span>
+        @if (card.value === null) {
+          <strong>—</strong>
+        } @else {
+          <strong
+            [pqCountUp]="card.value"
+            [countDecimals]="card.suffix === ' %' ? 1 : 0"
+            [countSuffix]="card.suffix"
+          ></strong>
+        }
+        <small>
+          @if (card.change; as change) {
+            <b
+              class="change"
+              [attr.data-tone]="change.tone"
+              title="Par rapport aux jours précédents"
+              >{{ change.text }}</b
+            >
+          }
+          {{ card.hint }}
+        </small>
+      </div>
+    }
+  </div>
+} @else if (figures.error()) {
+  <div class="pq-alert pq-alert-danger">
+    <p>Les statistiques n'ont pas pu être chargées.</p>
+    <button type="button" class="pq-btn pq-btn-sm" (click)="figures.reload()">Réessayer</button>
+  </div>
+} @else {
+  <div class="loading pq-shimmer" aria-hidden="true"></div>
+}
+
+<div class="grid">
+  <section class="pq-card trend" aria-labelledby="trend-title">
+    <h2 id="trend-title">Évolution</h2>
+    <pq-trend-chart [buckets]="buckets()" [unit]="unit()" />
+  </section>
+
+  <section class="pq-card people" aria-labelledby="people-title">
+    <header>
+      <h2 id="people-title">Par agent</h2>
+      <div class="pq-segmented" role="group" aria-label="Classement">
+        <button
+          type="button"
+          [class.on]="ranking() === 'late'"
+          [attr.aria-pressed]="ranking() === 'late'"
+          (click)="ranking.set('late')"
+        >
+          Retards
+        </button>
+        <button
+          type="button"
+          [class.on]="ranking() === 'absent'"
+          [attr.aria-pressed]="ranking() === 'absent'"
+          (click)="ranking.set('absent')"
+        >
+          Absences
+        </button>
+      </div>
+    </header>
+    @if (peopleRows(); as p) {
+      <ol class="pq-cascade">
+        @for (row of p.rows; track row.agent) {
+          <li>
+            <a [routerLink]="['/app/agents', row.agent]">
+              <span class="name">{{ row.name }}</span>
+              <span class="count" [attr.data-tone]="ranking() === 'late' ? 'warning' : 'danger'">{{
+                row.count
+              }}</span>
+              <span class="muted">{{ row.unit || 'Sans service' }}</span>
+              <span class="muted end">{{ ranking() === 'late' ? span(row.minutes) : '' }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="muted none">
+            {{ ranking() === 'late' ? 'Aucun retard' : 'Aucune absence non justifiée' }} sur la
+            période.
+          </li>
+        }
+      </ol>
+      @if (p.partial) {
+        <p class="muted">Calculé sur les 500 dernières journées concernées.</p>
+      }
+    } @else if (people.error()) {
+      <p class="muted">Ce classement n'a pas pu être chargé.</p>
+    } @else {
+      <div class="loading pq-shimmer" aria-hidden="true"></div>
+    }
+  </section>
+
+  @if (unitList().length) {
+    <section class="pq-card services" aria-labelledby="services-title">
+      <header>
+        <h2 id="services-title">Par service</h2>
+        <p class="keys" aria-hidden="true">
+          <span data-tone="success">Présence</span><span data-tone="accent">Ponctualité</span>
+        </p>
+      </header>
+      @if (services.hasValue()) {
+        <ul>
+          @for (s of serviceRows(); track s.id) {
+            <li>
+              <button type="button" (click)="unit.set(s.id)" [class.on]="unit() === s.id">
+                <span class="name">{{ s.name }}</span>
+                <span class="bars" aria-hidden="true">
+                  <span class="pq-meter ok"
+                    ><span [style.transform]="'scaleX(' + s.attendance / 100 + ')'"></span
+                  ></span>
+                  <span class="pq-meter"
+                    ><span [style.transform]="'scaleX(' + s.punctuality / 100 + ')'"></span
+                  ></span>
+                </span>
+                <span class="rates">
+                  <strong
+                    ><span class="pq-sr-only">présence </span
+                    >{{ s.attendance.toFixed(0) }} %</strong
+                  >
+                  <strong
+                    ><span class="pq-sr-only">ponctualité </span
+                    >{{ s.punctuality.toFixed(0) }} %</strong
+                  >
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">Aucun service n'a de journée travaillée sur la période.</li>
+          }
+        </ul>
+        @if (moreUnits(); as more) {
+          <p class="muted">
+            {{ more }} autre(s) service(s) : choisissez-les dans la liste du haut.
+          </p>
+        }
+      } @else if (services.error()) {
+        <p class="muted">Les services n'ont pas pu être chargés.</p>
+      } @else {
+        <div class="loading pq-shimmer" aria-hidden="true"></div>
+      }
+    </section>
+  }
+</div>

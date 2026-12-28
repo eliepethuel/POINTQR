@@ -21,87 +21,229 @@
     [ngModel]="search()"
     (ngModelChange)="onSearch($event)"
   />
+  <div class="pq-segmented" role="group" aria-label="Statut">
+    @for (s of statuses; track s.value) {
+      <button
+        type="button"
+        [class.on]="status() === s.value"
+        [attr.aria-pressed]="status() === s.value"
+        (click)="status.set(s.value)"
+      >
+        {{ s.label }}
+      </button>
+    }
+  </div>
+  @if ((sites.value()?.results ?? []).length > 1) {
+    <select
+      class="pq-select"
+      aria-label="Filtrer par site"
+      [value]="site()"
+      (change)="site.set($any($event.target).value)"
+    >
+      <option value="">Tous les sites</option>
+      @for (s of sites.value()?.results ?? []; track s.id) {
+        <option [value]="s.id">{{ s.name }}</option>
+      }
+    </select>
+  }
+  @if ((units.value()?.results ?? []).length) {
+    <select
+      class="pq-select"
+      aria-label="Filtrer par service"
+      [value]="unit()"
+      (change)="unit.set($any($event.target).value)"
+    >
+      <option value="">Tous les services</option>
+      @for (u of units.value()?.results ?? []; track u.id) {
+        <option [value]="u.id">{{ u.name }}</option>
+      }
+    </select>
+  }
 </div>
 
-<section class="pq-card table-card">
-  @if (agents.isLoading() && !agents.hasValue()) {
+<section class="pq-card table-card" [class.stale]="agents.isLoading() && agents.hasValue()">
+  @if (agents.error()) {
+    <pq-empty-state
+      title="La liste n'a pas pu être chargée"
+      message="Vérifiez votre connexion internet, puis réessayez."
+    >
+      <button type="button" class="pq-btn pq-btn-primary" (click)="agents.reload()">
+        Réessayer
+      </button>
+    </pq-empty-state>
+  } @else if (agents.isLoading() && !agents.hasValue()) {
     @for (i of [1, 2, 3, 4, 5, 6]; track i) {
       <div class="skeleton-row" pqShimmer></div>
     }
   } @else if (rows().length === 0) {
-    <pq-empty-state
-      title="Aucun agent"
-      message="Importez votre fichier du personnel ou créez un premier agent."
-    />
+    @if (filtered()) {
+      <pq-empty-state title="Personne ne correspond" message="Aucun agent avec ces filtres.">
+        <button type="button" class="pq-btn" (click)="clearFilters()">Effacer les filtres</button>
+      </pq-empty-state>
+    } @else {
+      <pq-empty-state
+        title="Aucun agent"
+        message="Importez votre fichier du personnel ou créez un premier agent."
+      />
+    }
   } @else {
-    <div class="row head" role="row">
-      <span>Matricule</span><span>Nom</span><span class="hide-sm">Fonction</span>
-      <span class="hide-sm">Unité</span><span class="hide-sm">Site</span><span>Accès</span>
+    <div class="row head" role="row" [class.pickable]="canEdit()">
+      @if (canEdit()) {
+        <label class="pick">
+          <input
+            type="checkbox"
+            aria-label="Tout sélectionner"
+            [checked]="picked().size === rows().length"
+            [indeterminate]="picked().size > 0 && picked().size < rows().length"
+            (change)="pickAll()"
+          />
+        </label>
+      }
+      <span class="cells">
+        <span>Agent</span><span class="hide-sm">Fonction</span> <span class="hide-sm">Unité</span
+        ><span class="hide-sm">Site</span><span>Accès</span>
+      </span>
     </div>
     <cdk-virtual-scroll-viewport
-      itemSize="56"
+      itemSize="62"
       class="viewport"
       role="table"
       aria-label="Liste des agents"
     >
-      <button
-        type="button"
+      <div
         class="row"
+        [class.pickable]="canEdit()"
+        [class.picked]="picked().has(agent.id)"
         *cdkVirtualFor="let agent of rows(); let i = index; trackBy: trackById"
-        (click)="open(agent)"
         pqRevealOnScroll
         [revealIndex]="i % 12"
       >
-        <span class="pq-mono">{{ agent.employee_number }}</span>
-        <span class="name">
-          <span class="avatar" [style.view-transition-name]="'agent-' + agent.id">
-            @if (agent.avatar_url) {
-              <img [src]="agent.avatar_url" alt="" />
+        @if (canEdit()) {
+          <label class="pick">
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Sélectionner ' + agent.full_name"
+              [checked]="picked().has(agent.id)"
+              (change)="pick(agent)"
+            />
+          </label>
+        }
+        <button type="button" class="cells" (click)="open(agent)">
+          <span class="name">
+            <span class="avatar" [style.view-transition-name]="'agent-' + agent.id">
+              @if (agent.avatar_url) {
+                <img [src]="agent.avatar_url" alt="" />
+              } @else {
+                {{ agent.first_names[0] }}{{ agent.last_name[0] }}
+              }
+            </span>
+            <span class="who">
+              <span>{{ agent.full_name }}</span>
+              <small class="pq-mono">{{ agent.employee_number }}</small>
+            </span>
+          </span>
+          <span class="hide-sm muted">{{ agent.job_title || '—' }}</span>
+          <span class="hide-sm muted">{{ agent.org_unit_name || '—' }}</span>
+          <span class="hide-sm muted">{{ agent.site_name || '—' }}</span>
+          <span>
+            <!-- The state that matters first: a newcomer waits for validation (Adhésions). -->
+            @if (agent.status === 'pending') {
+              <span class="pq-badge pq-badge-pending" title="À valider dans Adhésions"
+                >en attente</span
+              >
+            } @else if (agent.status === 'inactive') {
+              <span class="pq-badge" title="Ne peut plus pointer">inactif</span>
             } @else {
-              {{ agent.first_names[0] }}{{ agent.last_name[0] }}
+              @switch (access(agent)) {
+                @case ('bound') {
+                  <span class="pq-badge pq-badge-success" title="Compte activé, téléphone lié"
+                    >lié</span
+                  >
+                }
+                @case ('active') {
+                  <span
+                    class="pq-badge pq-badge-info"
+                    title="Compte activé, téléphone pas encore lié"
+                    >à lier</span
+                  >
+                }
+                @case ('invited') {
+                  <span class="pq-badge pq-badge-pending" title="Lien d'activation envoyé"
+                    >invité</span
+                  >
+                }
+                @default {
+                  <span class="pq-badge pq-badge-warn" title="Aucun accès à l'application"
+                    >à inviter</span
+                  >
+                }
+              }
             }
           </span>
-          <span class="who">{{ agent.full_name }}</span>
-          @if (agent.status === 'inactive') {
-            <span class="pq-badge hide-sm">inactif</span>
-          }
-        </span>
-        <span class="hide-sm muted">{{ agent.job_title || '—' }}</span>
-        <span class="hide-sm muted">{{ agent.org_unit_name || '—' }}</span>
-        <span class="hide-sm muted">{{ agent.site_name || '—' }}</span>
-        <span>
-          <!-- The state that matters first: a newcomer waits for validation (Adhésions). -->
-          @if (agent.status === 'pending') {
-            <span class="pq-badge pq-badge-highlight" title="À valider dans Adhésions"
-              >en attente</span
-            >
-          } @else if (agent.status === 'inactive') {
-            <span class="pq-badge" title="Ne peut plus pointer">inactif</span>
-          } @else {
-            @switch (access(agent)) {
-              @case ('bound') {
-                <span class="pq-badge pq-badge-success" title="Compte activé, téléphone lié"
-                  >lié</span
-                >
-              }
-              @case ('active') {
-                <span class="pq-badge" title="Compte activé, téléphone pas encore lié">à lier</span>
-              }
-              @case ('invited') {
-                <span class="pq-badge" title="Lien d'activation envoyé">invité</span>
-              }
-              @default {
-                <span class="pq-badge pq-badge-danger" title="Aucun accès à l'application"
-                  >à inviter</span
-                >
-              }
-            }
-          }
-        </span>
-      </button>
+        </button>
+      </div>
     </cdk-virtual-scroll-viewport>
+    @if (rows().length < total()) {
+      <div class="next">
+        <span class="muted">{{ rows().length }} sur {{ total() }}</span>
+        <button type="button" class="pq-btn pq-btn-sm" [disabled]="loadingMore()" (click)="more()">
+          Afficher la suite
+        </button>
+      </div>
+    }
   }
 </section>
+
+@if (picked().size; as n) {
+  <div
+    class="bulk"
+    role="region"
+    aria-label="Actions sur la sélection"
+    animate.enter="bulk-in"
+    animate.leave="pq-leave"
+  >
+    <strong>{{ n }} sélectionné{{ n > 1 ? 's' : '' }}</strong>
+    @if (bulk(); as b) {
+      <span
+        class="pq-meter"
+        role="progressbar"
+        [attr.aria-valuenow]="b.done"
+        [attr.aria-valuemax]="b.of"
+      >
+        <span [style.transform]="'scaleX(' + b.done / b.of + ')'"></span>
+      </span>
+      <span class="muted">{{ b.done }} / {{ b.of }}</span>
+    } @else {
+      <button type="button" class="pq-btn pq-btn-sm" (click)="invitePicked()">Inviter</button>
+      <select
+        class="pq-select"
+        aria-label="Changer le site"
+        (change)="movePicked('site', $any($event.target))"
+      >
+        <option value="">Changer le site…</option>
+        @for (s of sites.value()?.results ?? []; track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select>
+      <select
+        class="pq-select"
+        aria-label="Changer le service"
+        (change)="movePicked('org_unit', $any($event.target))"
+      >
+        <option value="">Changer le service…</option>
+        @for (u of units.value()?.results ?? []; track u.id) {
+          <option [value]="u.id">{{ u.name }}</option>
+        }
+      </select>
+      <button type="button" class="pq-btn pq-btn-sm pq-btn-danger" (click)="deactivatePicked()">
+        Désactiver
+      </button>
+      <button type="button" class="pq-btn pq-btn-sm pq-btn-ghost" (click)="picked.set(none)">
+        Annuler
+      </button>
+    }
+  </div>
+}
 
 <pq-drawer
   [open]="!!selected()"
@@ -184,11 +326,30 @@
           <button type="button" class="pq-btn" (click)="rotateBadge(agent)">
             Réimprimer le badge
           </button>
+          @if (agent.status === 'active') {
+            <button
+              type="button"
+              class="pq-btn"
+              [disabled]="saving()"
+              (click)="setStatus(agent, 'inactive')"
+            >
+              Désactiver
+            </button>
+          } @else if (agent.status === 'inactive') {
+            <button
+              type="button"
+              class="pq-btn pq-btn-approve"
+              [disabled]="saving()"
+              (click)="setStatus(agent, 'active')"
+            >
+              Réactiver
+            </button>
+          }
         }
         @if (canEdit()) {
           <button
             type="button"
-            class="pq-btn danger"
+            class="pq-btn pq-btn-danger"
             [disabled]="deleting()"
             (click)="remove(agent)"
           >

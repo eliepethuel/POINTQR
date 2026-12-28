@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideFileSpreadsheet } from '@lucide/angular';
 
 import { Api } from '../../api/api';
 import { agentsImport } from '../../api/fn/agents/agents-import';
@@ -13,7 +14,7 @@ import { ToastService } from '../../shared/ui/toast';
 /** Excel/CSV import (EF-08): breathing drop zone, liquid progress, line-by-line error report. */
 @Component({
   selector: 'pq-import-page',
-  imports: [RouterLink, PageHeader, CountUp],
+  imports: [LucideFileSpreadsheet, RouterLink, PageHeader, CountUp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-page.html',
   styleUrl: './import-page.css',

@@ -8,33 +8,33 @@
 </pq-page-header>
 
 <label
-  class="drop"
+  class="pq-drop drop"
   [class.dragging]="dragging()"
   (dragover)="$event.preventDefault(); dragging.set(true)"
   (dragleave)="dragging.set(false)"
   (drop)="onDrop($event)"
 >
-  <input type="file" accept=".xlsx,.csv" class="sr-only" (change)="onPick($event)" />
-  <span class="drop-ring" aria-hidden="true"></span>
+  <input type="file" accept=".xlsx,.csv" class="pq-sr-only" (change)="onPick($event)" />
+  <span class="pq-tile glyph" aria-hidden="true"
+    ><svg lucideFileSpreadsheet [size]="28"></svg
+  ></span>
   <span class="drop-title">{{ file()?.name ?? 'Déposez votre fichier Excel ou CSV ici' }}</span>
   <span class="drop-hint">ou cliquez pour le choisir · 5 000 lignes maximum</span>
 </label>
 
 @if (busy() || progress() > 0) {
-  <div
-    class="liquid"
-    role="progressbar"
-    aria-label="Progression de l'envoi"
-    [attr.aria-valuenow]="progress()"
-    aria-valuemin="0"
-    aria-valuemax="100"
-  >
-    <div class="liquid-fill" [style.transform]="'translateX(' + (progress() - 100) + '%)'">
-      <svg class="wave" viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 6 Q 15 0 30 6 T 60 6 T 90 6 T 120 6 V12 H0Z" />
-      </svg>
+  <div class="sending">
+    <div
+      class="pq-meter"
+      role="progressbar"
+      aria-label="Progression de l'envoi"
+      [attr.aria-valuenow]="progress()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <span [style.transform]="'scaleX(' + progress() / 100 + ')'"></span>
     </div>
-    <span class="liquid-label pq-mono">{{ progress() }} %</span>
+    <span class="pq-num">{{ progress() }} %</span>
   </div>
 }
 
@@ -75,5 +75,25 @@
     } @else {
       <a class="pq-btn pq-btn-primary" routerLink="/app/agents">Voir les agents</a>
     }
+  </section>
+}
+
+@if (!report()) {
+  <section class="pq-card how" aria-labelledby="how-title">
+    <h2 id="how-title">Trois étapes</h2>
+    <ol class="pq-steps">
+      <li>
+        <strong>Remplissez le modèle</strong>
+        <span>Une ligne par agent. Matricule, nom et prénoms suffisent.</span>
+      </li>
+      <li>
+        <strong>Déposez le fichier</strong>
+        <span>Il est vérifié d'abord : rien n'est enregistré à cette étape.</span>
+      </li>
+      <li>
+        <strong>Confirmez</strong>
+        <span>Les erreurs sont signalées ligne par ligne avant tout import.</span>
+      </li>
+    </ol>
   </section>
 }

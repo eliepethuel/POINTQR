@@ -38,7 +38,7 @@ import { NotificationCenter } from '../../core/notifications/notification-center
     </button>
 
     @if (open()) {
-      <div class="panel pq-pop-in" role="dialog" aria-label="Notifications">
+      <div class="panel" animate.leave="pq-leave" role="dialog" aria-label="Notifications">
         <header>
           <strong>Notifications</strong>
           @if (center.unread() > 0) {
@@ -143,6 +143,11 @@ import { NotificationCenter } from '../../core/notifications/notification-center
       border-radius: var(--pq-radius-lg);
       background: var(--pq-raised);
       box-shadow: var(--pq-shadow);
+      transform-origin: top right;
+      animation: pq-menu-in var(--pq-dur-base) var(--pq-ease-out-expo) both;
+    }
+    .panel.pq-leave {
+      animation: pq-leave 130ms ease-in forwards;
     }
     /* Phones: the whole width under the top bar, never off screen. */
     @media (max-width: 600px) {

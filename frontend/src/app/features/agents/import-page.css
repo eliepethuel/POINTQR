@@ -1,109 +1,43 @@
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
 .drop {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 6px;
-  min-height: 220px;
+  min-height: 240px;
   padding: 32px;
-  border: 2px dashed var(--pq-border);
-  border-radius: var(--pq-radius-lg);
-  background: var(--pq-surface);
-  text-align: center;
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color var(--pq-dur-base);
+  border-radius: var(--pq-radius-xl);
+  background: var(--pq-card-quiet);
 }
-.drop:focus-within,
-.drop:hover,
-.drop.dragging {
-  border-color: var(--pq-accent);
+.glyph {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 8px;
+  transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
 }
-/* The zone "breathes" while hovered or while a file is dragged over it */
-.drop-ring {
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--pq-accent) 35%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  transform: scale(0.6);
-  transition:
-    opacity var(--pq-dur-base),
-    transform var(--pq-dur-slow) var(--pq-ease-out-expo);
-}
-.drop:hover .drop-ring,
-.drop.dragging .drop-ring {
-  opacity: 1;
-  animation: breathe 900ms ease-in-out 1;
-}
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(0.9);
-  }
-  50% {
-    transform: scale(1.25);
-  }
+.drop:hover .glyph,
+.drop.dragging .glyph {
+  transform: translateY(-4px);
 }
 .drop-title {
-  position: relative;
-  font: 600 1.1rem var(--pq-font-display);
+  color: var(--pq-text);
+  font: 600 1.15rem var(--pq-font-display);
 }
 .drop-hint {
-  position: relative;
-  color: var(--pq-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--pq-text-sm);
 }
-
-.liquid {
-  position: relative;
-  height: 28px;
+.sending {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin: 16px 0;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--pq-surface-2);
-}
-.liquid-fill {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--pq-accent), var(--pq-success));
-  transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
-}
-.wave {
-  position: absolute;
-  right: -12px;
-  top: 0;
-  width: 48px;
-  height: 100%;
-  fill: var(--pq-success);
-  animation: wave 1.2s linear 1;
-}
-@keyframes wave {
-  to {
-    transform: translateY(-4px);
-  }
-}
-.liquid-label {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 0.8125rem;
   font-weight: 700;
 }
-
+.sending .pq-meter {
+  flex: 1;
+}
+.how {
+  margin-top: 16px;
+}
+.how h2 {
+  margin: 0 0 16px;
+  font-size: 1rem;
+}
 .result {
   display: grid;
   gap: 16px;
@@ -123,7 +57,7 @@
   gap: 10px;
   align-items: center;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--pq-radius-sm);
   background: color-mix(in srgb, var(--pq-danger) 6%, transparent);
   animation: unfold 420ms var(--pq-ease-out-expo) both;
 }
@@ -137,8 +71,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .drop-ring,
-  .wave,
   .error-line {
     animation: none;
   }

@@ -28,7 +28,7 @@ import { AuthLayout } from '../auth/auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../auth/login-page.css', '../signup/signup-page.css'],
   template: `
-    <pq-auth-layout labelledby="join-title" scene="people">
+    <pq-auth-layout labelledby="join-title" scene="people" [outcome]="outcome()">
       @if (done(); as d) {
         @if (d.state === 'confirm_email') {
           <h1 id="join-title">Confirmez votre adresse</h1>
@@ -39,8 +39,8 @@ import { AuthLayout } from '../auth/auth-layout';
         } @else {
           <h1 id="join-title">Bienvenue {{ firstNames }} !</h1>
           <p class="lead">
-            Votre demande est envoyée. Un administrateur de {{ info.value()?.company }} va valider
-            votre adhésion. Vous recevrez un e-mail ; vous pourrez alors pointer.
+            Votre demande est envoyée. Un administrateur de {{ company() }} va valider votre
+            adhésion. Vous recevrez un e-mail ; vous pourrez alors pointer.
           </p>
         }
         @if (d.org_unit) {
@@ -94,7 +94,7 @@ import { AuthLayout } from '../auth/auth-layout';
         <button type="button" class="pq-btn" (click)="manual.set(true)">
           Saisir un autre code
         </button>
-      } @else if (info.value(); as i) {
+      } @else if (info.hasValue() && info.value(); as i) {
         <h1 id="join-title">Rejoindre {{ i.company }}</h1>
         @if (i.org_unit) {
           <p class="unit">
@@ -199,7 +199,7 @@ import { AuthLayout } from '../auth/auth-layout';
     .unit {
       margin: 0;
       padding: 12px 16px;
-      border-radius: 12px;
+      border-radius: var(--pq-radius);
       background: var(--pq-accent-soft);
       color: var(--pq-text);
     }
@@ -235,6 +235,15 @@ export class JoinPage {
   protected readonly infoError = computed(() =>
     problemMessage(this.info.error(), 'Ce code est invalide ou expiré.'),
   );
+
+  protected readonly company = computed(() =>
+    this.info.hasValue() ? this.info.value()?.company : undefined,
+  );
+  protected readonly outcome = computed(() => {
+    const done = this.done();
+    if (done) return done.state === 'confirm_email' ? 'info' : 'success';
+    return !this.manual() && !this.info.isLoading() && this.info.error() ? 'danger' : null;
+  });
 
   protected useCodes(): void {
     this.companyCode = this.companyCode.trim().toUpperCase();

@@ -14,7 +14,11 @@ import { AuthLayout } from '../auth/auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../auth/login-page.css',
   template: `
-    <pq-auth-layout labelledby="confirm-title" scene="building">
+    <pq-auth-layout
+      labelledby="confirm-title"
+      scene="building"
+      [outcome]="result.isLoading() ? null : result.hasValue() ? 'success' : 'danger'"
+    >
       @if (result.isLoading()) {
         <p class="lead">Création de votre espace…</p>
       } @else if (result.hasValue() && result.value(); as r) {
@@ -50,8 +54,9 @@ import { AuthLayout } from '../auth/auth-layout';
       gap: 8px 16px;
       margin: 0;
       padding: 14px 16px;
-      border-radius: 12px;
-      background: var(--pq-surface-2);
+      border-radius: var(--pq-radius);
+      border: 1px solid var(--pq-accent-line);
+      background: var(--pq-accent-soft);
     }
     .facts dt {
       color: var(--pq-text-muted);

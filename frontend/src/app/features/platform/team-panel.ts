@@ -9,9 +9,13 @@ import { platformTeamPartialUpdate } from '../../api/fn/platform/platform-team-p
 import type { PlatformRoleEnum } from '../../api/models/platform-role-enum';
 import type { TeamMember } from '../../api/models/team-member';
 import { problemMessage } from '../../core/http/problem';
+import { RevealOnScroll } from '../../shared/motion';
+import { Avatar } from '../../shared/profile/avatar';
+import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { RevealPassword } from '../../shared/ui/reveal-password';
-import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
   superadmin: 'Super-administrateur',
@@ -24,118 +28,147 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
 /** Accounts of the PointQR team and their role (EF-49), for a super-administrator. */
 @Component({
   selector: 'pq-team-panel',
-  imports: [ResponsiveTable, DatePipe, FormsModule, RevealPassword],
+  imports: [
+    Avatar,
+    DatePipe,
+    Drawer,
+    EmptyState,
+    FormsModule,
+    RevealOnScroll,
+    RevealPassword,
+    Skeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="pq-card">
-      <div class="head">
-        <p class="muted">
-          Support : débloquer un compte, renvoyer un lien, ouvrir un accès d'assistance. Finance :
-          paiements, factures et renouvellements, sans accès aux données des clients.
-        </p>
-        <button
-          type="button"
-          class="pq-btn pq-btn-primary pq-btn-sm"
-          (click)="adding.set(!adding())"
-        >
-          Nouveau membre
-        </button>
-      </div>
-      @if (adding()) {
-        <form class="form" (ngSubmit)="create()" #f="ngForm">
-          <div class="pq-grid-2">
-            <label class="pq-field"
-              ><span class="pq-label">Identifiant</span>
-              <input class="pq-input" name="username" [(ngModel)]="form.username" required
-            /></label>
-            <label class="pq-field"
-              ><span class="pq-label">Nom affiché</span>
-              <input class="pq-input" name="display" [(ngModel)]="form.display_name"
-            /></label>
-            <label class="pq-field"
-              ><span class="pq-label">Rôle</span>
-              <select class="pq-select" name="role" [(ngModel)]="form.platform_role">
-                @for (r of roleKeys; track r) {
-                  <option [value]="r">{{ roles[r] }}</option>
-                }
-              </select></label
+    <div class="head">
+      <p class="muted">
+        Support : débloquer un compte, renvoyer un lien, ouvrir un accès d'assistance. Finance :
+        paiements, factures et renouvellements, sans accès aux données des clients.
+      </p>
+      <button type="button" class="pq-btn pq-btn-primary" (click)="adding.set(true)">
+        Nouveau membre
+      </button>
+    </div>
+    @if (team.error()) {
+      <section class="pq-card">
+        <pq-empty-state title="Équipe indisponible" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="team.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!team.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="4" /></section>
+    } @else {
+      <section class="grid" aria-label="Membres">
+        @for (m of team.value().results; track m.id; let i = $index) {
+          <article class="pq-card" [class.off]="!m.is_active" pqRevealOnScroll [revealIndex]="i">
+            <div class="top">
+              <span class="pq-person">
+                <pq-avatar [name]="m.display_name || m.username" [size]="44" />
+                <span>
+                  <strong>{{ m.display_name || m.username }}</strong>
+                  <small class="pq-mono">{{ m.username }}</small>
+                </span>
+              </span>
+              <span class="pq-badge" [class.pq-badge-success]="m.is_active">{{
+                m.is_active ? 'actif' : 'désactivé'
+              }}</span>
+            </div>
+            <select
+              class="pq-select"
+              [ngModel]="m.platform_role"
+              (ngModelChange)="update(m, { platform_role: $event })"
+              [attr.aria-label]="'Rôle de ' + m.username"
             >
-            <label class="pq-field"
-              ><span class="pq-label">Mot de passe provisoire (12 car. min.)</span>
-              <input
-                class="pq-input"
-                type="password"
-                name="password"
-                autocomplete="new-password"
-                minlength="12"
-                [(ngModel)]="form.password"
-                required
-            /></label>
-          </div>
-          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !f.valid">
-            Créer
-          </button>
-        </form>
-      }
-      <table class="pq-table">
-        <thead>
-          <tr>
-            <th>Membre</th>
-            <th>Rôle</th>
-            <th>Dernière connexion</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (m of team.value()?.results ?? []; track m.id) {
-            <tr>
-              <td>
-                <strong>{{ m.display_name || m.username }}</strong><br /><span
-                  class="muted pq-mono"
-                  >{{ m.username }}</span
-                >
-              </td>
-              <td>
-                <select
-                  class="pq-select"
-                  [ngModel]="m.platform_role"
-                  (ngModelChange)="update(m, { platform_role: $event })"
-                  [attr.aria-label]="'Rôle de ' + m.username"
-                >
-                  @for (r of roleKeys; track r) {
-                    <option [value]="r">{{ roles[r] }}</option>
-                  }
-                </select>
-              </td>
-              <td>{{ m.last_login ? (m.last_login | date: 'dd/MM/yyyy HH:mm') : 'jamais' }}</td>
-              <td class="pq-row-actions">
-                <button
-                  type="button"
-                  class="pq-btn pq-btn-sm"
-                  [class.pq-btn-danger]="m.is_active"
-                  (click)="update(m, { is_active: !m.is_active })"
-                >
-                  {{ m.is_active ? 'Désactiver' : 'Réactiver' }}
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
+              @for (r of roleKeys; track r) {
+                <option [value]="r">{{ roles[r] }}</option>
+              }
+            </select>
+            <div class="top">
+              <p class="muted">
+                Dernière connexion :
+                {{ m.last_login ? (m.last_login | date: 'dd/MM/yyyy HH:mm') : 'jamais' }}
+              </p>
+              <button
+                type="button"
+                class="pq-btn pq-btn-sm"
+                [class.pq-btn-danger]="m.is_active"
+                (click)="update(m, { is_active: !m.is_active })"
+              >
+                {{ m.is_active ? 'Désactiver' : 'Réactiver' }}
+              </button>
+            </div>
+          </article>
+        }
+      </section>
+    }
+
+    <pq-drawer [open]="adding()" title="Nouveau membre" (closed)="adding.set(false)">
+      <form class="form" (ngSubmit)="create()" #f="ngForm">
+        <div class="pq-grid-2">
+          <label class="pq-field"
+            ><span class="pq-label">Identifiant</span>
+            <input class="pq-input" name="username" [(ngModel)]="form.username" required
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Nom affiché</span>
+            <input class="pq-input" name="display" [(ngModel)]="form.display_name"
+          /></label>
+          <label class="pq-field"
+            ><span class="pq-label">Rôle</span>
+            <select class="pq-select" name="role" [(ngModel)]="form.platform_role">
+              @for (r of roleKeys; track r) {
+                <option [value]="r">{{ roles[r] }}</option>
+              }
+            </select></label
+          >
+          <label class="pq-field"
+            ><span class="pq-label">Mot de passe provisoire (12 car. min.)</span>
+            <input
+              class="pq-input"
+              type="password"
+              name="password"
+              autocomplete="new-password"
+              minlength="12"
+              [(ngModel)]="form.password"
+              required
+          /></label>
+        </div>
+        <button type="submit" class="pq-btn pq-btn-primary" [disabled]="busy() || !f.valid">
+          Créer
+        </button>
+      </form>
+    </pq-drawer>
   `,
   styles: `
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
     .head .muted {
       flex: 1 1 320px;
       max-width: 72ch;
     }
-    .head {
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+      gap: 14px;
+    }
+    article {
+      display: grid;
+      gap: 14px;
+    }
+    .off .pq-person {
+      opacity: 0.55;
+    }
+    .top {
       display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      gap: 12px;
     }
     .muted {
       margin: 0;
@@ -144,8 +177,7 @@ export const PLATFORM_ROLES: Record<PlatformRoleEnum, string> = {
     }
     .form {
       display: grid;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 14px;
     }
   `,
 })

@@ -23,6 +23,7 @@ import { platformCompaniesUnlock } from '../../api/fn/platform/platform-companie
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { RESOURCE_LABELS, limitOf } from '../../shared/offers';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 
 type Panel = 'support' | 'grant' | 'owner' | 'unlock' | 'mfa' | null;
@@ -33,12 +34,15 @@ type Panel = 'support' | 'grant' | 'owner' | 'unlock' | 'mfa' | null;
  */
 @Component({
   selector: 'pq-company-file',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [Skeleton, DatePipe, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company-file.html',
   styleUrl: './company-file.css',
 })
 export class CompanyFile {
+  protected ratio(used: number, limit: number): number {
+    return Math.min(1, used / limit);
+  }
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   private readonly session = inject(Session);

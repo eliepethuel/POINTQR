@@ -1,16 +1,34 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 
+import { duration } from '../../agent/history';
 import { Api } from '../../api/api';
 import { checkinsList } from '../../api/fn/checkins/checkins-list';
+import { workdaysList } from '../../api/fn/workdays/workdays-list';
+import type { CheckIn } from '../../api/models/check-in';
 import type { ResultEnum } from '../../api/models/result-enum';
-import { RevealOnScroll } from '../../shared/motion';
-import { EmptyState } from '../../shared/ui/empty-state';
-import { Skeleton } from '../../shared/ui/skeleton';
-import { PageHeader } from '../../shared/ui/page-header';
+import { Session } from '../../core/auth/session';
 import { reloadOnLive } from '../../core/realtime/live-reload';
+import { CountUp, RevealOnScroll } from '../../shared/motion';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { DAY_TONES } from '../../shared/ui/month-calendar';
+import { PageHeader } from '../../shared/ui/page-header';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { STATUS_LABELS } from '../agents/agent-detail-page';
+import { iso } from '../statistics/statistics';
+import { type DayFigures, dayFigures } from './day-figures';
 
 const MODE_LABELS: Record<string, string> = {
   A: 'Borne',
@@ -18,145 +36,118 @@ const MODE_LABELS: Record<string, string> = {
   C: 'Badge',
   D: 'QR imprimé',
 };
+const DIRECTIONS: Record<string, string> = {
+  in: 'Entrée',
+  out: 'Sortie',
+  break_out: 'Début de pause',
+  break_in: 'Fin de pause',
+};
+/** A day is read whole, page after page, up to this many check-ins. */
+const MAX_ROWS = 2000;
 
-/** Check-ins and fraud anomalies (EF-21): every refusal with its reason. */
+interface Day {
+  readonly date: string;
+  readonly rows: readonly CheckIn[];
+  readonly partial: boolean;
+}
+
+/** Check-ins and fraud anomalies (EF-21): the day at a glance, then every refusal and its reason. */
 @Component({
   selector: 'pq-checkins-page',
   imports: [
-    ResponsiveTable,
+    CountUp,
     DatePipe,
-    FormsModule,
-    PageHeader,
     EmptyState,
+    FormsModule,
+    LucideChevronLeft,
+    LucideChevronRight,
+    PageHeader,
+    ResponsiveTable,
     RevealOnScroll,
+    RouterLink,
     Skeleton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <pq-page-header
-      title="Pointages"
-      eyebrow="Suivi"
-      subtitle="Heure serveur, mode et motif de chaque refus."
-    />
-    <div class="pq-toolbar">
-      <div class="pq-segmented" role="radiogroup" aria-label="Filtre">
-        @for (f of filters; track f.value) {
-          <button type="button" [class.on]="result() === f.value" (click)="result.set(f.value)">
-            {{ f.label }}
-          </button>
-        }
-      </div>
-      <input
-        class="pq-input"
-        type="date"
-        aria-label="Jour"
-        [ngModel]="day()"
-        (ngModelChange)="day.set($event)"
-      />
-    </div>
-    <section class="pq-card">
-      @if (rows.isLoading() && !rows.hasValue()) {
-        <pq-skeleton [rows]="8" />
-      } @else {
-        <table class="pq-table">
-          <thead>
-            <tr>
-              <th>Heure</th>
-              <th>Agent</th>
-              <th>Sens</th>
-              <th>Mode</th>
-              <th>Site</th>
-              <th>Résultat</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of rows.value()?.results ?? []; track c.id; let i = $index) {
-              <tr pqRevealOnScroll [revealIndex]="i % 15">
-                <td class="pq-mono">
-                  {{ c.effective_ts | date: 'dd/MM HH:mm:ss' }}
-                  @if (c.offline) {
-                    <span class="pq-badge">hors-ligne</span>
-                  }
-                  @if (c.is_correction) {
-                    <span class="pq-badge" title="Ajouté par une correction validée (EF-31)"
-                      >correction</span
-                    >
-                  }
-                </td>
-                <td>
-                  {{ c.agent_name ?? 'Inconnu' }}
-                  <span class="muted pq-mono">{{ c.employee_number }}</span>
-                </td>
-                <td>
-                  {{
-                    c.direction === 'in'
-                      ? 'Entrée'
-                      : c.direction === 'out'
-                        ? 'Sortie'
-                        : c.direction || '—'
-                  }}
-                </td>
-                <td>{{ modeLabels[c.mode] }}</td>
-                <td>{{ c.site_name ?? '—' }}</td>
-                <td class="pq-corner">
-                  @switch (c.result) {
-                    @case ('accepted') {
-                      <span class="pq-badge pq-badge-success">accepté</span>
-                    }
-                    @case ('ignored') {
-                      <span class="pq-badge">doublon</span>
-                    }
-                    @default {
-                      <span class="pq-badge pq-badge-danger">{{ c.refusal_label }}</span>
-                      @if (c.distance_m) {
-                        <span class="muted nowrap"> à {{ c.distance_m }} m</span>
-                      }
-                    }
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-        @if ((rows.value()?.results ?? []).length === 0) {
-          <pq-empty-state title="Aucun pointage" message="Rien sur ce filtre pour ce jour." />
-        }
-      }
-    </section>
-  `,
-  styles: `
-    .pq-toolbar {
-      margin-bottom: 16px;
-    }
-    .nowrap {
-      white-space: nowrap;
-    }
-    .muted {
-      color: var(--pq-text-muted);
-      font-size: 0.8125rem;
-    }
-  `,
+  templateUrl: './checkins-page.html',
+  styleUrl: './checkins-page.css',
 })
 export class CheckinsPage {
   private readonly api = inject(Api);
+  private readonly session = inject(Session);
   protected readonly modeLabels = MODE_LABELS;
+  protected readonly directions = DIRECTIONS;
+  protected readonly dayLabels = STATUS_LABELS;
+  protected readonly dayTones = DAY_TONES;
+  protected readonly span = duration;
   protected readonly filters: { value: ResultEnum | ''; label: string }[] = [
     { value: '', label: 'Tous' },
     { value: 'accepted', label: 'Acceptés' },
     { value: 'refused', label: 'Anomalies' },
   ];
-  protected readonly result = signal<ResultEnum | ''>('');
-  protected readonly day = signal(new Date().toISOString().slice(0, 10));
-  protected readonly rows = resource({
-    params: () => ({ result: this.result(), day: this.day() }),
-    loader: ({ params }) =>
-      this.api.invoke(checkinsList, {
-        result: params.result || undefined,
-        date: params.day || undefined,
-        page_size: 200,
-      }),
-  });
-  private readonly live = reloadOnLive(['checkin.accepted', 'checkin.refused'], () =>
-    this.rows.reload(),
+  protected readonly result = signal<ResultEnum | ''>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('resultat') === 'refused' ? 'refused' : '',
   );
+  protected readonly today = iso(new Date());
+  protected readonly day = signal(this.today);
+  protected readonly search = signal('');
+  /** « Par personne » reads the working days, reserved for administrators. */
+  protected readonly canSeePeople = computed(() => this.session.hasRole('owner', 'admin'));
+  protected readonly view = signal<'checkins' | 'people'>('checkins');
+
+  protected readonly rows = resource({
+    params: () => this.day() || undefined,
+    loader: ({ params }) => this.load(params),
+  });
+  /** The last day read stays on screen, dimmed, while the next one loads. */
+  protected readonly shown = linkedSignal<Day | undefined, Day | undefined>({
+    source: () => (this.rows.hasValue() ? this.rows.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value,
+  });
+  protected readonly figures = computed<DayFigures>(() => dayFigures(this.shown()?.rows ?? []));
+
+  protected readonly list = computed(() => {
+    const result = this.result();
+    const search = this.search().trim().toLowerCase();
+    return (this.shown()?.rows ?? []).filter(
+      (c) =>
+        (!result || c.result === result) &&
+        (!search || `${c.agent_name} ${c.employee_number}`.toLowerCase().includes(search)),
+    );
+  });
+
+  protected readonly people = resource({
+    params: () => (this.view() === 'people' && this.day() ? this.day() : undefined),
+    loader: ({ params }) =>
+      this.api.invoke(workdaysList, { start: params, end: params, limit: 500 }),
+  });
+  protected readonly peopleList = computed(() => {
+    const search = this.search().trim().toLowerCase();
+    const rows = this.people.hasValue() ? this.people.value().results : [];
+    return rows.filter(
+      (d) => !search || `${d.agent_name} ${d.employee_number}`.toLowerCase().includes(search),
+    );
+  });
+
+  private readonly live = reloadOnLive(['checkin.accepted', 'checkin.refused'], () => {
+    this.rows.reload();
+    this.people.reload();
+  });
+
+  protected move(days: number): void {
+    const [y = 0, m = 1, d = 1] = (this.day() || this.today).split('-').map(Number);
+    this.day.set(iso(new Date(y, m - 1, d + days)));
+  }
+
+  private async load(date: string): Promise<Day> {
+    const rows: CheckIn[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await this.api.invoke(checkinsList, { date, cursor, page_size: 500 });
+      rows.push(...page.results);
+      cursor = page.next
+        ? (new URL(page.next, location.origin).searchParams.get('cursor') ?? undefined)
+        : undefined;
+    } while (cursor && rows.length < MAX_ROWS);
+    return { date, rows, partial: Boolean(cursor) };
+  }
 }

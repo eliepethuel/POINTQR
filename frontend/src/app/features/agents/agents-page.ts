@@ -30,6 +30,7 @@ import type { AgentRequest } from '../../api/models/agent-request';
 import type { Invitation } from '../../api/models/invitation';
 import type { JoinCode } from '../../api/models/join-code';
 import { Session } from '../../core/auth/session';
+import { onLinkAction } from '../../core/routing/link-action';
 import { problemMessage } from '../../core/http/problem';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { RevealOnScroll, Shimmer } from '../../shared/motion';
@@ -44,6 +45,17 @@ type Draft = Partial<AgentRequest> & { id?: string };
 
 /** Label of the shareable invitation link, so the same one is offered again. */
 const SHARE_LABEL = "Lien d'invitation";
+
+const PAGE = 500;
+const NO_AGENTS: readonly Agent[] = [];
+
+type Status = '' | 'active' | 'pending' | 'inactive';
+const STATUSES: { value: Status; label: string }[] = [
+  { value: '', label: 'Tous' },
+  { value: 'active', label: 'Actifs' },
+  { value: 'pending', label: 'En attente' },
+  { value: 'inactive', label: 'Inactifs' },
+];
 
 @Component({
   selector: 'pq-agents-page',
@@ -73,10 +85,23 @@ export class AgentsPage {
   private readonly debounced = signal('');
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
+  protected readonly statuses = STATUSES;
+  protected readonly status = signal<Status>('');
+  protected readonly site = signal('');
+  protected readonly unit = signal('');
+  protected readonly filtered = computed(() =>
+    Boolean(this.debounced() || this.status() || this.site() || this.unit()),
+  );
+  private readonly query = computed(() => ({
+    search: this.debounced() || undefined,
+    status: this.status() || undefined,
+    site: this.site() || undefined,
+    org_unit: this.unit() || undefined,
+  }));
+
   protected readonly agents = resource({
-    params: () => ({ search: this.debounced() }),
-    loader: ({ params }) =>
-      this.api.invoke(agentsList, { limit: 500, search: params.search || undefined }),
+    params: () => this.query(),
+    loader: ({ params }) => this.api.invoke(agentsList, { limit: PAGE, ...params }),
   });
   private readonly live = reloadOnLive(['notification.created'], () => this.agents.reload());
   protected readonly sites = resource({ loader: () => this.api.invoke(sitesList, { limit: 500 }) });
@@ -84,8 +109,25 @@ export class AgentsPage {
     loader: () => this.api.invoke(orgUnitsList, { limit: 500 }),
   });
 
-  protected readonly rows = computed<readonly Agent[]>(() => this.agents.value()?.results ?? []);
-  protected readonly total = computed(() => this.agents.value()?.count ?? 0);
+  /** The first page, then the next ones as they are asked for. */
+  protected readonly rows = linkedSignal<readonly Agent[], readonly Agent[]>({
+    source: () => (this.agents.hasValue() ? this.agents.value().results : NO_AGENTS),
+    // Between two filters the list keeps its last lines, dimmed, instead of blinking.
+    computation: (next, previous) =>
+      next === NO_AGENTS && this.agents.isLoading() ? (previous?.value ?? next) : next,
+  });
+  protected readonly total = computed(() =>
+    this.agents.hasValue() ? this.agents.value().count : this.rows().length,
+  );
+  protected readonly loadingMore = signal(false);
+
+  /** Agents ticked for a common action; emptied when the list changes. */
+  protected readonly none: ReadonlySet<string> = new Set();
+  protected readonly picked = linkedSignal<ReadonlySet<string>>(() => {
+    this.query();
+    return this.none;
+  });
+  protected readonly bulk = signal<{ done: number; of: number } | null>(null);
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   /** Permanent deletion is for the main administrator (the creator of the space). */
   protected readonly deleting = signal(false);
@@ -104,6 +146,151 @@ export class AgentsPage {
   });
   protected readonly inviting = signal(false);
   protected readonly saving = signal(false);
+
+  constructor() {
+    onLinkAction({ nouveau: () => this.edit(), inviter: () => void this.openShare() });
+  }
+
+  protected clearFilters(): void {
+    this.search.set('');
+    this.debounced.set('');
+    this.status.set('');
+    this.site.set('');
+    this.unit.set('');
+  }
+
+  protected async more(): Promise<void> {
+    this.loadingMore.set(true);
+    try {
+      const page = await this.api.invoke(agentsList, {
+        limit: PAGE,
+        offset: this.rows().length,
+        ...this.query(),
+      });
+      this.rows.update((rows) => [...rows, ...page.results]);
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    } finally {
+      this.loadingMore.set(false);
+    }
+  }
+
+  protected pick(agent: Agent): void {
+    this.picked.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(agent.id)) next.add(agent.id);
+      return next;
+    });
+  }
+
+  protected pickAll(): void {
+    const all = this.picked().size === this.rows().length;
+    this.picked.set(all ? this.none : new Set(this.rows().map((a) => a.id)));
+  }
+
+  /** Invites the ticked agents who have no access yet. */
+  protected invitePicked(): Promise<void> {
+    const agents = this.pickedAgents().filter(
+      (a) => a.status === 'active' && a.account !== 'active',
+    );
+    if (!agents.length) {
+      this.toast.show('Ces agents ont déjà leur accès.');
+      return Promise.resolve();
+    }
+    return this.forEach(agents, 'invité(s)', (id) => this.api.invoke(agentsInvite, { id }));
+  }
+
+  protected async movePicked(field: 'site' | 'org_unit', select: HTMLSelectElement): Promise<void> {
+    const value = select.value;
+    const name = select.selectedOptions[0]?.text ?? '';
+    select.value = '';
+    if (!value) return;
+    const agents = this.pickedAgents();
+    const ok = await this.confirm.ask({
+      title: `Affecter ${agents.length} agent(s) ?`,
+      message: `${field === 'site' ? 'Nouveau site' : 'Nouveau service'} : ${name}.`,
+      action: 'Affecter',
+    });
+    if (!ok) return;
+    await this.forEach(agents, 'mis à jour', (id) =>
+      this.api.invoke(agentsPartialUpdate, { id, body: { [field]: value } }),
+    );
+  }
+
+  protected async deactivatePicked(): Promise<void> {
+    const agents = this.pickedAgents().filter((a) => a.status === 'active');
+    if (!agents.length) {
+      this.toast.show('Aucun agent actif dans la sélection.');
+      return;
+    }
+    const ok = await this.confirm.ask({
+      title: `Désactiver ${agents.length} agent(s) ?`,
+      message: 'Ils ne pourront plus pointer. Leur historique est conservé.',
+      action: 'Désactiver',
+      danger: true,
+    });
+    if (!ok) return;
+    await this.forEach(agents, 'désactivé(s)', (id) =>
+      this.api.invoke(agentsPartialUpdate, { id, body: { status: 'inactive' } }),
+    );
+  }
+
+  private pickedAgents(): Agent[] {
+    return this.rows().filter((a) => this.picked().has(a.id));
+  }
+
+  /** One request per agent, in order: what fails (a quota, a missing e-mail) is told at the end. */
+  private async forEach(
+    agents: readonly Agent[],
+    done: string,
+    action: (id: string) => Promise<unknown>,
+  ): Promise<void> {
+    let failed = 0;
+    let reason = '';
+    this.bulk.set({ done: 0, of: agents.length });
+    for (const [i, agent] of agents.entries()) {
+      try {
+        await action(agent.id);
+      } catch (err) {
+        failed += 1;
+        reason = problemMessage(err);
+      }
+      this.bulk.set({ done: i + 1, of: agents.length });
+    }
+    this.bulk.set(null);
+    this.picked.set(this.none);
+    this.agents.reload();
+    if (agents.length > failed) this.toast.success(`${agents.length - failed} agent(s) ${done}.`);
+    if (failed) this.toast.error(`${failed} agent(s) non traité(s) : ${reason}`);
+  }
+
+  /** Stops an agent from clocking in, or lets them again; nothing is erased. */
+  protected async setStatus(agent: Agent, status: 'active' | 'inactive'): Promise<void> {
+    if (
+      status === 'inactive' &&
+      !(await this.confirm.ask({
+        title: `Désactiver ${agent.full_name} ?`,
+        message: 'Cette personne ne pourra plus pointer. Son historique est conservé.',
+        action: 'Désactiver',
+        danger: true,
+      }))
+    )
+      return;
+    this.saving.set(true);
+    try {
+      const updated = await this.api.invoke(agentsPartialUpdate, {
+        id: agent.id,
+        body: { status },
+      });
+      this.selected.set(updated);
+      this.toast.success(status === 'active' ? 'Agent réactivé.' : 'Agent désactivé.');
+      this.agents.reload();
+    } catch (err) {
+      this.toast.error(problemMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   protected onSearch(value: string): void {
     this.search.set(value);

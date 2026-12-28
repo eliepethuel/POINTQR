@@ -3,6 +3,7 @@
   [scene]="step() === 'sent' ? 'chat' : 'building'"
   [built]="step() === 0 ? 0.55 : 1"
   [wide]="true"
+  [outcome]="step() === 'sent' ? 'info' : null"
 >
   @if (step() === 'sent') {
     <h1 id="signup-title">Vérifiez votre boîte mail</h1>
@@ -21,7 +22,7 @@
       <li [class.current]="step() === 1">2. Votre compte</li>
     </ol>
     <h1 id="signup-title">Créer mon entreprise</h1>
-    @if (status.value()?.signup_open === false) {
+    @if (status.hasValue() && status.value()?.signup_open === false) {
       <p class="pq-error-text" role="alert">
         Les inscriptions sont momentanément fermées. Écrivez-nous depuis la page Contact : l'équipe
         PointQR crée votre espace.

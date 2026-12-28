@@ -55,8 +55,8 @@
   color-scheme: dark;
 
   /* Palette */
-  --pq-bg: #0e0f1a;
-  --pq-surface: #1a1c2b;
+  --pq-bg: #0b0c16;
+  --pq-surface: #181a29;
   --pq-surface-2: #2e3147;
   --pq-border: rgb(244 244 246 / 0.08);
   --pq-text: #f4f4f6;
@@ -67,11 +67,15 @@
   --pq-highlight-contrast: #0e0f1a;
   --pq-highlight: var(--pq-highlight-solid);
   --pq-success: #3ddc97;
-  --pq-danger: #ff6b4a;
+  --pq-danger: #ff7457;
+  /* States that are never a brand colour: a company may choose its own violet and lime. */
+  --pq-warning: #ffb547;
+  --pq-info: #5fb8ff;
+  --pq-pending: #b9adff;
 
   /* Neutrals: a field sinks into its card, a menu floats above it */
-  --pq-field: #131523;
-  --pq-raised: #212437;
+  --pq-field: #10121e;
+  --pq-raised: #212438;
   --pq-border-strong: rgb(244 244 246 / 0.17);
   --pq-hover: rgb(244 244 246 / 0.05);
   --pq-scrim: rgb(5 6 12 / 0.62);
@@ -84,6 +88,23 @@
   --pq-highlight-soft: color-mix(in srgb, var(--pq-highlight-solid) 14%, transparent);
   --pq-success-soft: color-mix(in srgb, var(--pq-success) 14%, transparent);
   --pq-danger-soft: color-mix(in srgb, var(--pq-danger) 14%, transparent);
+  --pq-warning-soft: color-mix(in srgb, var(--pq-warning) 14%, transparent);
+  --pq-info-soft: color-mix(in srgb, var(--pq-info) 14%, transparent);
+  --pq-pending-soft: color-mix(in srgb, var(--pq-pending) 13%, transparent);
+
+  /* Three levels: the canvas, the card (lit from above), what floats */
+  --pq-card: linear-gradient(180deg, #1d1f31, #171928 120px);
+  --pq-card-quiet: rgb(244 244 246 / 0.028);
+  --pq-hero:
+    radial-gradient(
+      120% 160% at 0% 0%,
+      color-mix(in srgb, var(--pq-accent) 34%, transparent),
+      transparent 58%
+    ),
+    linear-gradient(160deg, #22213d, #151726 70%);
+  --pq-glow-1: color-mix(in srgb, var(--pq-accent) 17%, transparent);
+  --pq-glow-2: color-mix(in srgb, var(--pq-info) 7%, transparent);
+  --pq-module-ink: rgb(244 244 246 / 0.035);
 
   /* Typography */
   --pq-font-display:
@@ -110,8 +131,12 @@
   --pq-radius-xs: 6px;
   --pq-radius-sm: 10px;
   --pq-radius: 12px;
-  --pq-radius-lg: 16px;
+  --pq-radius-lg: 18px;
+  --pq-radius-xl: 24px;
   --pq-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --pq-edge: inset 0 1px 0 rgb(255 255 255 / 0.055);
+  --pq-shadow-card: var(--pq-edge), 0 1px 2px rgb(0 0 0 / 0.28), 0 14px 32px -18px rgb(0 0 0 / 0.6);
+  --pq-shadow-lift: var(--pq-edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 22px 44px -18px rgb(0 0 0 / 0.75);
   --pq-shadow: 0 16px 48px -12px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.25);
 
   /* Layers */
@@ -127,6 +152,7 @@
   --pq-dur-base: 240ms;
   --pq-dur-slow: 380ms;
   --pq-dur-hero: 700ms;
+  --pq-dur-chart: 800ms;
   --pq-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --pq-ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
   --pq-ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
@@ -151,7 +177,7 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --pq-bg: #f6f6fb;
+  --pq-bg: #f3f3fa;
   --pq-surface: #ffffff;
   --pq-surface-2: #eceef6;
   --pq-border: rgb(14 15 26 / 0.1);
@@ -169,8 +195,62 @@
   --pq-highlight: color-mix(in srgb, var(--pq-highlight-solid) 40%, black);
   --pq-success: #0a7049;
   --pq-danger: #b83213;
+  --pq-warning: #8a5200;
+  --pq-info: #0a639c;
+  --pq-pending: #5a45c4;
+  --pq-card: linear-gradient(180deg, #ffffff, #fdfdff);
+  --pq-card-quiet: rgb(14 15 26 / 0.025);
+  --pq-hero:
+    radial-gradient(
+      120% 160% at 0% 0%,
+      color-mix(in srgb, var(--pq-accent) 17%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #ffffff, #f7f6ff 70%);
+  --pq-glow-1: color-mix(in srgb, var(--pq-accent) 12%, transparent);
+  --pq-glow-2: color-mix(in srgb, var(--pq-info) 7%, transparent);
+  --pq-module-ink: rgb(14 15 26 / 0.03);
+  --pq-edge: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --pq-shadow-card: 0 1px 2px rgb(14 15 26 / 0.05), 0 14px 30px -20px rgb(38 30 98 / 0.28);
+  --pq-shadow-lift: 0 2px 4px rgb(14 15 26 / 0.06), 0 24px 44px -20px rgb(38 30 98 / 0.4);
   --pq-shadow-sm: 0 1px 2px rgb(14 15 26 / 0.06);
   --pq-shadow: 0 16px 48px -16px rgb(14 15 26 / 0.28), 0 2px 8px rgb(14 15 26 / 0.06);
+}
+
+/*
+ * The PointQR team's console: the same brand in another light. Graphite instead of night blue,
+ * sharper corners, lime for « you are here » (features/shell sets data-space on <html>).
+ */
+:root[data-space='console'] {
+  --pq-bg: #0a0b0d;
+  --pq-surface: #15171b;
+  --pq-surface-2: #2a2d34;
+  --pq-field: #0e1013;
+  --pq-raised: #1d2025;
+  --pq-card: linear-gradient(180deg, #191b20, #141619 120px);
+  --pq-hero:
+    radial-gradient(
+      110% 150% at 0% 0%,
+      color-mix(in srgb, var(--pq-highlight-solid) 11%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(160deg, #1d2024, #121417 70%);
+  --pq-glow-1: color-mix(in srgb, var(--pq-highlight-solid) 5%, transparent);
+  --pq-glow-2: color-mix(in srgb, var(--pq-accent) 8%, transparent);
+  --pq-radius-sm: 7px;
+  --pq-radius: 9px;
+  --pq-radius-lg: 11px;
+  --pq-radius-xl: 14px;
+}
+:root[data-space='console'][data-theme='light'] {
+  --pq-bg: #f1f2f3;
+  --pq-surface: #ffffff;
+  --pq-surface-2: #e6e8eb;
+  --pq-field: #ffffff;
+  --pq-raised: #ffffff;
+  --pq-card: linear-gradient(180deg, #ffffff, #fcfcfd);
+  --pq-hero: linear-gradient(160deg, #ffffff, #f3f7e4 90%);
+  --pq-glow-1: color-mix(in srgb, var(--pq-highlight-solid) 16%, transparent);
 }
 
 /* Reduced motion: system preference or user switch ([data-motion='reduced']). */
@@ -180,6 +260,7 @@
     --pq-dur-base: 1ms;
     --pq-dur-slow: 1ms;
     --pq-dur-hero: 1ms;
+    --pq-dur-chart: 1ms;
   }
 }
 :root[data-motion='reduced'] {
@@ -187,4 +268,5 @@
   --pq-dur-base: 1ms;
   --pq-dur-slow: 1ms;
   --pq-dur-hero: 1ms;
+  --pq-dur-chart: 1ms;
 }

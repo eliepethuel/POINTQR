@@ -46,7 +46,7 @@ export interface TicketReply {
           <header>
             <strong>{{ m.author_label }}</strong>
             @if (m.internal) {
-              <span class="pq-badge pq-badge-highlight">Note interne</span>
+              <span class="pq-badge pq-badge-pending">Note interne</span>
             }
             <time class="muted">{{ m.created_at | date: 'dd/MM/yyyy HH:mm' }}</time>
           </header>
@@ -111,7 +111,7 @@ export interface TicketReply {
     }
     .thread li.internal {
       border-style: dashed;
-      border-color: var(--pq-highlight);
+      border-color: var(--pq-warning);
     }
     header {
       display: flex;

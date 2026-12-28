@@ -32,7 +32,7 @@ export function presenceModules(
 
 /**
  * The company's day drawn like the brand's QR code: a module per expected person, solid when on
- * time, lime when late, hollow when missing. Decorative for screen readers: the same figures
+ * time, amber when late, hollow when missing. Decorative for screen readers: the same figures
  * are written next to it.
  */
 @Component({
@@ -72,7 +72,7 @@ export function presenceModules(
       background: var(--pq-success);
     }
     [data-state='late'] {
-      background: var(--pq-highlight);
+      background: var(--pq-warning);
     }
     [data-state='absent'] {
       box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pq-danger) 70%, transparent);

@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { LucidePaperclip } from '@lucide/angular';
 
 import { Api } from '../../api/api';
 import { requestsCancel } from '../../api/fn/requests/requests-cancel';
@@ -19,9 +20,11 @@ import type { RequestCategoryEnum } from '../../api/models/request-category-enum
 import type { ReasonCodeEnum } from '../../api/models/reason-code-enum';
 import type { RequestKindEnum } from '../../api/models/request-kind-enum';
 import { Session } from '../../core/auth/session';
+import { onLinkAction } from '../../core/routing/link-action';
 import { problemMessage } from '../../core/http/problem';
 import { RevealOnScroll } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
+import { Avatar } from '../../shared/profile/avatar';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
@@ -69,7 +72,16 @@ interface Draft {
 /** Justifications and corrections with the manager → HR circuit (EF-29 to EF-31). */
 @Component({
   selector: 'pq-requests-page',
-  imports: [DatePipe, FormsModule, PageHeader, Drawer, EmptyState, RevealOnScroll],
+  imports: [
+    Avatar,
+    LucidePaperclip,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+    Drawer,
+    EmptyState,
+    RevealOnScroll,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.html',
   styleUrl: './requests-page.css',
@@ -83,12 +95,20 @@ export class RequestsPage {
   protected readonly categories = Object.keys(CATEGORY) as RequestCategoryEnum[];
   protected readonly reasons = REASONS;
 
+  protected readonly tones: Record<string, string> = {
+    pending: 'warning',
+    approved: 'success',
+    rejected: 'danger',
+    cancelled: 'muted',
+  };
+
   protected readonly filter = signal<'pending' | ''>('pending');
   protected readonly list = resource({
     params: () => this.filter(),
     loader: ({ params }) =>
       this.api.invoke(requestsList, { status: params || undefined, limit: 200 }),
   });
+  protected readonly rows = computed(() => (this.list.hasValue() ? this.list.value().results : []));
   private readonly live = reloadOnLive(['request.created', 'notification.created'], () =>
     this.list.reload(),
   );
@@ -98,6 +118,10 @@ export class RequestsPage {
   protected readonly busy = signal(false);
   /** Decision comments being typed, one per request card. */
   protected readonly comments = signal<Record<string, string>>({});
+
+  constructor() {
+    onLinkAction({ nouveau: () => this.openNew() });
+  }
 
   protected setComment(id: string, text: string): void {
     this.comments.update((all) => ({ ...all, [id]: text }));

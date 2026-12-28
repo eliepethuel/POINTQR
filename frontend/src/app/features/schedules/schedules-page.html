@@ -8,48 +8,94 @@
   }
 </pq-page-header>
 
-<section class="grid">
-  @for (s of schedules.value()?.results ?? []; track s.id; let i = $index) {
-    <article class="pq-card schedule" pqRevealOnScroll [revealIndex]="i">
-      <header>
-        <h3>{{ s.name }}</h3>
-        @if (night(s)) {
-          <span class="pq-badge pq-badge-accent">nuit</span>
-        }
-      </header>
-      <p class="hours pq-num">
-        {{ s.start_time?.slice(0, 5) }} <span aria-hidden="true">→</span
-        ><span class="pq-sr-only">à</span>
-        {{ s.end_time?.slice(0, 5) }}
-      </p>
-      <!-- The working time on the 24 hours of the day; a night shift wraps around midnight. -->
-      <div class="span" aria-hidden="true">
-        @for (part of spans(s); track $index) {
-          <span [style.left.%]="part.from" [style.width.%]="part.width"></span>
-        }
-      </div>
-      <p class="scale" aria-hidden="true">
-        <span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span>
-      </p>
-      <p class="days">
-        @for (d of days; track d; let n = $index) {
-          <span [class.on]="(s.weekdays ?? []).includes(n)">{{ d }}</span>
-        }
-      </p>
-      <p class="muted">
-        Tolérance {{ s.late_tolerance_min }} min · pause {{ s.break_minutes }} min ·
-        {{ s.agent_count }} agents
-      </p>
-      @if (canEdit()) {
-        <button type="button" class="pq-btn pq-btn-sm" (click)="edit(s)">Modifier</button>
-      }
-    </article>
-  }
-</section>
+@if (schedules.error()) {
+  <pq-empty-state title="Horaires indisponibles" message="Réessayez dans un instant.">
+    <button type="button" class="pq-btn" (click)="schedules.reload()">Réessayer</button>
+  </pq-empty-state>
+} @else if (!schedules.hasValue()) {
+  <section class="grid" aria-hidden="true">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="ghost pq-shimmer"></div>
+    }
+  </section>
+} @else {
+  <section class="grid" aria-label="Horaires">
+    @for (s of schedules.value().results; track s.id; let i = $index) {
+      <article class="pq-card pq-lift schedule" pqRevealOnScroll [revealIndex]="i">
+        <header>
+          <span class="pq-tile" [attr.data-tone]="night(s) ? 'info' : 'warning'">
+            @if (night(s)) {
+              <svg lucideMoon [size]="19"></svg>
+            } @else {
+              <svg lucideSun [size]="19"></svg>
+            }
+          </span>
+          <div class="title">
+            <h3>{{ s.name }}</h3>
+            <p class="muted">
+              {{ s.agent_count }} agent{{ s.agent_count > 1 ? 's' : '' }}
+              @if (night(s)) {
+                · poste de nuit
+              }
+            </p>
+          </div>
+          @if (canEdit()) {
+            <button type="button" class="pq-btn pq-btn-sm" (click)="edit(s)">Modifier</button>
+          }
+        </header>
+        <p class="hours pq-num">
+          {{ s.start_time?.slice(0, 5) }} <span aria-hidden="true">→</span
+          ><span class="pq-sr-only">à</span>
+          {{ s.end_time?.slice(0, 5) }}
+        </p>
+        <!-- The week on 24 hours; a night shift wraps around midnight. -->
+        <div class="week">
+          @for (d of days; track d; let n = $index) {
+            @let on = (s.weekdays ?? []).includes(n);
+            <span class="day" [class.on]="on">{{ d }}</span>
+            <span class="track" aria-hidden="true">
+              @if (on) {
+                @for (part of spans(s); track $index) {
+                  <span
+                    [style.left.%]="part.from"
+                    [style.width.%]="part.width"
+                    [style.animation-delay.ms]="n * 45"
+                  ></span>
+                }
+              }
+            </span>
+          }
+        </div>
+        <p class="scale" aria-hidden="true">
+          <span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span>
+        </p>
+        <ul class="rules">
+          <li>
+            Tolérance <strong>{{ s.late_tolerance_min }} min</strong>
+          </li>
+          <li>
+            Pause <strong>{{ s.break_minutes }} min</strong>
+          </li>
+        </ul>
+      </article>
+    } @empty {
+      <section class="pq-card">
+        <pq-empty-state title="Aucun horaire" message="Créez l'horaire de votre équipe." />
+      </section>
+    }
+  </section>
+}
 
 <section class="pq-card calendar">
   <header class="cal-head">
-    <h2>Jours fériés</h2>
+    <div>
+      <h2>Jours fériés</h2>
+      @if (nextHoliday(); as h) {
+        <p class="muted next">
+          Prochain : <strong>{{ h.label }}</strong>, {{ h.date | date: 'EEEE d MMMM' }} ({{ h.in }})
+        </p>
+      }
+    </div>
     <div class="year">
       <button
         type="button"
@@ -57,7 +103,7 @@
         (click)="year.set(year() - 1)"
         aria-label="Année précédente"
       >
-        ‹
+        <svg lucideChevronLeft [size]="18"></svg>
       </button>
       <strong class="pq-mono">{{ year() }}</strong>
       <button
@@ -66,7 +112,7 @@
         (click)="year.set(year() + 1)"
         aria-label="Année suivante"
       >
-        ›
+        <svg lucideChevronRight [size]="18"></svg>
       </button>
     </div>
   </header>
@@ -76,8 +122,9 @@
         <div class="month" pqRevealOnScroll [revealIndex]="m">
           <p class="m-name">{{ months[m] }}</p>
           @for (h of list; track h.id) {
-            <p class="holiday" [class.own]="!h.national">
-              <span class="pq-mono">{{ h.date | date: 'dd' }}</span> {{ h.label }}
+            <p class="holiday" [class.own]="!h.national" [class.past]="h.date < today">
+              <span class="date pq-num">{{ h.date | date: 'd' }}</span>
+              <span class="label">{{ h.label }}</span>
               @if (!h.national && canEdit()) {
                 <button
                   type="button"

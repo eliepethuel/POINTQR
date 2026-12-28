@@ -18,40 +18,64 @@ h3 {
   color: var(--pq-text-muted);
   font-size: 0.8125rem;
 }
+.ghost {
+  height: 220px;
+  border-radius: var(--pq-radius-xl);
+}
 .status {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 28px 48px;
+  padding: clamp(20px, 3vw, 32px);
 }
-.status h2 {
+@media (max-width: 860px) {
+  .status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plan h2 {
   margin: 2px 0 4px;
-  font: 700 var(--pq-text-xl) / 1.15 var(--pq-font-display);
-  letter-spacing: -0.02em;
+  font: 700 clamp(2rem, 4vw, 2.75rem) / 1.1 var(--pq-font-display);
+  letter-spacing: -0.03em;
 }
-.status .muted {
+.plan p {
   margin: 0;
 }
-.meter > span::first-letter {
+.plan .pq-badge {
+  margin: 14px 0 8px;
+}
+.usage {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+}
+.meter p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+.meter p > span {
+  display: block;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+.meter p > span::first-letter {
   text-transform: uppercase;
 }
-.meter > span {
-  display: block; /* ::first-letter needs a block */
+.meter strong {
+  font: 700 1.25rem var(--pq-font-display);
 }
-.meter .pq-meter {
-  margin-top: 6px;
+.meter small {
+  color: var(--pq-text-muted);
+  font: 400 var(--pq-text-sm) var(--pq-font-body);
 }
 .meter.warn .pq-meter span {
-  background: var(--pq-highlight-solid);
+  background: var(--pq-warning);
 }
 .meter.full .pq-meter span {
   background: var(--pq-danger);
-}
-.state {
-  max-width: 420px;
-}
-.state p {
-  margin: 8px 0 0;
 }
 .features {
   list-style: none;
@@ -65,16 +89,24 @@ h3 {
   display: flex;
   gap: 8px;
 }
-.features li span {
+.features li {
+  align-items: center;
+}
+.features .mark {
   flex: none;
-  width: 14px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 28%;
+  background: var(--pq-success-soft);
   color: var(--pq-success);
-  font-weight: 700;
 }
 .features li.off {
   color: var(--pq-text-muted);
 }
-.features li.off span {
+.features li.off .mark {
+  background: var(--pq-surface-2);
   color: var(--pq-text-muted);
 }
 .offers {
@@ -86,7 +118,8 @@ h3 {
 .offer {
   border: 1px solid var(--pq-border);
   border-radius: var(--pq-radius);
-  padding: 16px;
+  background: var(--pq-card-quiet);
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -111,6 +144,14 @@ h3 {
 .price {
   font-weight: 600;
 }
+.offer .price strong {
+  font-size: 1.375rem;
+}
+.offer .price small {
+  display: block;
+  color: var(--pq-text-muted);
+  font-weight: 400;
+}
 .history {
   list-style: none;
   margin: 0;
@@ -118,13 +159,6 @@ h3 {
   display: grid;
   gap: 6px;
   font-size: 0.875rem;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 
 .offer .pq-btn {

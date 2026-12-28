@@ -59,45 +59,52 @@
 
   <div class="board" [class.stale]="data.isLoading()">
     <!-- « Who is here? » first, answered in one look. -->
-    <section class="pq-card presence" aria-labelledby="presence-title">
-      <header>
-        <div>
-          <h2 id="presence-title">Présence du jour</h2>
-          <p class="headline">
-            <strong class="pq-num" [pqCountUp]="k.present"></strong>
-            <span
-              >présent{{ k.present > 1 ? 's' : '' }} sur {{ k.expected }} attendu{{
-                k.expected > 1 ? 's' : ''
-              }}</span
-            >
-          </p>
-        </div>
-        @if (trend(); as t) {
-          <p
-            class="trend"
-            [class.up]="t.present.value > 0"
-            [class.down]="t.present.value < 0"
-            [title]="'Comparé à ' + (t.day | date: 'EEEE d MMMM') + ' à la même heure'"
+    <section class="pq-hero presence" aria-labelledby="presence-title">
+      <pq-gauge class="dial" [parts]="gauge()" [total]="k.expected">
+        <p class="headline">
+          <strong class="pq-num" [pqCountUp]="k.present"></strong>
+          <span
+            >présent{{ k.present > 1 ? 's' : '' }} sur {{ k.expected }} attendu{{
+              k.expected > 1 ? 's' : ''
+            }}</span
           >
-            <strong>{{ signed(t.present.value) }}</strong>
-            <span>par rapport à {{ t.day | date: 'EEEE' }} dernier, même heure</span>
-          </p>
-        }
-      </header>
+        </p>
+      </pq-gauge>
+      <div class="day">
+        <header>
+          <div>
+            <h2 id="presence-title">Présence du jour</h2>
+            @if (k.expected) {
+              <p class="lead">{{ headline() }}</p>
+            }
+          </div>
+          @if (trend(); as t) {
+            <p
+              class="trend"
+              [class.up]="t.present.value > 0"
+              [class.down]="t.present.value < 0"
+              [title]="'Comparé à ' + (t.day | date: 'EEEE d MMMM') + ' à la même heure'"
+            >
+              <strong>{{ signed(t.present.value) }}</strong>
+              <span>par rapport à {{ t.day | date: 'EEEE' }} dernier, même heure</span>
+            </p>
+          }
+        </header>
 
-      @if (k.expected) {
-        <pq-presence-matrix
-          [expected]="k.expected"
-          [present]="k.present"
-          [late]="k.late"
-          [absent]="k.absent"
-        />
-      } @else {
-        <p class="muted">Aucun agent n'est attendu aujourd'hui.</p>
-      }
+        @if (k.expected) {
+          <pq-presence-matrix
+            [expected]="k.expected"
+            [present]="k.present"
+            [late]="k.late"
+            [absent]="k.absent"
+          />
+        } @else {
+          <p class="muted">Aucun agent n'est attendu aujourd'hui.</p>
+        }
+      </div>
 
       <div class="legend">
-        <div class="stat">
+        <div class="stat" data-tone="success">
           <span class="key ontime" aria-hidden="true"></span>
           <span class="name">À l'heure</span>
           <strong class="pq-num" [pqCountUp]="k.present - k.late"></strong>
@@ -106,6 +113,7 @@
         <button
           type="button"
           class="stat"
+          data-tone="warning"
           [disabled]="!k.late"
           (click)="list.set('late')"
           aria-haspopup="dialog"
@@ -118,6 +126,7 @@
         <button
           type="button"
           class="stat"
+          data-tone="danger"
           [disabled]="!k.absent"
           (click)="list.set('absent')"
           aria-haspopup="dialog"
@@ -127,7 +136,7 @@
           <strong class="pq-num" [pqCountUp]="k.absent"></strong>
           <small>{{ k.absent ? 'Voir la liste' : 'personne' }}</small>
         </button>
-        <div class="stat">
+        <div class="stat" data-tone="info">
           <span class="key" aria-hidden="true"></span>
           <span class="name">Sur site</span>
           <strong class="pq-num" [pqCountUp]="k.on_site"></strong>
@@ -137,22 +146,23 @@
     </section>
 
     <section class="pq-card todo" aria-labelledby="todo-title">
-      <h2 id="todo-title">À traiter</h2>
+      <h2 id="todo-title">
+        À traiter
+        @if (todoCount(); as n) {
+          <span class="pq-badge pq-badge-accent" [attr.aria-label]="n + ' au total'">{{ n }}</span>
+        }
+      </h2>
       @if (todo().length) {
         <ul>
           @for (item of todo(); track item.label) {
-            <li>
+            <li [attr.data-tone]="item.tone">
               @if (item.link) {
-                <a [routerLink]="item.link">
-                  <strong class="pq-num">{{ item.count }}</strong>
-                  <span>{{ item.label }}</span>
-                  <svg lucideChevronRight [size]="18"></svg>
+                <a [routerLink]="item.link" [queryParams]="item.params">
+                  <ng-container [ngTemplateOutlet]="task" [ngTemplateOutletContext]="{ item }" />
                 </a>
               } @else {
-                <button type="button" (click)="list.set('absent')">
-                  <strong class="pq-num">{{ item.count }}</strong>
-                  <span>{{ item.label }}</span>
-                  <svg lucideChevronRight [size]="18"></svg>
+                <button type="button" (click)="list.set('absent')" aria-haspopup="dialog">
+                  <ng-container [ngTemplateOutlet]="task" [ngTemplateOutletContext]="{ item }" />
                 </button>
               }
             </li>
@@ -160,12 +170,10 @@
         </ul>
       } @else {
         <p class="clear">
-          <svg lucideCircleCheck [size]="20"></svg> Rien à traiter pour le moment.
+          <span class="pq-tile" data-tone="success"><svg lucideCircleCheck [size]="20"></svg></span>
+          Rien à traiter pour le moment.
         </p>
       }
-      <div class="shortcuts">
-        <a class="pq-btn pq-btn-sm" routerLink="/app/rapports">Voir les chiffres du mois</a>
-      </div>
     </section>
 
     <section class="pq-card feed" aria-labelledby="feed-title">
@@ -193,9 +201,36 @@
     </section>
 
     <section class="pq-card arrivals">
-      <h2>Arrivées par heure</h2>
+      <h2>
+        Arrivées par heure
+        @if (peak(); as p) {
+          <span class="muted">le plus fort passage : {{ p.hour }} h, {{ p.count }} entrées</span>
+        }
+      </h2>
       <pq-echart [options]="arrivalsChart()" label="Nombre d'entrées par heure" />
     </section>
+
+    @if (canReport()) {
+      <section class="pq-card evolution" aria-labelledby="evolution-title">
+        <header class="split">
+          <h2 id="evolution-title">Évolution</h2>
+          <div class="pq-segmented" role="group" aria-label="Période">
+            @for (r of ranges; track r.value) {
+              <button
+                type="button"
+                [class.on]="range() === r.value"
+                [attr.aria-pressed]="range() === r.value"
+                (click)="range.set(r.value)"
+              >
+                {{ r.label }}
+              </button>
+            }
+          </div>
+        </header>
+        <pq-trend-chart [buckets]="buckets()" [unit]="unit()" />
+        <a class="more" routerLink="/app/rapports">Toutes les statistiques</a>
+      </section>
+    }
 
     <section class="pq-card ranking" aria-labelledby="ranking-title">
       <h2 id="ranking-title">Ponctualité des services <span class="muted">sur 30 jours</span></h2>
@@ -227,7 +262,7 @@
             <span class="k-dot" [class.on]="kiosk.online" aria-hidden="true"></span>
             <span class="k-name">{{ kiosk.name }}</span>
             @if (kiosk.pending) {
-              <span class="pq-badge pq-badge-highlight">{{ kiosk.pending }} en attente</span>
+              <span class="pq-badge pq-badge-pending">{{ kiosk.pending }} en attente</span>
             }
             <span class="muted">{{ kiosk.online ? 'en ligne' : 'hors ligne' }}</span>
           </p>
@@ -311,3 +346,28 @@
     <div class="pq-shimmer feed skeleton"></div>
   </div>
 }
+
+<ng-template #task let-item="item">
+  <span class="pq-tile">
+    @switch (item.icon) {
+      @case ('request') {
+        <svg lucideInbox [size]="19"></svg>
+      }
+      @case ('absent') {
+        <svg lucideUserX [size]="19"></svg>
+      }
+      @case ('refused') {
+        <svg lucideShieldAlert [size]="19"></svg>
+      }
+      @case ('exit') {
+        <svg lucideLogOut [size]="19"></svg>
+      }
+      @default {
+        <svg lucideMonitorOff [size]="19"></svg>
+      }
+    }
+  </span>
+  <strong class="pq-num">{{ item.count }}</strong>
+  <span>{{ item.label }}</span>
+  <svg lucideChevronRight [size]="18"></svg>
+</ng-template>

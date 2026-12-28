@@ -93,14 +93,27 @@ ol {
   grid-row: 2 / span 2;
   align-self: stretch;
 }
-.ranking {
+.arrivals,
+.evolution,
+.ranking,
+.map {
+  align-self: stretch;
+}
+.evolution {
   grid-column: span 8;
+}
+/* Managers do not have the evolution: the feed stands next to the arrivals only. */
+.board:not(:has(.evolution)) .feed {
+  grid-row: 2;
+}
+.ranking {
+  grid-column: span 4;
 }
 .map {
-  grid-column: span 8;
+  grid-column: span 5;
 }
 .aside {
-  grid-column: span 4;
+  grid-column: span 3;
   display: grid;
   gap: 14px;
 }
@@ -112,10 +125,37 @@ ol {
 /* ---- Presence ------------------------------------------------------------------------------ */
 .presence {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: space-between;
-  gap: 20px;
+  align-items: center;
+  gap: 22px clamp(20px, 2.6vw, 38px);
+  padding: clamp(18px, 2vw, 28px);
 }
-.presence header {
+.dial {
+  --gauge-size: clamp(172px, 15vw, 212px);
+}
+.headline {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+.headline span {
+  max-width: 11ch;
+}
+.headline strong {
+  color: var(--pq-text);
+  font-size: clamp(2.75rem, 2rem + 2vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+.day {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.day header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -123,32 +163,29 @@ ol {
 }
 .presence h2 {
   margin: 0;
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-base);
 }
-.headline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
+.lead {
   margin: 4px 0 0;
-  font-size: 1.0625rem;
-}
-.headline strong {
-  font-size: clamp(3rem, 2.2rem + 2.6vw, 4.25rem);
-  font-weight: 700;
-  line-height: 1.05;
+  max-width: 26ch;
+  font: 600 clamp(1.125rem, 1rem + 0.6vw, 1.5rem) / 1.25 var(--pq-font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 .trend {
-  max-width: 200px;
+  flex-basis: 100%;
   margin: 0;
   color: var(--pq-text-muted);
   font-size: 0.8125rem;
-  line-height: 1.4;
-  text-align: right;
 }
 .trend strong {
-  display: block;
+  margin-right: 6px;
+  padding: 3px 8px;
+  border-radius: var(--pq-radius-xs);
+  background: color-mix(in srgb, currentcolor 12%, transparent);
   color: var(--pq-text);
-  font: 700 1.25rem/1.3 var(--pq-font-display);
+  font: 700 0.8125rem var(--pq-font-display);
 }
 .trend.up strong {
   color: var(--pq-success);
@@ -157,24 +194,27 @@ ol {
   color: var(--pq-danger);
 }
 .legend {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 -8px -8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--pq-border);
+  gap: 10px;
 }
 .stat {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 2px 8px;
-  padding: 10px 8px;
-  border: 0;
-  border-radius: var(--pq-radius-sm);
-  background: none;
+  padding: 12px 14px;
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius);
+  background: var(--pq-card-quiet);
   color: inherit;
   font: inherit;
   text-align: left;
+  transition:
+    transform var(--pq-dur-fast) var(--pq-ease-out-expo),
+    background-color var(--pq-dur-fast) ease,
+    border-color var(--pq-dur-fast) ease;
 }
 .stat .name {
   font-size: 0.8125rem;
@@ -199,20 +239,22 @@ button.stat:not(:disabled) small {
   font-weight: 600;
 }
 button.stat:not(:disabled):hover {
-  background: var(--pq-hover);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
 }
 /* The module of the matrix, as the key of each figure */
 .key {
   width: 12px;
   height: 12px;
   border-radius: 26%;
-  background: var(--pq-text-muted);
+  background: var(--tone, var(--pq-text-muted));
 }
 .key.ontime {
   background: var(--pq-success);
 }
 .key.late {
-  background: var(--pq-highlight);
+  background: var(--pq-warning);
 }
 .key.absent {
   background: none;
@@ -232,12 +274,12 @@ button.stat:not(:disabled):hover {
 }
 .todo li > * {
   display: grid;
-  grid-template-columns: minmax(34px, auto) 1fr auto;
+  grid-template-columns: 38px minmax(22px, auto) 1fr auto;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 52px;
-  padding: 6px 8px;
+  min-height: 56px;
+  padding: 8px;
   border: 0;
   border-radius: var(--pq-radius-sm);
   background: none;
@@ -254,26 +296,23 @@ button.stat:not(:disabled):hover {
   font-size: 1.25rem;
   font-weight: 700;
 }
-.todo li svg {
+.todo li > * > svg {
   color: var(--pq-text-muted);
   transition: transform var(--pq-dur-fast) var(--pq-ease-out-expo);
 }
-.todo li > *:hover svg {
+.todo li > *:hover > svg {
   transform: translateX(3px);
 }
 .clear {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
   margin: 0;
-  color: var(--pq-success);
+  color: var(--pq-text-muted);
   font-size: 0.875rem;
 }
-.shortcuts {
-  margin-top: auto;
-  padding-top: 14px;
-}
-
 /* ---- Live feed ------------------------------------------------------------------------------ */
 .feed {
   position: relative;
@@ -300,6 +339,19 @@ button.stat:not(:disabled):hover {
   padding: 9px 8px;
   border-radius: var(--pq-radius-sm);
   font-size: 0.875rem;
+}
+/* A thread links the check-ins, one module each. */
+.feed-item {
+  position: relative;
+}
+.feed-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 26px;
+  bottom: -11px;
+  left: 12.5px;
+  width: 1px;
+  background: var(--pq-border-strong);
 }
 .feed-item .dot {
   width: 10px;
@@ -348,13 +400,31 @@ button.stat:not(:disabled):hover {
   display: block;
   height: 240px;
 }
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.split h2 {
+  margin: 0;
+}
+.more {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--pq-accent-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .ranking ul {
   display: grid;
   gap: 12px;
 }
 .ranking li:not(.muted) {
   display: grid;
-  grid-template-columns: minmax(0, 220px) 1fr 52px;
+  grid-template-columns: minmax(0, 1.2fr) 1fr 46px;
   align-items: center;
   gap: 14px;
   font-size: 0.875rem;
@@ -378,9 +448,9 @@ button.stat:not(:disabled):hover {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--pq-accent);
+  background: linear-gradient(90deg, var(--pq-accent-fill), var(--pq-accent-text));
   transform-origin: left;
-  animation: grow 500ms var(--pq-ease-out-expo) backwards;
+  animation: grow 800ms var(--pq-ease-out-expo) backwards;
 }
 .meter.full span {
   background: var(--pq-danger);
@@ -411,7 +481,7 @@ button.stat:not(:disabled):hover {
   scrollbar-width: thin;
 }
 .k-name {
-  flex: 1;
+  flex: 1 0 9ch;
   min-width: 0;
 }
 .k-dot {
@@ -516,6 +586,7 @@ button.stat:not(:disabled):hover {
   .todo,
   .arrivals,
   .feed,
+  .evolution,
   .ranking,
   .map,
   .aside {
@@ -544,6 +615,14 @@ button.stat:not(:disabled):hover {
   }
 }
 @media (max-width: 720px) {
+  .presence {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .day,
+  .legend {
+    width: 100%;
+  }
   .filters {
     width: 100%;
     min-width: 100%;
@@ -551,15 +630,6 @@ button.stat:not(:disabled):hover {
   .filters .pq-select {
     flex: 1 1 130px;
     width: auto;
-  }
-  .trend {
-    max-width: none;
-    text-align: left;
-  }
-  .trend strong {
-    display: inline;
-    margin-right: 5px;
-    font-size: 0.9375rem;
   }
   .legend {
     grid-template-columns: repeat(2, minmax(0, 1fr));

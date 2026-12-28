@@ -146,7 +146,7 @@ ol {
   transform: none;
 }
 .team [data-state='late']::before {
-  background: var(--pq-highlight);
+  background: var(--pq-warning);
 }
 .team [data-state='absent'] {
   box-shadow: inset 0 0 0 2px var(--pq-danger);
@@ -174,7 +174,7 @@ dd {
   color: var(--pq-success);
 }
 .late dd {
-  color: var(--pq-highlight);
+  color: var(--pq-warning);
 }
 .absent dd {
   color: var(--pq-danger);

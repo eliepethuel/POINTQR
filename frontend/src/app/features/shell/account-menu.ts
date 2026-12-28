@@ -46,7 +46,7 @@ import { Avatar } from '../../shared/profile/avatar';
       <svg class="chevron" lucideChevronDown [size]="16"></svg>
     </button>
     @if (open()) {
-      <div class="pq-menu panel">
+      <div class="pq-menu panel" animate.leave="pq-leave">
         <p class="who">
           <strong>{{ name() }}</strong>
           @if (session.company(); as company) {
@@ -129,7 +129,7 @@ import { Avatar } from '../../shared/profile/avatar';
       border: 0;
       border-top: 1px solid var(--pq-border);
     }
-    @media (max-width: 900px) {
+    @media (max-width: 1100px) {
       .name,
       .chevron {
         display: none;

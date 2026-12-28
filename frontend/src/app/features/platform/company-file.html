@@ -1,8 +1,8 @@
 @if (file.isLoading()) {
-  <p class="muted">Chargement de la fiche…</p>
+  <pq-skeleton [rows]="8" />
 } @else if (file.error()) {
   <p class="pq-error-text" role="alert">Fiche indisponible.</p>
-} @else if (file.value(); as f) {
+} @else if (file.hasValue() && file.value(); as f) {
   <section class="block">
     <h3>{{ f.company.legal_name }}</h3>
     <p class="muted">
@@ -34,12 +34,20 @@
     </p>
     <ul class="usage">
       @for (u of f.subscription.usage; track u.resource) {
-        <li [class.full]="u.blocked">
-          {{ u.used }} / {{ limitOf(u.limit) }} {{ resourceLabels[u.resource] }}
+        <li [attr.data-tone]="u.blocked ? 'danger' : 'info'">
+          <span class="line">
+            {{ resourceLabels[u.resource] }}
+            <strong>{{ u.used }} / {{ limitOf(u.limit) }}</strong>
+          </span>
+          @if (u.limit) {
+            <span class="pq-meter" aria-hidden="true"
+              ><span [style.transform]="'scaleX(' + ratio(u.used, u.limit) + ')'"></span
+            ></span>
+          }
         </li>
       }
-      <li>{{ f.agents.pending }} agent(s) en attente · {{ f.kiosks }} borne(s)</li>
     </ul>
+    <p class="muted">{{ f.agents.pending }} agent(s) en attente · {{ f.kiosks }} borne(s)</p>
   </section>
 
   <section class="block">

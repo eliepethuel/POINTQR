@@ -1,0 +1,153 @@
+<a class="back" routerLink="/app/agents"><svg lucideChevronLeft [size]="16"></svg> Agents</a>
+
+@if (agent.hasValue()) {
+  @let a = agent.value();
+  <header class="pq-hero head">
+    <pq-avatar
+      class="photo"
+      [url]="a.avatar_url"
+      [name]="a.first_names + ' ' + a.last_name"
+      [size]="84"
+      [style.view-transition-name]="'agent-' + a.id"
+    />
+    <div class="who">
+      <h1>{{ a.full_name }}</h1>
+      <p class="muted">
+        <span class="pq-mono">{{ a.employee_number }}</span>
+        @if (a.status === 'inactive') {
+          <span class="pq-badge">inactif</span>
+        } @else if (a.status === 'pending') {
+          <span class="pq-badge pq-badge-pending">en attente</span>
+        } @else if (a.has_device) {
+          <span class="pq-badge pq-badge-success">téléphone lié</span>
+        } @else {
+          <span class="pq-badge pq-badge-warn">téléphone à lier</span>
+        }
+      </p>
+      <ul class="facts">
+        <li>
+          <svg lucideBriefcase [size]="16"></svg> {{ a.job_title || 'Fonction non renseignée' }}
+        </li>
+        <li><svg lucideNetwork [size]="16"></svg> {{ a.org_unit_name || 'Sans unité' }}</li>
+        <li><svg lucideMapPin [size]="16"></svg> {{ a.site_name || 'Sans site' }}</li>
+        @if (a.phone) {
+          <li>
+            <a [href]="'tel:' + a.phone"><svg lucidePhone [size]="16"></svg> {{ a.phone }}</a>
+          </li>
+        }
+        @if (a.email) {
+          <li>
+            <a [href]="'mailto:' + a.email"><svg lucideMail [size]="16"></svg> {{ a.email }}</a>
+          </li>
+        }
+      </ul>
+    </div>
+    @if (rate() !== null) {
+      <pq-gauge class="dial" [parts]="gauge()">
+        <strong class="pq-num" [pqCountUp]="rate() ?? 0" countSuffix=" %"></strong>
+        <small>présence</small>
+      </pq-gauge>
+    }
+  </header>
+} @else if (agent.error()) {
+  <pq-empty-state title="Fiche introuvable" message="Cet agent n'existe pas ou a été supprimé.">
+    <a class="pq-btn" routerLink="/app/agents">Retour à la liste</a>
+  </pq-empty-state>
+} @else {
+  <div class="head-skeleton pq-shimmer" aria-hidden="true"></div>
+}
+
+@if (!agent.error()) {
+  <div class="month-nav">
+    <button
+      type="button"
+      class="pq-btn pq-btn-icon"
+      (click)="offset.set(offset() - 1)"
+      aria-label="Mois précédent"
+    >
+      <svg lucideChevronLeft [size]="18"></svg>
+    </button>
+    <strong>{{ period().label | date: 'MMMM y' }}</strong>
+    <button
+      type="button"
+      class="pq-btn pq-btn-icon"
+      (click)="offset.set(offset() + 1)"
+      [disabled]="offset() >= 0"
+      aria-label="Mois suivant"
+    >
+      <svg lucideChevronRight [size]="18"></svg>
+    </button>
+  </div>
+
+  @if (summary.hasValue()) {
+    @let s = summary.value();
+    <div class="pq-stats stats">
+      <div class="pq-stat">
+        <strong class="is-ok" [pqCountUp]="s.present"></strong>
+        <small>jours présents</small>
+      </div>
+      <div class="pq-stat">
+        <strong [class.is-warn]="s.late_count" [pqCountUp]="s.late_count"></strong>
+        <small>retards · {{ span(s.late_minutes) }} cumulées</small>
+      </div>
+      <div class="pq-stat">
+        <strong [class.is-bad]="s.absences" [pqCountUp]="s.absences"></strong>
+        <small>absences ({{ s.justified_absences }} justifiées)</small>
+      </div>
+      <div class="pq-stat">
+        <strong [pqCountUp]="hours()"></strong>
+        <small>heures travaillées</small>
+      </div>
+    </div>
+  }
+
+  <div class="detail">
+    <section class="pq-card calendar" aria-label="Calendrier du mois">
+      <pq-month-calendar [month]="period().start" [days]="calendar()" (picked)="show($event)" />
+      <ul class="keys" aria-hidden="true">
+        <li data-tone="success">Présent</li>
+        <li data-tone="warning">Retard</li>
+        <li data-tone="danger" class="hollow">Absent</li>
+        <li data-tone="pending">Justifié</li>
+      </ul>
+    </section>
+    <section class="pq-card days">
+      @if (days.isLoading() && !days.hasValue()) {
+        <pq-skeleton [rows]="8" />
+      } @else if (rows().length) {
+        <table class="pq-table">
+          <thead>
+            <tr>
+              <th>Jour</th>
+              <th>Statut</th>
+              <th>Entrée</th>
+              <th>Sortie</th>
+              <th>Retard</th>
+              <th>Départ anticipé</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of rows(); track d.id; let i = $index) {
+              <tr [id]="'day-' + d.date" pqRevealOnScroll [revealIndex]="i % 15">
+                <td class="day">{{ d.date | date: 'EEE d' }}</td>
+                <td class="pq-corner">
+                  <span class="pq-badge status" [attr.data-tone]="tones[d.status]">{{
+                    labels[d.status]
+                  }}</span>
+                </td>
+                <td class="pq-mono">{{ (d.first_in | date: 'HH:mm') ?? '—' }}</td>
+                <td class="pq-mono">{{ (d.last_out | date: 'HH:mm') ?? '—' }}</td>
+                <td class="pq-mono">{{ d.late_minutes ? span(d.late_minutes) : '—' }}</td>
+                <td class="pq-mono">
+                  {{ d.early_leave_minutes ? span(d.early_leave_minutes) : '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <pq-empty-state title="Aucune journée" message="Rien n'est enregistré pour ce mois." />
+      }
+    </section>
+  </div>
+}

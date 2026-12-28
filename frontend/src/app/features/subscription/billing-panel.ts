@@ -109,13 +109,18 @@ export class BillingPanel {
     loader: () => this.api.invoke(billingInvoicesList, { limit: 50 }),
   });
 
+  protected readonly paymentRows = computed(() =>
+    this.payments.hasValue() ? this.payments.value().results : [],
+  );
+  protected readonly invoiceRows = computed(() =>
+    this.invoices.hasValue() ? this.invoices.value().results : [],
+  );
+
   /** Local Mobile Money simulation: back from the « provider » with ?paiement=…&simulation=1. */
   protected readonly simulated = computed(() => {
     const ref = this.query.get('paiement');
     if (!ref || this.query.get('simulation') !== '1') return null;
-    return (this.payments.value()?.results ?? []).find(
-      (p) => p.reference === ref && p.status === 'pending',
-    );
+    return this.paymentRows().find((p) => p.reference === ref && p.status === 'pending');
   });
 
   protected readonly exporting = signal(false);
@@ -127,7 +132,7 @@ export class BillingPanel {
     let followed = false;
     effect(() => {
       if (followed || !ref || this.query.get('simulation') === '1') return;
-      const payment = (this.payments.value()?.results ?? []).find(
+      const payment = this.paymentRows().find(
         (p) => p.reference === ref && p.status === 'pending' && p.method !== 'transfer',
       );
       if (!payment) return;

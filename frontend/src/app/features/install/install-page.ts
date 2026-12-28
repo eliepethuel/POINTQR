@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { type InstallPlatform, PwaInstall } from '../../core/pwa/pwa-install';
-import { Solid } from '../../shared/solid';
+import { AuthLayout } from '../auth/auth-layout';
 
 /**
  * `/installer`: how to put PointQR on the home screen (EF-57). Safari on iPhone has no install
@@ -9,13 +9,11 @@ import { Solid } from '../../shared/solid';
  */
 @Component({
   selector: 'pq-install-page',
-  imports: [Solid],
+  imports: [AuthLayout],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="install-page">
-      <a class="brand" href="/">Point<span>QR</span></a>
-      <pq-solid kind="phone" />
-      <h1>Installer PointQR</h1>
+    <pq-auth-layout labelledby="install-title" scene="phone" [wide]="true">
+      <h1 id="install-title">Installer PointQR</h1>
       <p class="lead">
         PointQR s'installe depuis le navigateur, sans passer par un store. Une fois installé, il a
         son icône sur l'écran d'accueil et s'ouvre en plein écran.
@@ -29,30 +27,27 @@ import { Solid } from '../../shared/solid';
         </button>
       }
 
-      <div class="pq-segmented" role="tablist" aria-label="Appareil">
+      <div class="pq-segmented" role="group" aria-label="Appareil">
         <button
           type="button"
-          role="tab"
           [class.on]="shown() === 'ios'"
-          [attr.aria-selected]="shown() === 'ios'"
+          [attr.aria-pressed]="shown() === 'ios'"
           (click)="shown.set('ios')"
         >
           iPhone
         </button>
         <button
           type="button"
-          role="tab"
           [class.on]="shown() === 'android'"
-          [attr.aria-selected]="shown() === 'android'"
+          [attr.aria-pressed]="shown() === 'android'"
           (click)="shown.set('android')"
         >
           Android
         </button>
         <button
           type="button"
-          role="tab"
           [class.on]="shown() === 'desktop'"
-          [attr.aria-selected]="shown() === 'desktop'"
+          [attr.aria-pressed]="shown() === 'desktop'"
           (click)="shown.set('desktop')"
         >
           Ordinateur
@@ -168,32 +163,12 @@ import { Solid } from '../../shared/solid';
         administrateur validera la demande.
       </p>
       <a class="pq-btn" href="/agent">Aller au pointage</a>
-    </main>
+    </pq-auth-layout>
   `,
   styles: `
-    pq-solid {
-      width: 132px;
-      margin: 4px 0 -4px -10px;
-    }
-    .install-page {
-      max-width: 36rem;
-      margin: 0 auto;
-      padding: max(20px, env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
-      display: grid;
-      gap: 18px;
-    }
-    .brand {
-      display: inline-block;
-      font: 700 1.25rem / 44px var(--pq-font-display);
-      text-decoration: none;
-      color: inherit;
-    }
-    .brand span {
-      color: var(--pq-accent);
-    }
     h1 {
-      margin: 8px 0 0;
-      font: 700 clamp(1.75rem, 7vw, 2.25rem) / 1.1 var(--pq-font-display);
+      margin: 0;
+      font: 700 clamp(1.75rem, 3vw, 2.125rem) / 1.12 var(--pq-font-display);
       letter-spacing: -0.02em;
     }
     .lead,
@@ -236,10 +211,10 @@ import { Solid } from '../../shared/solid';
       place-items: center;
       width: 36px;
       height: 36px;
-      border-radius: 10px;
+      border-radius: 28%;
       font-weight: 700;
-      background: var(--pq-accent-fill);
-      color: #fff;
+      background: var(--pq-accent-soft);
+      color: var(--pq-accent-text);
     }
   `,
 })

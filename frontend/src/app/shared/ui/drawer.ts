@@ -10,9 +10,15 @@ import { LucideX } from '@lucide/angular';
   host: { '(document:keydown.escape)': 'open() && closed.emit()' },
   template: `
     @if (open()) {
-      <div class="backdrop" (click)="closed.emit()" aria-hidden="true"></div>
+      <div
+        class="backdrop"
+        animate.leave="leaving"
+        (click)="closed.emit()"
+        aria-hidden="true"
+      ></div>
       <aside
         class="panel"
+        animate.leave="leaving"
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="title()"
@@ -51,11 +57,17 @@ import { LucideX } from '@lucide/angular';
       width: min(520px, 100vw);
       display: flex;
       flex-direction: column;
-      background: var(--pq-surface);
+      background: var(--pq-card), var(--pq-surface);
       border-left: 1px solid var(--pq-border);
       box-shadow: var(--pq-shadow);
-      transform-origin: 100% 50%;
-      animation: slide 420ms var(--pq-ease-out-expo) both;
+      animation: slide 340ms var(--pq-ease-out-expo) both;
+    }
+    .leaving {
+      pointer-events: none;
+      animation: slide-out 200ms ease-in both;
+    }
+    .backdrop.leaving {
+      animation-name: fade-out;
     }
     header {
       display: flex;
@@ -74,6 +86,13 @@ import { LucideX } from '@lucide/angular';
       overflow: auto;
       overscroll-behavior: contain;
       flex: 1;
+      animation: settle 420ms 60ms var(--pq-ease-out-expo) backwards;
+    }
+    @keyframes settle {
+      from {
+        opacity: 0;
+        transform: translateX(18px);
+      }
     }
     @media (max-width: 720px) {
       .panel {
@@ -86,15 +105,45 @@ import { LucideX } from '@lucide/angular';
         border-radius: 20px 20px 0 0;
         animation-name: rise;
       }
+      .panel.leaving {
+        animation-name: sink;
+      }
+      /* The handle of a sheet: it can be put away. */
+      header::before {
+        content: '';
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        width: 38px;
+        height: 4px;
+        margin-left: -19px;
+        border-radius: 2px;
+        background: var(--pq-border-strong);
+      }
     }
     @keyframes slide {
       from {
-        transform: perspective(1400px) translateX(100%) rotateY(-28deg);
+        transform: translateX(100%);
       }
     }
     @keyframes rise {
       from {
         transform: translateY(100%);
+      }
+    }
+    @keyframes slide-out {
+      to {
+        transform: translateX(100%);
+      }
+    }
+    @keyframes sink {
+      to {
+        transform: translateY(100%);
+      }
+    }
+    @keyframes fade-out {
+      to {
+        opacity: 0;
       }
     }
     @keyframes fade {
@@ -104,9 +153,13 @@ import { LucideX } from '@lucide/angular';
     }
     @media (prefers-reduced-motion: reduce) {
       .panel,
+      .body,
       .backdrop {
         animation: none;
       }
+    }
+    :host-context([data-motion='reduced']) :is(.panel, .body, .backdrop) {
+      animation: none;
     }
   `,
 })

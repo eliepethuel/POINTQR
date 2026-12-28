@@ -33,44 +33,103 @@
     </div>
 
     @if (session.company(); as company) {
-      <p class="company" [title]="company.legal_name">{{ company.legal_name }}</p>
+      <p class="space" [title]="company.legal_name">
+        <span class="initial" aria-hidden="true">{{ company.legal_name.charAt(0) }}</span>
+        <span class="space-name">{{ company.legal_name }}</span>
+      </p>
+    } @else if (session.isSuperadmin()) {
+      <p class="space">
+        <span class="initial" aria-hidden="true"><svg lucideTerminal [size]="16"></svg></span>
+        <span class="space-name">Console PointQR</span>
+      </p>
     }
 
     <nav>
       @for (section of sections(); track section.label) {
-        <p class="section">{{ section.label }}</p>
-        @for (item of section.items; track item.path) {
-          <a
-            class="nav-item"
-            [routerLink]="item.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-            (click)="mobileOpen.set(false)"
-            [attr.title]="collapsed() ? item.label : null"
-          >
-            <span class="pill" aria-hidden="true"></span>
-            <svg [lucideIcon]="$any(item.icon)" [size]="18"></svg>
-            <span class="label">{{ item.label }}</span>
-            @if (badge(item.path); as count) {
-              <span class="nav-badge" [attr.aria-label]="count + ' nouvelle(s)'">{{
-                count > 99 ? '99+' : count
-              }}</span>
+        <button
+          type="button"
+          class="section"
+          (click)="toggleSection(section.label)"
+          [attr.aria-expanded]="!folded().has(section.label)"
+        >
+          {{ section.label }}
+          <svg lucideChevronDown [size]="14"></svg>
+        </button>
+        <div class="entries" [class.folded]="folded().has(section.label)">
+          <div>
+            @for (item of section.items; track item.path) {
+              <a
+                class="nav-item"
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                (click)="mobileOpen.set(false)"
+                [attr.title]="collapsed() ? item.label : null"
+              >
+                <span class="pill" aria-hidden="true"></span>
+                <svg [lucideIcon]="$any(item.icon)" [size]="18"></svg>
+                <span class="label">{{ item.label }}</span>
+                @if (badge(item.path); as count) {
+                  <span class="nav-badge" [attr.aria-label]="count + ' nouvelle(s)'">{{
+                    count > 99 ? '99+' : count
+                  }}</span>
+                }
+              </a>
             }
-          </a>
-        }
+          </div>
+        </div>
       }
     </nav>
+
+    <div class="foot">
+      <pq-avatar [url]="session.user()?.avatar_url" [name]="name()" [size]="34" />
+      <p class="who">
+        <strong>{{ name() }}</strong>
+        <span>{{ roleName() }}</span>
+      </p>
+      <button
+        type="button"
+        class="pq-btn pq-btn-ghost pq-btn-icon leave"
+        (click)="session.logout()"
+        aria-label="Se déconnecter"
+        title="Se déconnecter"
+      >
+        <svg lucideLogOut [size]="18"></svg>
+      </button>
+    </div>
   </aside>
   @if (mobileOpen()) {
-    <div class="scrim" (click)="mobileOpen.set(false)" aria-hidden="true"></div>
+    <div
+      class="scrim"
+      animate.leave="leaving"
+      (click)="mobileOpen.set(false)"
+      aria-hidden="true"
+    ></div>
   }
 
   <div class="main">
     <header class="topbar">
+      @if (navigating()) {
+        <span class="progress" animate.leave="leaving" aria-hidden="true"></span>
+      }
       <a class="brand home" [routerLink]="home()" aria-label="PointQR, accueil de mon espace"
         >Point<span>QR</span></a
       >
+      <nav class="crumbs" aria-label="Fil d'Ariane">
+        <ol>
+          @for (crumb of crumbs(); track crumb.label; let last = $last) {
+            <li>
+              @if (crumb.path && !last) {
+                <a [routerLink]="crumb.path">{{ crumb.label }}</a>
+              } @else {
+                <span [attr.aria-current]="last ? 'page' : null">{{ crumb.label }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </nav>
+      <div class="spacer"></div>
       <button
         type="button"
         class="search"
@@ -81,7 +140,7 @@
         <span>Rechercher…</span>
         <kbd>Ctrl K</kbd>
       </button>
-      <div class="spacer"></div>
+      <pq-quick-actions />
       @if (!session.isSuperadmin()) {
         <pq-notification-bell />
       }

@@ -29,14 +29,18 @@ import { AuthLayout } from './auth-layout';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.css',
   template: `
-    <pq-auth-layout labelledby="activation-title" scene="lock">
+    <pq-auth-layout
+      labelledby="activation-title"
+      scene="lock"
+      [outcome]="!info.isLoading() && (info.error() || !hasLink) ? 'danger' : null"
+    >
       @if (info.isLoading()) {
         <p class="lead">Vérification du lien…</p>
       } @else if (info.error() || !hasLink) {
         <h1 id="activation-title">Lien inutilisable</h1>
         <p class="pq-error-text" role="alert">{{ linkError() }}</p>
         <a class="pq-btn" routerLink="/connexion">Aller à la connexion</a>
-      } @else if (info.value(); as i) {
+      } @else if (info.hasValue() && info.value(); as i) {
         <h1 id="activation-title">Bonjour {{ i.first_name }}</h1>
         <p class="lead">Choisissez votre mot de passe PointQR chez {{ i.company }}.</p>
         <p class="lead">

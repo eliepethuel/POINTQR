@@ -1,7 +1,7 @@
 /* Shared by the pages framed by <pq-auth-layout>. */
 h1 {
   margin: 0;
-  font: 700 1.75rem / 1.15 var(--pq-font-display);
+  font: 700 clamp(1.75rem, 3vw, 2.125rem) / 1.12 var(--pq-font-display);
   letter-spacing: -0.02em;
 }
 

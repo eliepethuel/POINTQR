@@ -23,6 +23,9 @@ import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { LucideDatabase } from '@lucide/angular';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
@@ -38,17 +41,36 @@ const OUTCOMES: Record<string, string> = {
 /** Technical monitoring: requests, errors, database, queue, disk, backups and integrations. */
 @Component({
   selector: 'pq-platform-tech-page',
-  imports: [ResponsiveTable, DatePipe, FormsModule, PageHeader, EChart],
+  imports: [
+    LucideDatabase,
+    Skeleton,
+    EmptyState,
+    ResponsiveTable,
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    PageHeader,
+    EChart,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Surveillance technique" eyebrow="Console PointQR · Technique">
       <button type="button" class="pq-btn" (click)="refresh()">Actualiser</button>
     </pq-page-header>
 
-    @if (monitoring.hasValue() ? monitoring.value() : undefined; as m) {
+    @if (monitoring.error() && !monitoring.hasValue()) {
+      <section class="pq-card">
+        <pq-empty-state title="Mesures indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="monitoring.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!monitoring.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="6" /></section>
+    } @else {
+      @let m = monitoring.value();
       <section class="pq-stats" aria-label="Mesures">
         <div class="pq-stat">
-          <strong>{{ m.requests.requests_per_minute }}</strong>
+          <strong>{{ m.requests.requests_per_minute | number: '1.0-1' }}</strong>
           <small>requêtes / minute (1 h)</small>
         </div>
         <div class="pq-stat">
@@ -71,6 +93,9 @@ const OUTCOMES: Record<string, string> = {
         </div>
         <div class="pq-stat">
           <strong [class.is-bad]="m.disk.used_pct > 85">{{ m.disk.used_pct }} %</strong>
+          <span class="pq-meter disk" [class.full]="m.disk.used_pct > 85" aria-hidden="true"
+            ><span [style.transform]="'scaleX(' + m.disk.used_pct / 100 + ')'"></span
+          ></span>
           <small>disque utilisé · {{ size(m.disk.free_bytes) }} libres</small>
         </div>
       </section>
@@ -104,7 +129,11 @@ const OUTCOMES: Record<string, string> = {
                   {{ t.name }}<small class="muted block pq-mono">{{ t.task }}</small>
                 </td>
                 <td>{{ t.last_run_at ? (t.last_run_at | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</td>
-                <td>{{ t.enabled ? 'Active' : 'Désactivée' }}</td>
+                <td class="pq-corner">
+                  <span class="pq-badge" [class.pq-badge-success]="t.enabled">{{
+                    t.enabled ? 'Active' : 'Désactivée'
+                  }}</span>
+                </td>
               </tr>
             } @empty {
               <tr>
@@ -120,7 +149,9 @@ const OUTCOMES: Record<string, string> = {
       <section class="pq-card">
         <h2>Sauvegardes</h2>
         <div class="backup">
-          <span class="dot" [class.down]="!b.fresh" aria-hidden="true"></span>
+          <span class="pq-tile" [attr.data-tone]="b.fresh ? 'success' : 'danger'" aria-hidden="true"
+            ><svg lucideDatabase [size]="19"></svg
+          ></span>
           @if (b.last) {
             <div>
               <strong
@@ -301,14 +332,10 @@ const OUTCOMES: Record<string, string> = {
       gap: 12px;
       align-items: center;
     }
-    .dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--pq-success);
-      flex: none;
+    .disk {
+      height: 5px;
     }
-    .dot.down {
+    .disk.full > span {
       background: var(--pq-danger);
     }
     .restore {
@@ -364,7 +391,7 @@ export class PlatformTechPage {
           name: 'Requêtes',
           type: 'bar',
           data: series.map((s) => s.requests),
-          itemStyle: { color: c.accent },
+          itemStyle: { color: c.accent, borderRadius: [3, 3, 0, 0] },
         },
         {
           name: 'Erreurs 5xx',

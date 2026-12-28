@@ -89,6 +89,17 @@ export interface MapSite {
         box-shadow: 0 0 0 0 transparent;
       }
     }
+    @media (prefers-reduced-motion: reduce) {
+      :host ::ng-deep :is(.pq-pin, .pq-ripple) {
+        animation: none;
+      }
+      :host ::ng-deep .pq-ripple {
+        display: none;
+      }
+    }
+    :host-context([data-motion='reduced']) ::ng-deep :is(.pq-pin, .pq-ripple) {
+      animation: none;
+    }
   `,
 })
 export class SiteMap {

@@ -21,8 +21,11 @@ import type { User } from '../../api/models/user';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
 import { RevealOnScroll } from '../../shared/motion';
+import { Avatar } from '../../shared/profile/avatar';
 import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { QrCanvas } from '../../kiosk/qr-canvas';
 import { RevealPassword } from '../../shared/ui/reveal-password';
@@ -42,6 +45,9 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
 @Component({
   selector: 'pq-users-page',
   imports: [
+    Avatar,
+    EmptyState,
+    Skeleton,
     ResponsiveTable,
     FormsModule,
     PageHeader,
@@ -61,41 +67,103 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
         Nouveau compte
       </button>
     </pq-page-header>
+    <div class="pq-toolbar">
+      <div class="pq-segmented" role="group" aria-label="Rôle">
+        @for (f of filters; track f.value) {
+          <button
+            type="button"
+            [class.on]="role() === f.value"
+            [attr.aria-pressed]="role() === f.value"
+            (click)="role.set(f.value)"
+          >
+            {{ f.label }}
+          </button>
+        }
+      </div>
+      <input
+        class="pq-input"
+        type="search"
+        placeholder="Nom ou identifiant…"
+        aria-label="Rechercher un compte"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+      <span class="pq-count">{{ shown().length }} compte(s)</span>
+    </div>
     <section class="pq-card">
-      <table class="pq-table">
-        <thead>
-          <tr>
-            <th>Identifiant</th>
-            <th>Nom</th>
-            <th>Rôles</th>
-            <th>État</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (user of users.value()?.results ?? []; track user.id; let i = $index) {
-            <tr pqRevealOnScroll [revealIndex]="i">
-              <td class="pq-mono">{{ user.username }}</td>
-              <td>{{ user.display_name || '—' }}</td>
-              <td class="pq-wide">
-                @for (role of user.roles; track role) {
-                  <span class="pq-badge pq-badge-accent">{{ labels[role] }}</span>
-                }
-              </td>
-              <td class="pq-corner">
-                <span class="pq-badge" [class.pq-badge-success]="user.is_active">{{
-                  user.is_active ? 'actif' : 'désactivé'
-                }}</span>
-              </td>
-              <td class="pq-row-actions">
-                <button type="button" class="pq-btn pq-btn-sm" (click)="edit(user)">
-                  Modifier
-                </button>
-              </td>
+      @if (users.error()) {
+        <pq-empty-state title="Comptes indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="users.reload()">Réessayer</button>
+        </pq-empty-state>
+      } @else if (!users.hasValue()) {
+        <pq-skeleton [rows]="6" />
+      } @else if (shown().length) {
+        <table class="pq-table">
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th>Rôles</th>
+              <th>État</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (user of shown(); track user.id; let i = $index) {
+              <tr pqRevealOnScroll [revealIndex]="i % 15">
+                <td>
+                  <span class="pq-person">
+                    <pq-avatar [name]="user.display_name || user.username" />
+                    <span>
+                      <strong>{{ user.display_name || user.username }}</strong>
+                      <small class="pq-mono">{{ user.username }}</small>
+                    </span>
+                  </span>
+                </td>
+                <td class="pq-wide">
+                  @for (role of user.roles; track role) {
+                    <span
+                      class="pq-badge"
+                      [class.pq-badge-accent]="role === 'owner'"
+                      [class.pq-badge-info]="role === 'admin'"
+                      >{{ labels[role] }}</span
+                    >
+                  }
+                </td>
+                <td class="pq-corner">
+                  <span class="pq-badge" [class.pq-badge-success]="user.is_active">{{
+                    user.is_active ? 'actif' : 'désactivé'
+                  }}</span>
+                </td>
+                <td class="pq-row-actions">
+                  <button type="button" class="pq-btn pq-btn-sm" (click)="edit(user)">
+                    Modifier
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <pq-empty-state title="Aucun compte" message="Personne ne correspond à cette recherche." />
+      }
+    </section>
+
+    <section class="pq-card rights" aria-labelledby="rights-title">
+      <h2 id="rights-title">Qui peut faire quoi</h2>
+      <ul>
+        <li>
+          <span class="pq-badge pq-badge-accent">Administrateur principal</span>
+          <span>Tout, dont l'offre, les administrateurs et la propriété de l'espace.</span>
+        </li>
+        <li>
+          <span class="pq-badge pq-badge-info">Administrateur secondaire</span>
+          <span>La gestion quotidienne : agents, pointages, demandes, rapports, bornes.</span>
+        </li>
+        <li>
+          <span class="pq-badge">Agent</span>
+          <span>Pointer, voir son historique, envoyer une demande.</span>
+        </li>
+      </ul>
     </section>
 
     <pq-drawer
@@ -217,6 +285,32 @@ export const ROLE_LABELS: Record<RoleEnum, string> = {
     td .pq-badge {
       margin-right: 4px;
     }
+    .pq-toolbar {
+      margin-bottom: 14px;
+    }
+    .rights {
+      margin-top: 14px;
+    }
+    .rights h2 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+    }
+    .rights ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 16px 28px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .rights li {
+      display: grid;
+      justify-items: start;
+      gap: 8px;
+      color: var(--pq-text-muted);
+      font-size: var(--pq-text-sm);
+      line-height: 1.5;
+    }
     .recovery {
       display: grid;
       gap: 10px;
@@ -249,6 +343,23 @@ export class UsersPage {
   /** The account being edited, when the owner may hand their role over to it. */
   protected readonly transferable = signal<User | null>(null);
   protected readonly users = resource({ loader: () => this.api.invoke(usersList, { limit: 500 }) });
+
+  protected readonly filters: { value: RoleEnum | ''; label: string }[] = [
+    { value: '', label: 'Tous' },
+    { value: 'admin', label: 'Administrateurs' },
+    { value: 'agent', label: 'Agents' },
+  ];
+  protected readonly role = signal<RoleEnum | ''>('');
+  protected readonly search = signal('');
+  protected readonly shown = computed(() => {
+    const role = this.role();
+    const search = this.search().trim().toLowerCase();
+    return (this.users.hasValue() ? this.users.value().results : []).filter(
+      (u) =>
+        (!role || u.roles.includes(role) || (role === 'admin' && u.roles.includes('owner'))) &&
+        (!search || `${u.display_name} ${u.username}`.toLowerCase().includes(search)),
+    );
+  });
 
   protected readonly open = signal(false);
   protected readonly editingId = signal<string | null>(null);
@@ -283,7 +394,9 @@ export class UsersPage {
 
   protected readonly editing = computed(() => {
     const id = this.editingId();
-    return (this.users.value()?.results ?? []).find((u) => u.id === id) ?? null;
+    return (
+      (this.users.hasValue() ? this.users.value().results : []).find((u) => u.id === id) ?? null
+    );
   });
   protected readonly resetLink = signal<ResetLink | null>(null);
 
