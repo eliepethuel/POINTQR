@@ -102,10 +102,6 @@ import { ResponsiveTable } from '../../shared/ui/responsive-table';
     .stats {
       margin-bottom: 14px;
     }
-    .status {
-      background: color-mix(in srgb, var(--tone) 14%, transparent);
-      color: var(--tone);
-    }
   `,
 })
 export class MyHistoryPage {

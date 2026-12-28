@@ -252,7 +252,7 @@ import { RowMenu } from '../../shared/ui/row-menu';
     @if (canEdit()) {
       <section class="pq-card steps" aria-labelledby="steps-title">
         <h2 id="steps-title">Installer une borne</h2>
-        <ol>
+        <ol class="pq-steps">
           <li>
             <strong>Un écran à l'entrée</strong>
             <span>PC, tablette, télévision ou téléphone, branché et connecté à internet.</span>
@@ -384,39 +384,6 @@ import { RowMenu } from '../../shared/ui/row-menu';
     .steps h2 {
       margin: 0 0 16px;
       font: 600 1rem var(--pq-font-display);
-    }
-    ol {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-      gap: 18px 28px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      counter-reset: step;
-    }
-    li {
-      display: grid;
-      grid-template-columns: 34px minmax(0, 1fr);
-      gap: 2px 12px;
-      counter-increment: step;
-      font-size: var(--pq-text-base);
-    }
-    li::before {
-      content: counter(step);
-      grid-row: 1 / span 2;
-      display: grid;
-      place-items: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 28%;
-      background: var(--pq-accent-soft);
-      color: var(--pq-accent-text);
-      font: 700 0.9375rem var(--pq-font-display);
-    }
-    li span {
-      color: var(--pq-text-muted);
-      font-size: var(--pq-text-sm);
-      line-height: 1.5;
     }
   `,
 })

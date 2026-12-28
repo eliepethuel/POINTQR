@@ -113,10 +113,6 @@ dd {
 .person:hover {
   color: var(--pq-accent-text);
 }
-.status {
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
-  color: var(--tone);
-}
 .nowrap {
   white-space: nowrap;
 }

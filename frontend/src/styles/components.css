@@ -1232,3 +1232,64 @@ input[type='range']::-moz-range-thumb {
     order: -1;
   }
 }
+
+/* A person in a list: their picture, their name, one line about them. */
+.pq-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.pq-person > :last-child {
+  display: grid;
+  min-width: 0;
+}
+.pq-person strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.pq-person small {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+  font-weight: 400;
+}
+/* Any badge can take one of the state tones. */
+.pq-badge[data-tone] {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+}
+
+/* « How it works », in numbered steps, at the foot of a page. */
+.pq-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.pq-steps > li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 2px 12px;
+  counter-increment: step;
+  font-size: var(--pq-text-base);
+}
+.pq-steps > li::before {
+  content: counter(step);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 28%;
+  background: var(--pq-accent-soft);
+  color: var(--pq-accent-text);
+  font: 700 0.9375rem var(--pq-font-display);
+}
+.pq-steps > li span {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+  line-height: 1.5;
+}
