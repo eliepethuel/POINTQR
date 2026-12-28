@@ -17,6 +17,7 @@ import { platformCompaniesList } from '../../api/fn/platform/platform-companies-
 import type { PlatformAuditLog } from '../../api/models/platform-audit-log';
 import { problemMessage } from '../../core/http/problem';
 import { auditIsSensitive, auditLabel } from '../../shared/audit-labels';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
@@ -39,7 +40,7 @@ const KINDS: { value: Kind; label: string }[] = [
  */
 @Component({
   selector: 'pq-platform-audit-page',
-  imports: [Skeleton, ResponsiveTable, DatePipe, JsonPipe, FormsModule, PageHeader],
+  imports: [EmptyState, Skeleton, ResponsiveTable, DatePipe, JsonPipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Journal de traçabilité" eyebrow="Console PointQR · Sécurité & audit">
@@ -48,12 +49,11 @@ const KINDS: { value: Kind; label: string }[] = [
       </button>
     </pq-page-header>
 
-    <div class="pq-segmented" role="radiogroup" aria-label="Auteur">
+    <div class="pq-segmented" role="group" aria-label="Auteur">
       @for (k of kinds; track k.value) {
         <button
           type="button"
-          role="radio"
-          [attr.aria-checked]="kind() === k.value"
+          [attr.aria-pressed]="kind() === k.value"
           [class.on]="kind() === k.value"
           (click)="kind.set(k.value); load(true)"
         >
@@ -98,7 +98,10 @@ const KINDS: { value: Kind; label: string }[] = [
       @if (error(); as message) {
         <p class="pq-error-text" role="alert">{{ message }}</p>
       } @else if (entries().length === 0 && !busy()) {
-        <p class="muted">Aucune entrée pour ces filtres.</p>
+        <pq-empty-state
+          title="Aucune entrée"
+          message="Élargissez la période ou changez les filtres."
+        />
       } @else {
         <table class="pq-table">
           <thead>
@@ -200,8 +203,9 @@ const KINDS: { value: Kind; label: string }[] = [
     pre {
       margin: 4px 0 8px;
       padding: 8px;
+      border: 1px solid var(--pq-border);
       border-radius: var(--pq-radius-sm);
-      background: color-mix(in srgb, var(--pq-text) 5%, transparent);
+      background: var(--pq-field);
       font-size: 0.75rem;
       white-space: pre-wrap;
       overflow-wrap: anywhere;

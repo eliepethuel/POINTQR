@@ -15,6 +15,9 @@ import { platformSettingsUpdate } from '../../api/fn/platform/platform-settings-
 import type { PlatformSettings } from '../../api/models/platform-settings';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { LucideCreditCard, LucideUserPlus, LucideWrench } from '@lucide/angular';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { ConfirmService } from '../../shared/ui/confirm';
@@ -22,16 +25,37 @@ import { ConfirmService } from '../../shared/ui/confirm';
 /** Platform settings: sign-up, controlled maintenance, subscription automations. */
 @Component({
   selector: 'pq-platform-settings-page',
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [
+    LucideCreditCard,
+    LucideUserPlus,
+    LucideWrench,
+    Skeleton,
+    EmptyState,
+    DatePipe,
+    FormsModule,
+    PageHeader,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Paramètres de la plateforme" eyebrow="Console PointQR" />
 
-    @if (current.hasValue() ? current.value() : undefined; as s) {
+    @if (current.error() && !current.hasValue()) {
+      <section class="pq-card">
+        <pq-empty-state title="Paramètres indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="current.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!current.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="6" /></section>
+    } @else {
+      @let s = current.value();
       <form class="grid" (ngSubmit)="save()">
         <section class="pq-card block">
-          <h2>Inscriptions</h2>
-          <label class="switch">
+          <h2>
+            <span class="pq-tile" aria-hidden="true"><svg lucideUserPlus [size]="18"></svg></span
+            >Inscriptions
+          </h2>
+          <label class="pq-switch">
             <input
               type="checkbox"
               name="signup"
@@ -47,8 +71,11 @@ import { ConfirmService } from '../../shared/ui/confirm';
         </section>
 
         <section class="pq-card block" [class.alert]="form.maintenance_mode">
-          <h2>Mode maintenance contrôlé</h2>
-          <label class="switch">
+          <h2>
+            <span class="pq-tile" aria-hidden="true"><svg lucideWrench [size]="18"></svg></span>Mode
+            maintenance contrôlé
+          </h2>
+          <label class="pq-switch">
             <input
               type="checkbox"
               name="maintenance"
@@ -75,7 +102,10 @@ import { ConfirmService } from '../../shared/ui/confirm';
         </section>
 
         <section class="pq-card block">
-          <h2>Abonnements</h2>
+          <h2>
+            <span class="pq-tile" aria-hidden="true"><svg lucideCreditCard [size]="18"></svg></span
+            >Abonnements
+          </h2>
           <label class="pq-field">
             <span class="pq-label">Rappels avant échéance (jours, séparés par des virgules)</span>
             <input
@@ -97,7 +127,7 @@ import { ConfirmService } from '../../shared/ui/confirm';
               [disabled]="!isAdmin()"
             />
           </label>
-          <label class="switch">
+          <label class="pq-switch">
             <input
               type="checkbox"
               name="failed"
@@ -139,19 +169,18 @@ import { ConfirmService } from '../../shared/ui/confirm';
     }
     .block {
       display: grid;
-      gap: 10px;
+      gap: 14px;
+      transition: border-color var(--pq-dur-base) ease;
     }
     .block.alert {
-      border-color: var(--pq-danger);
+      border-color: var(--pq-warning);
     }
     h2 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin: 0;
       font: 600 1.05rem var(--pq-font-display);
-    }
-    .switch {
-      display: flex;
-      gap: 8px;
-      align-items: center;
     }
     .muted {
       color: var(--pq-text-muted);

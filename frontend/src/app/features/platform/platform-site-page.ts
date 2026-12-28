@@ -8,6 +8,9 @@ import { platformSiteContentPublish } from '../../api/fn/platform/platform-site-
 import { platformSiteContentSave } from '../../api/fn/platform/platform-site-content-save';
 import type { SiteContent } from '../../api/models/site-content';
 import { problemMessage } from '../../core/http/problem';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 
@@ -30,7 +33,7 @@ const LABELS: Record<Key, string> = {
 /** Public site (CMS): each block is edited as a draft, then published when it is ready. */
 @Component({
   selector: 'pq-platform-site-page',
-  imports: [DatePipe, FormsModule, PageHeader],
+  imports: [RevealOnScroll, Skeleton, EmptyState, DatePipe, FormsModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Site public" eyebrow="Console PointQR">
@@ -42,9 +45,18 @@ const LABELS: Record<Key, string> = {
       viennent du catalogue des offres.
     </p>
 
-    @if (state.hasValue() ? state.value() : undefined; as st) {
+    @if (state.error() && !state.hasValue()) {
+      <section class="pq-card">
+        <pq-empty-state title="Contenu indisponible" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="state.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!state.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="6" /></section>
+    } @else {
+      @let st = state.value();
       @for (key of keys; track key) {
-        <section class="pq-card block">
+        <section class="pq-card block" pqRevealOnScroll>
           <header>
             <h2>{{ label(key) }}</h2>
             @if (st[key]?.has_unpublished_changes) {
@@ -204,7 +216,8 @@ const LABELS: Record<Key, string> = {
     }
     .block {
       display: grid;
-      gap: 12px;
+      gap: 14px;
+      max-width: 980px;
     }
     header,
     footer {
@@ -220,6 +233,8 @@ const LABELS: Record<Key, string> = {
     }
     footer {
       justify-content: flex-end;
+      padding-top: 14px;
+      border-top: 1px solid var(--pq-border);
     }
     .grid {
       display: grid;
@@ -229,9 +244,10 @@ const LABELS: Record<Key, string> = {
     .pair {
       display: grid;
       gap: 6px;
-      padding: 10px;
-      border: 1px dashed var(--pq-border);
-      border-radius: var(--pq-radius-sm);
+      padding: 14px;
+      border: 1px solid var(--pq-border);
+      border-radius: var(--pq-radius);
+      background: var(--pq-card-quiet);
     }
     .pair button {
       justify-self: end;
