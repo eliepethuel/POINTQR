@@ -31,11 +31,21 @@ function normalise(text: string): string {
       />
       @if (topics().length > 2) {
         <div class="pq-segmented" role="group" aria-label="Rubriques">
-          <button type="button" [class.on]="topic() === null" (click)="topic.set(null)">
+          <button
+            type="button"
+            [class.on]="topic() === null"
+            [attr.aria-pressed]="topic() === null"
+            (click)="topic.set(null)"
+          >
             Tout
           </button>
           @for (t of topics(); track t.id) {
-            <button type="button" [class.on]="topic() === t.id" (click)="topic.set(t.id)">
+            <button
+              type="button"
+              [class.on]="topic() === t.id"
+              [attr.aria-pressed]="topic() === t.id"
+              (click)="topic.set(t.id)"
+            >
               {{ t.label }}
             </button>
           }
@@ -47,7 +57,11 @@ function normalise(text: string): string {
       <section class="group" [attr.aria-label]="group.label">
         <h2>{{ group.label }}</h2>
         @for (guide of group.guides; track guide.id) {
-          <details class="guide" [open]="opened() === guide.id" (toggle)="toggled(guide, $event)">
+          <details
+            class="pq-accordion guide"
+            [open]="opened() === guide.id"
+            (toggle)="toggled(guide, $event)"
+          >
             <summary>
               <span class="title">{{ guide.title }}</span>
               <span class="summary">{{ guide.summary }}</span>
@@ -101,56 +115,37 @@ function normalise(text: string): string {
       min-width: 0;
     }
     .tools {
-      display: grid;
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+    .tools .pq-input {
+      flex: 1 1 280px;
+      max-width: 460px;
     }
     .group {
       display: grid;
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+      align-items: start;
+      gap: 10px;
+    }
+    .group h2,
+    .guide[open] {
+      grid-column: 1 / -1;
+    }
+    summary {
+      display: grid;
+      gap: 2px;
     }
     h2 {
       margin: 6px 0 2px;
       font: 600 1rem var(--pq-font-display);
     }
-    .guide {
-      border: 1px solid var(--pq-border);
-      border-radius: 14px;
-      background: var(--pq-surface);
-    }
-    .guide[open] {
-      border-color: color-mix(in srgb, var(--pq-accent) 50%, transparent);
-    }
-    summary {
-      position: relative;
-      display: grid;
-      gap: 2px;
-      padding: 14px 44px 14px 16px;
-      cursor: pointer;
-      list-style: none;
-    }
-    summary::-webkit-details-marker {
-      display: none;
-    }
-    summary::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      right: 18px;
-      width: 8px;
-      height: 8px;
-      margin-top: -6px;
-      border: solid var(--pq-text-muted);
-      border-width: 0 2px 2px 0;
-      transform: rotate(45deg);
-      transition: transform var(--pq-dur-fast) var(--pq-ease-out-expo);
-    }
-    .guide[open] summary::after {
-      transform: translateY(4px) rotate(-135deg);
-    }
     .title {
       font-weight: 600;
     }
     .summary {
+      font-weight: 400;
       color: var(--pq-text-muted);
       font-size: 0.875rem;
     }
@@ -164,21 +159,41 @@ function normalise(text: string): string {
       width: min(100%, 360px);
       aspect-ratio: 9 / 16;
       max-height: 70svh;
-      border-radius: 12px;
+      border-radius: var(--pq-radius);
       background: #000;
     }
     .steps {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       margin: 0;
-      padding-left: 22px;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 12px;
+      counter-increment: step;
+      line-height: 1.6;
+    }
+    .steps li::before {
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 28%;
+      background: var(--pq-accent-soft);
+      color: var(--pq-accent-text);
+      font: 700 0.8125rem var(--pq-font-display);
     }
     .tips {
       display: grid;
       gap: 6px;
       margin: 0;
       padding: 10px 12px 10px 28px;
-      border-radius: 10px;
+      border-radius: var(--pq-radius-sm);
       background: var(--pq-surface-2);
       color: var(--pq-text-muted);
       font-size: 0.875rem;

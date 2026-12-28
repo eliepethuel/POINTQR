@@ -23,7 +23,6 @@ import { PageHeader } from '../../shared/ui/page-header';
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 18px;
-      max-width: 860px;
     }
   `,
 })

@@ -1293,3 +1293,82 @@ input[type='range']::-moz-range-thumb {
   font-size: var(--pq-text-sm);
   line-height: 1.5;
 }
+
+/* Accordion: native <details>, unfolding smoothly where the browser knows how. */
+.pq-accordion {
+  border: 1px solid var(--pq-border);
+  border-radius: var(--pq-radius);
+  background: var(--pq-card-quiet);
+  interpolate-size: allow-keywords;
+  transition:
+    border-color var(--pq-dur-fast) ease,
+    background-color var(--pq-dur-fast) ease;
+}
+.pq-accordion:hover,
+.pq-accordion[open] {
+  border-color: var(--pq-accent-line);
+}
+.pq-accordion > summary {
+  position: relative;
+  padding: 14px 44px 14px 16px;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.pq-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.pq-accordion > summary::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  margin-top: -6px;
+  border: solid var(--pq-text-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
+}
+.pq-accordion[open] > summary::after {
+  transform: translateY(4px) rotate(-135deg);
+}
+.pq-accordion::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height var(--pq-dur-base) var(--pq-ease-out-expo),
+    opacity var(--pq-dur-base) ease,
+    content-visibility var(--pq-dur-base) allow-discrete;
+}
+.pq-accordion[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
+/* Where a file is dropped or picked. */
+.pq-drop {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 1.5px dashed var(--pq-border-strong);
+  border-radius: var(--pq-radius);
+  color: var(--pq-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--pq-dur-fast) ease,
+    background-color var(--pq-dur-fast) ease;
+}
+.pq-drop:hover,
+.pq-drop:focus-within,
+.pq-drop.dragging {
+  border-color: var(--pq-accent);
+  background: var(--pq-accent-soft);
+  color: var(--pq-text);
+}
