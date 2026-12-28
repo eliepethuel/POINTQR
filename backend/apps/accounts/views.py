@@ -1,7 +1,8 @@
 from typing import Any
 
 from django.db.models import QuerySet
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -388,7 +389,14 @@ class JoinView(AuthThrottled):
         if company is None:
             raise DomainError("Code entreprise manquant.", code="unknown_company", status_code=404)
         done = joining.join(company, v["code"], v, request=request._request)
-        return Response({"state": done.state, "username": done.username}, status=201)
+        return Response(
+            {
+                "state": done.state,
+                "username": done.username,
+                **joining.unit_fields(done.org_unit),
+            },
+            status=201,
+        )
 
 
 class JoinConfirmView(AuthThrottled):
@@ -401,11 +409,14 @@ class JoinConfirmView(AuthThrottled):
     def post(self, request: Request) -> Response:
         data = JoinConfirmSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        agent = joining.confirm_email(data.validated_data["token"], request=request._request)
+        agent, unit = joining.confirm_email(data.validated_data["token"], request=request._request)
         company = Company.objects.get(id=agent.company_id)
-        return Response({"status": agent.status, "company_code": company.code})
+        return Response({"status": agent.status, "company_code": company.code, **unit})
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=[OpenApiParameter("org_unit", OpenApiTypes.UUID, required=False)])
+)
 class JoinCodeViewSet(
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -419,7 +430,9 @@ class JoinCodeViewSet(
     queryset = JoinCode.objects.none()
 
     def get_queryset(self) -> QuerySet[JoinCode]:
-        return JoinCode.objects.select_related("site")
+        qs = JoinCode.objects.select_related("site", "org_unit")
+        unit = self.request.query_params.get("org_unit")
+        return qs.filter(org_unit_id=unit) if unit else qs
 
     def perform_create(self, serializer: Any) -> None:
         v = serializer.validated_data
@@ -429,6 +442,7 @@ class JoinCodeViewSet(
             max_uses=v.get("max_uses"),
             email_domain=v.get("email_domain", ""),
             site=v.get("site"),
+            org_unit=v.get("org_unit"),
             actor=self.request.user,
             request=self.request._request,
         )

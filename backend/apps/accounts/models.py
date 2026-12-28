@@ -189,6 +189,16 @@ class JoinCode(TenantModel):
     site = models.ForeignKey(
         "organization.Site", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    #: Invitation to one unit of the organisation chart: whoever joins is placed there. The link
+    #: disappears with the unit, it never turns into a general one.
+    org_unit = models.ForeignKey(
+        "organization.OrgUnit",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="service",
+    )
     revoked_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"

@@ -40,6 +40,12 @@ CONFIRM_SECONDS = 48 * 3600
 class Joined:
     state: str  # "pending" (wait for an administrator) · "confirm_email" (domain check)
     username: str
+    org_unit: Any = None
+
+
+def unit_fields(unit: Any) -> dict[str, str]:
+    """The unit shown to the person who joins: « Service : Comptabilité »."""
+    return {"org_unit": unit.name if unit else "", "org_unit_kind": unit.kind if unit else ""}
 
 
 def _new_code() -> str:
@@ -51,7 +57,7 @@ def _new_code() -> str:
 
 
 def join_link(company: Company, code: str) -> str:
-    return f"{settings.FRONTEND_URL}/rejoindre?entreprise={company.code}&code={code}"
+    return f"{settings.FRONTEND_URL}/rejoindre/{company.code}/{code}"
 
 
 def create_code(
@@ -61,6 +67,7 @@ def create_code(
     max_uses: int | None,
     email_domain: str,
     site: Any,
+    org_unit: Any = None,
     actor: Any,
     request: Any = None,
 ) -> JoinCode:
@@ -72,6 +79,7 @@ def create_code(
         max_uses=max_uses,
         email_domain=domain,
         site=site,
+        org_unit=org_unit,
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
     )
     record(
@@ -79,7 +87,13 @@ def create_code(
         jc,
         actor=actor,
         request=request,
-        after={"code": jc.code, "days": days, "max_uses": max_uses, "domain": domain},
+        after={
+            "code": jc.code,
+            "days": days,
+            "max_uses": max_uses,
+            "domain": domain,
+            "org_unit": org_unit.name if org_unit else None,
+        },
     )
     return jc
 
@@ -125,6 +139,7 @@ def check(company: Company, code: str) -> dict[str, Any]:
             "company": company.legal_name,
             "code_label": jc.label,
             "email_domain": jc.email_domain,
+            **unit_fields(jc.org_unit),
         }
 
 
@@ -153,6 +168,7 @@ def join(company: Company, code: str, data: dict[str, Any], *, request: Any = No
             email=email,
             phone=data.get("phone", ""),
             site=jc.site,
+            org_unit=jc.org_unit,
             status=Agent.Status.PENDING,
         )
         ensure_badge_key(agent)
@@ -173,7 +189,11 @@ def join(company: Company, code: str, data: dict[str, Any], *, request: Any = No
             agent,
             actor=None,
             request=request,
-            after={"code": jc.code, "email": email},
+            after={
+                "code": jc.code,
+                "email": email,
+                "org_unit": jc.org_unit.name if jc.org_unit else None,
+            },
         )
         by_domain = bool(jc.email_domain) and email.endswith("@" + jc.email_domain)
         if by_domain:
@@ -185,9 +205,9 @@ def join(company: Company, code: str, data: dict[str, Any], *, request: Any = No
             )
             link = f"{settings.FRONTEND_URL}/rejoindre/confirmer/{token}"
             _mail("confirm", email, company=company.legal_name, name=agent.full_name, link=link)
-            return Joined("confirm_email", email)
+            return Joined("confirm_email", email, jc.org_unit)
         _tell_administrators(agent)
-    return Joined("pending", email)
+    return Joined("pending", email, jc.org_unit)
 
 
 def _signed_link(token: str) -> dict[str, str]:
@@ -201,7 +221,7 @@ def _signed_link(token: str) -> dict[str, str]:
     return data
 
 
-def confirm_email(token: str, *, request: Any = None) -> Agent:
+def confirm_email(token: str, *, request: Any = None) -> tuple[Agent, dict[str, str]]:
     data = cache.get(CONFIRM_KEY + token.strip()) or _signed_link(token.strip())
     company = Company.objects.filter(id=data["c"]).first()
     if company is None or not company.is_active:
@@ -212,17 +232,18 @@ def confirm_email(token: str, *, request: Any = None) -> Agent:
         agent = Agent.objects.filter(id=data["a"]).first()
         if agent is None:
             raise DomainError("Ce lien de confirmation est invalide.", code="join_link_invalid")
+        unit = unit_fields(agent.org_unit)  # read here: RLS hides it outside the company
         if agent.status != Agent.Status.PENDING:
-            return agent  # already validated: the link stays harmless
+            return agent, unit  # already validated: the link stays harmless
         try:
             lifecycle.check_limit(company, "agents")
         except DomainError:
             _tell_administrators(agent)  # offer full: an administrator decides
-            return agent
+            return agent, unit
         agent.status = Agent.Status.ACTIVE
         agent.save(update_fields=["status"])
         record("agent.join_approved", agent, actor=None, request=request, after={"by": "domain"})
-    return agent
+    return agent, unit
 
 
 def approve(agent: Agent, data: dict[str, Any], *, actor: Any, request: Any = None) -> Agent:
@@ -237,7 +258,7 @@ def approve(agent: Agent, data: dict[str, Any], *, actor: Any, request: Any = No
         raise DomainError(f"Le matricule « {number} » est déjà utilisé.", code="duplicate_number")
     agent.employee_number = number
     for field in ("site", "schedule", "org_unit", "job_title"):
-        if data.get(field) is not None:
+        if field in data:  # left out: what the join link gave is kept
             setattr(agent, field, data[field])
     agent.status = Agent.Status.ACTIVE
     agent.save()
@@ -261,11 +282,13 @@ def _tell_administrators(agent: Agent) -> None:
     from apps.notifications.models import Notification
     from apps.notifications.services import administrators, notify
 
+    unit = agent.org_unit
     notify(
         administrators(),
         Notification.Kind.JOIN,
         f"Adhésion à valider : {agent.full_name}",
-        "Attribuez-lui un matricule, un site et un horaire, ou refusez l'adhésion.",
+        (f"{unit.get_kind_display()} : {unit.name}. " if unit else "")
+        + "Attribuez-lui un matricule, un site et un horaire, ou refusez l'adhésion.",
         "/app/adhesions",
         email=True,
     )
