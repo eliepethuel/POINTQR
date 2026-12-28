@@ -9,6 +9,8 @@ export interface MobileStatus {
   device_bound: boolean;
   employee_number: string;
   next_direction: string;
+  org_unit_kind: string | null;
+  org_unit_name: string | null;
 
   /**
    * unbound : à activer · this : ce téléphone · other : un autre téléphone est lié · change_pending : changement demandé, en attente du RH
