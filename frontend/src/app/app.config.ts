@@ -18,6 +18,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { provideApiConfiguration } from './api/api-configuration';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
+import { ButtonFeedback, activityInterceptor } from './core/http/activity';
 import { kioskInterceptor } from './kiosk/kiosk-interceptor';
 import { Session } from './core/auth/session';
 import { PwaInstall } from './core/pwa/pwa-install';
@@ -29,7 +30,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // French dates and numbers everywhere (« lundi 16 novembre 2026 »).
     { provide: LOCALE_ID, useValue: 'fr-FR' },
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, kioskInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([activityInterceptor, authInterceptor, kioskInterceptor]),
+    ),
     // Offline shell for the agent PWA and the kiosk (production builds only).
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
@@ -52,6 +56,7 @@ export const appConfig: ApplicationConfig = {
     // Restore the session from the HttpOnly refresh cookie before the first navigation.
     provideAppInitializer(() => {
       inject(ThemeService);
+      inject(ButtonFeedback);
       // Listen for the browser's install prompt before any page asks for it (EF-57).
       inject(PwaInstall);
       return inject(Session).restore();
