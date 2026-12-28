@@ -1219,3 +1219,16 @@ input[type='range']::-moz-range-thumb {
 :root[data-theme-switch]::view-transition-new(root) {
   animation: none;
 }
+
+/* Page actions on a phone: they share the width instead of leaving one alone on its line. */
+@media (max-width: 600px) {
+  pq-page-header .actions {
+    width: 100%;
+  }
+  pq-page-header .actions > .pq-btn {
+    flex: 1 1 auto;
+  }
+  pq-page-header .actions > .pq-btn-primary {
+    order: -1;
+  }
+}
