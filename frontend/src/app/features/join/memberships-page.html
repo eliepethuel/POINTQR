@@ -71,7 +71,7 @@
     Affichez le QR ou communiquez le code : chaque personne crée son compte, puis attend votre
     validation. Le code entreprise seul ne permet pas de rejoindre.
   </p>
-  @if ((codes.value()?.results ?? []).length === 0) {
+  @if ((codes.hasValue() ? codes.value().results : []).length === 0) {
     <pq-empty-state title="Aucun code" message="Créez un code pour une rentrée ou une embauche." />
   } @else {
     <table class="pq-table">
@@ -86,7 +86,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (code of codes.value()?.results ?? []; track code.id) {
+        @for (code of codes.hasValue() ? codes.value().results : []; track code.id) {
           <tr>
             <td class="pq-mono">
               <strong>{{ code.code }}</strong>

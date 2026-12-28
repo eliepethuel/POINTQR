@@ -141,7 +141,9 @@ export class PeriodsPanel {
 
   private readonly list = resource({ loader: () => this.api.invoke(periodsList, { limit: 24 }) });
   protected readonly periods = computed(() =>
-    [...(this.list.value()?.results ?? [])].sort((a, b) => b.month.localeCompare(a.month)),
+    [...(this.list.hasValue() ? this.list.value().results : [])].sort((a, b) =>
+      b.month.localeCompare(a.month),
+    ),
   );
 
   constructor() {
@@ -149,7 +151,9 @@ export class PeriodsPanel {
     const timer = setInterval(() => {
       if (!this.closing().size) return;
       const closed = new Set(
-        (this.list.value()?.results ?? []).filter((p) => p.status === 'closed').map((p) => p.id),
+        (this.list.hasValue() ? this.list.value().results : [])
+          .filter((p) => p.status === 'closed')
+          .map((p) => p.id),
       );
       const still = new Set([...this.closing()].filter((id) => !closed.has(id)));
       if (still.size < this.closing().size) this.toast.success('Mois clôturé.');
@@ -163,7 +167,9 @@ export class PeriodsPanel {
     const month = `${this.month}-01`;
     this.busy.set(true);
     try {
-      let period = (this.list.value()?.results ?? []).find((p) => p.month === month);
+      let period = (this.list.hasValue() ? this.list.value().results : []).find(
+        (p) => p.month === month,
+      );
       period ??= await this.api.invoke(periodsCreate, { body: { month } });
       await this.api.invoke(periodsClose, { id: period.id });
       this.closing.update((ids) => new Set(ids).add(period.id));

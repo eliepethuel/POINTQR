@@ -380,11 +380,11 @@ export class PlatformPage {
   }
 
   protected offerOf(code: string | undefined): Offer | undefined {
-    return (this.offers.value() ?? []).find((o) => o.code === code);
+    return (this.offers.hasValue() ? this.offers.value() : []).find((o) => o.code === code);
   }
 
   protected assignable(): Offer[] {
-    return (this.offers.value() ?? []).filter((o) => o.is_active !== false);
+    return (this.offers.hasValue() ? this.offers.value() : []).filter((o) => o.is_active !== false);
   }
 
   // --- change of offer (EF-60) and history -------------------------------------------------
