@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +12,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideChevronRight, LucideCircleCheck } from '@lucide/angular';
+import {
+  LucideChevronRight,
+  LucideCircleCheck,
+  LucideInbox,
+  LucideLogOut,
+  LucideMonitorOff,
+  LucideShieldAlert,
+  LucideUserX,
+} from '@lucide/angular';
 import type { EChartsCoreOption } from 'echarts/core';
 
 import { Api } from '../../api/api';
@@ -25,17 +33,29 @@ import type { Person } from '../../api/models/person';
 import type { Recent } from '../../api/models/recent';
 import { Session } from '../../core/auth/session';
 import { DashboardSocket, type LiveEvent } from '../../core/realtime/dashboard-socket';
-import { ChartTheme } from '../../shared/charts/chart-theme';
+import { ChartTheme, faded } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
+import { Gauge, type GaugePart } from '../../shared/charts/gauge';
 import { CountUp, MotionService } from '../../shared/motion';
 import { Drawer } from '../../shared/ui/drawer';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { PresenceMatrix } from './presence-matrix';
 import { type MapSite, SiteMap } from '../sites/site-map';
+import { TREND_RANGES, type TrendRange, lastFullDay, trendBuckets } from '../statistics/statistics';
+import { TrendChart } from '../statistics/trend-chart';
 
 interface FeedItem extends Recent {
   readonly fresh?: boolean;
+}
+
+interface Task {
+  readonly count: number;
+  readonly label: string;
+  readonly icon: 'request' | 'absent' | 'refused' | 'exit' | 'kiosk';
+  readonly tone: string;
+  readonly link?: string;
+  readonly params?: Record<string, string>;
 }
 
 const REFUSAL_LABELS: Record<string, string> = {
@@ -67,6 +87,14 @@ const REFUSAL_LABELS: Record<string, string> = {
     PresenceMatrix,
     LucideChevronRight,
     LucideCircleCheck,
+    LucideInbox,
+    LucideLogOut,
+    LucideMonitorOff,
+    LucideShieldAlert,
+    LucideUserX,
+    NgTemplateOutlet,
+    Gauge,
+    TrendChart,
     EChart,
     SiteMap,
   ],
@@ -143,18 +171,79 @@ export class DashboardPage {
   protected readonly todo = computed(() => {
     const d = this.current();
     if (!d) return [];
-    const items: { count: number; label: string; link?: string; list?: 'absent' }[] = [
-      { count: d.todo.pending_requests, label: 'demande(s) à valider', link: '/app/demandes' },
-      { count: d.kpis.absent, label: 'absence(s) non justifiée(s)', list: 'absent' },
-      { count: d.kpis.anomalies, label: 'pointage(s) refusé(s)', link: '/app/pointages' },
+    const items: Task[] = [
+      {
+        count: d.todo.pending_requests,
+        label: 'demande(s) à valider',
+        icon: 'request',
+        tone: 'pending',
+        link: '/app/demandes',
+      },
+      {
+        count: d.kpis.absent,
+        label: 'absence(s) non justifiée(s)',
+        icon: 'absent',
+        tone: 'danger',
+      },
+      {
+        count: d.kpis.anomalies,
+        label: 'pointage(s) refusé(s)',
+        icon: 'refused',
+        tone: 'danger',
+        link: '/app/pointages',
+        params: { resultat: 'refused' },
+      },
       {
         count: d.todo.missing_exits,
         label: 'sortie(s) non pointée(s) hier',
+        icon: 'exit',
+        tone: 'warning',
         link: '/app/pointages',
       },
-      { count: this.offlineKiosks(), label: 'borne(s) hors ligne', link: '/app/bornes' },
+      {
+        count: this.offlineKiosks(),
+        label: 'borne(s) hors ligne',
+        icon: 'kiosk',
+        tone: 'muted',
+        link: '/app/bornes',
+      },
     ];
     return items.filter((i) => i.count > 0);
+  });
+  protected readonly todoCount = computed(() => this.todo().reduce((n, i) => n + i.count, 0));
+
+  protected readonly gauge = computed<readonly GaugePart[]>(() => {
+    const k = this.kpis();
+    if (!k) return [];
+    return [
+      { value: k.present - k.late, tone: 'success' },
+      { value: k.late, tone: 'warning' },
+      { value: k.absent, tone: 'danger' },
+    ];
+  });
+
+  /** The day in one sentence, before any figure. */
+  protected readonly headline = computed(() => {
+    const k = this.kpis();
+    if (!k) return '';
+    if (k.present >= k.expected) return 'Tout le monde est arrivé.';
+    if (!k.absent) return `${k.expected - k.present} personne(s) encore attendue(s).`;
+    const absent = `${k.absent} absence${k.absent > 1 ? 's' : ''}`;
+    return k.late
+      ? `${absent} et ${k.late} retard${k.late > 1 ? 's' : ''} à suivre.`
+      : `${absent} à suivre.`;
+  });
+
+  /** The figures of past days are reserved for administrators (workdays API). */
+  protected readonly canReport = computed(() => this.session.hasRole('owner', 'admin'));
+  protected readonly ranges = TREND_RANGES;
+  protected readonly range = signal<TrendRange>('days');
+  protected readonly buckets = computed(() => trendBuckets(this.range(), lastFullDay()));
+
+  protected readonly peak = computed(() => {
+    const hours = this.current()?.arrivals_by_hour ?? [];
+    const top = hours.reduce((a, b) => (b.count > a.count ? b : a), { hour: 0, count: 0 });
+    return top.count > 1 ? top : null;
   });
 
   /** A new space: no site, no agent or no kiosk yet; the dashboard shows the next steps. */
@@ -194,6 +283,8 @@ export class DashboardPage {
   protected readonly arrivalsChart = computed<EChartsCoreOption>(() => {
     const hours = this.current()?.arrivals_by_hour ?? [];
     const base = this.chart.base();
+    const c = this.chart.colors();
+    const peak = this.peak()?.count;
     return {
       grid: { left: 4, right: 4, top: 12, bottom: 0, containLabel: true },
       tooltip: { ...base.tooltip, trigger: 'axis', axisPointer: { type: 'none' } },
@@ -203,9 +294,14 @@ export class DashboardPage {
         {
           name: 'Entrées',
           type: 'bar',
-          data: hours.map((h) => h.count),
+          data: hours.map((h) => ({
+            value: h.count,
+            itemStyle: { color: h.count === peak ? c.accent : faded(c.accent, 0.42) },
+          })),
           barMaxWidth: 44,
-          itemStyle: { color: this.chart.colors().accent, borderRadius: [6, 6, 2, 2] },
+          animationDelay: (i: number) => i * 25,
+          emphasis: { itemStyle: { color: c.accent } },
+          itemStyle: { borderRadius: [7, 7, 3, 3] },
         },
       ],
     };
