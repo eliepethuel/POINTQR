@@ -19,16 +19,17 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { OrgTree } from './org-tree';
+import { UnitInvite } from './unit-invite';
 
 @Component({
   selector: 'pq-org-page',
-  imports: [FormsModule, PageHeader, EmptyState, OrgTree],
+  imports: [FormsModule, PageHeader, EmptyState, OrgTree, UnitInvite],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
       title="Organigramme"
       eyebrow="Organisation"
-      subtitle="Directions, services et équipes."
+      subtitle="Directions, services et équipes. Chacun a son lien d'invitation."
     >
       @if (canEdit()) {
         <button type="button" class="pq-btn pq-btn-primary" (click)="adding.set(true)">
@@ -72,7 +73,7 @@ import { OrgTree } from './org-tree';
     <section class="pq-card">
       @if (tree.value(); as roots) {
         @if (roots.length) {
-          <pq-org-tree [nodes]="roots" />
+          <pq-org-tree [nodes]="roots" [canInvite]="canEdit()" (invite)="inviting.set($event)" />
         } @else {
           <pq-empty-state
             title="Organigramme vide"
@@ -81,6 +82,8 @@ import { OrgTree } from './org-tree';
         }
       }
     </section>
+
+    <pq-unit-invite [unit]="inviting()" (closed)="inviting.set(null)" />
   `,
   styles: `
     .form {
@@ -102,6 +105,8 @@ export class OrgPage {
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly tree = resource({ loader: () => this.api.invoke(orgUnitsTree) });
   protected readonly adding = signal(false);
+  /** Unit whose invitation link is open. */
+  protected readonly inviting = signal<OrgTreeNode | null>(null);
   protected name = '';
   protected kind: KindEnum = 'service';
   protected parent: string | null = null;
