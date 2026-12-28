@@ -7,8 +7,15 @@
 </pq-page-header>
 
 <section class="pq-card">
-  <h2>À valider</h2>
-  @if ((pending.value()?.results ?? []).length === 0) {
+  <h2>
+    À valider
+    @if ((pending.value()?.results ?? []).length; as n) {
+      <span class="pq-badge pq-badge-pending">{{ n }}</span>
+    }
+  </h2>
+  @if (pending.isLoading() && !pending.hasValue()) {
+    <pq-skeleton [rows]="3" />
+  } @else if ((pending.value()?.results ?? []).length === 0) {
     <pq-empty-state
       title="Aucune demande en attente"
       message="Les personnes qui rejoignent avec un code collectif apparaissent ici."
@@ -28,15 +35,21 @@
         @for (agent of pending.value()?.results ?? []; track agent.id) {
           <tr>
             <td>
-              <strong>{{ agent.last_name }} {{ agent.first_names }}</strong>
+              <span class="pq-person">
+                <pq-avatar [name]="agent.last_name + ' ' + agent.first_names" />
+                <span>
+                  <strong>{{ agent.last_name }} {{ agent.first_names }}</strong>
+                  <small>{{ agent.created_at | date: 'dd/MM à HH:mm' }}</small>
+                </span>
+              </span>
             </td>
-            <td>{{ agent.email }}</td>
+            <td>{{ agent.email || '—' }}</td>
             <td>{{ agent.phone || '—' }}</td>
             <td>{{ agent.org_unit_name || '—' }}</td>
             <td class="pq-row-actions">
               <button
                 type="button"
-                class="pq-btn pq-btn-sm pq-btn-primary"
+                class="pq-btn pq-btn-sm pq-btn-approve"
                 (click)="openApprove(agent)"
               >
                 Valider
@@ -87,7 +100,16 @@
                 <br /><span class="muted">validation auto : &#64;{{ code.email_domain }}</span>
               }
             </td>
-            <td>{{ code.uses }}{{ code.max_uses ? ' / ' + code.max_uses : '' }}</td>
+            <td>
+              {{ code.uses }}{{ code.max_uses ? ' / ' + code.max_uses : '' }}
+              @if (code.max_uses) {
+                <span class="pq-meter" aria-hidden="true"
+                  ><span
+                    [style.transform]="'scaleX(' + share(code.uses, code.max_uses) + ')'"
+                  ></span
+                ></span>
+              }
+            </td>
             <td>{{ code.expires_at | date: 'dd/MM/yyyy HH:mm' }}</td>
             <td class="pq-corner">
               <span class="pq-badge" [class.pq-badge-success]="code.state === 'active'">{{

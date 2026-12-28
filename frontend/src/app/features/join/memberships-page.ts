@@ -19,8 +19,10 @@ import type { JoinCode } from '../../api/models/join-code';
 import type { JoinCodeRequest } from '../../api/models/join-code-request';
 import { problemMessage } from '../../core/http/problem';
 import { Drawer } from '../../shared/ui/drawer';
+import { Avatar } from '../../shared/profile/avatar';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { ConfirmService } from '../../shared/ui/confirm';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
@@ -38,12 +40,25 @@ const STATES: Record<string, string> = {
  */
 @Component({
   selector: 'pq-memberships-page',
-  imports: [ResponsiveTable, DatePipe, FormsModule, Drawer, EmptyState, PageHeader],
+  imports: [
+    Avatar,
+    Skeleton,
+    ResponsiveTable,
+    DatePipe,
+    FormsModule,
+    Drawer,
+    EmptyState,
+    PageHeader,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './memberships-page.html',
   styleUrl: './memberships-page.css',
 })
 export class MembershipsPage {
+  protected share(uses: number, max: number): number {
+    return Math.min(1, uses / max);
+  }
+
   private readonly confirm = inject(ConfirmService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
