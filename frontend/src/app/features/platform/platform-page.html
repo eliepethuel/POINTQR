@@ -31,97 +31,121 @@
     </select>
     <span class="pq-count">{{ visibleCompanies().length }} entreprise(s)</span>
   </div>
+  <div class="pq-stats totals">
+    @for (t of totals(); track t.key) {
+      <button
+        type="button"
+        class="pq-stat"
+        [attr.aria-pressed]="statusFilter() === t.key"
+        (click)="statusFilter.set(statusFilter() === t.key ? '' : t.key)"
+      >
+        <strong [pqCountUp]="t.count"></strong><small>{{ t.label }}</small>
+      </button>
+    }
+  </div>
   <section class="pq-card">
-    <table class="pq-table">
-      <thead>
-        <tr>
-          <th>Entreprise</th>
-          <th>Code</th>
-          <th>Sous-domaine</th>
-          <th>Abonnement</th>
-          <th>État</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (company of visibleCompanies(); track company.id; let i = $index) {
-          <tr pqRevealOnScroll [revealIndex]="i">
-            <td>
-              <strong>{{ company.legal_name }}</strong><br /><span class="muted">{{
-                company.sector
-              }}</span>
-            </td>
-            <td class="pq-mono">{{ company.code }}</td>
-            <td class="pq-mono pq-wide">{{ company.slug }}.pointqr.ci</td>
-            <td>
-              @if (company.current_subscription; as sub) {
-                <strong>{{ sub.offer.name }}</strong>
-                @if (sub.status === 'trial') {
-                  <span class="pq-badge pq-badge-pending">essai</span>
-                }
-                <br /><span class="muted"
-                  >{{ limitOf(sub.max_agents) }} agents ·
-                  @if (sub.end_date) {
-                    jusqu'au {{ sub.end_date | date: 'dd/MM/yyyy' }}
-                  } @else {
-                    sans échéance
-                  }
-                </span>
-              } @else {
-                <span class="pq-badge pq-badge-danger">aucun</span>
-              }
-            </td>
-            <td class="pq-corner">
-              <span
-                class="pq-badge"
-                [class.pq-badge-success]="company.status === 'active'"
-                [class.pq-badge-pending]="company.status === 'pending'"
-                [class.pq-badge-danger]="
-                  company.status === 'suspended' || company.status === 'archived'
-                "
-              >
-                {{ statusLabels[company.status ?? 'active'] }}
-              </span>
-            </td>
-            <td class="pq-row-actions">
-              @if (canSupport()) {
-                <button type="button" class="pq-btn pq-btn-sm" (click)="fileOf.set(company)">
-                  Fiche
-                </button>
-              }
-              @if (isAdmin()) {
-                <button type="button" class="pq-btn pq-btn-sm" (click)="openEdit(company)">
-                  Modifier
-                </button>
-                <pq-row-menu [label]="'Autres actions pour ' + company.legal_name">
-                  <button type="button" class="pq-menu-item" (click)="openChange(company)">
-                    Changer l'offre
-                  </button>
-                  <button type="button" class="pq-menu-item" (click)="toggle(company)">
-                    {{
-                      company.status === 'suspended' || company.status === 'archived'
-                        ? 'Réactiver'
-                        : 'Suspendre'
-                    }}
-                  </button>
-                  <button
-                    type="button"
-                    class="pq-menu-item is-danger"
-                    (click)="openDelete(company)"
-                  >
-                    Supprimer
-                  </button>
-                </pq-row-menu>
-              }
-            </td>
-          </tr>
-        } @empty {
+    @if (companies.error()) {
+      <pq-empty-state title="Entreprises indisponibles" message="Réessayez dans un instant.">
+        <button type="button" class="pq-btn" (click)="companies.reload()">Réessayer</button>
+      </pq-empty-state>
+    } @else if (!companies.hasValue()) {
+      <pq-skeleton [rows]="7" />
+    } @else {
+      <table class="pq-table">
+        <thead>
           <tr>
-            <td colspan="6" class="muted">Aucune entreprise ne correspond.</td>
+            <th>Entreprise</th>
+            <th>Code</th>
+            <th>Sous-domaine</th>
+            <th>Abonnement</th>
+            <th>État</th>
+            <th></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (company of visibleCompanies(); track company.id; let i = $index) {
+            <tr pqRevealOnScroll [revealIndex]="i">
+              <td>
+                <span class="pq-person">
+                  <pq-avatar [name]="company.legal_name" />
+                  <span>
+                    <strong>{{ company.legal_name }}</strong>
+                    <small>{{ company.sector || 'Secteur non indiqué' }}</small>
+                  </span>
+                </span>
+              </td>
+              <td class="pq-mono">{{ company.code }}</td>
+              <td class="pq-mono pq-wide">{{ company.slug }}.pointqr.ci</td>
+              <td>
+                @if (company.current_subscription; as sub) {
+                  <strong>{{ sub.offer.name }}</strong>
+                  @if (sub.status === 'trial') {
+                    <span class="pq-badge pq-badge-pending">essai</span>
+                  }
+                  <br /><span class="muted"
+                    >{{ limitOf(sub.max_agents) }} agents ·
+                    @if (sub.end_date) {
+                      jusqu'au {{ sub.end_date | date: 'dd/MM/yyyy' }}
+                    } @else {
+                      sans échéance
+                    }
+                  </span>
+                } @else {
+                  <span class="pq-badge pq-badge-danger">aucun</span>
+                }
+              </td>
+              <td class="pq-corner">
+                <span
+                  class="pq-badge"
+                  [class.pq-badge-success]="company.status === 'active'"
+                  [class.pq-badge-pending]="company.status === 'pending'"
+                  [class.pq-badge-danger]="
+                    company.status === 'suspended' || company.status === 'archived'
+                  "
+                >
+                  {{ statusLabels[company.status ?? 'active'] }}
+                </span>
+              </td>
+              <td class="pq-row-actions">
+                @if (canSupport()) {
+                  <button type="button" class="pq-btn pq-btn-sm" (click)="fileOf.set(company)">
+                    Fiche
+                  </button>
+                }
+                @if (isAdmin()) {
+                  <button type="button" class="pq-btn pq-btn-sm" (click)="openEdit(company)">
+                    Modifier
+                  </button>
+                  <pq-row-menu [label]="'Autres actions pour ' + company.legal_name">
+                    <button type="button" class="pq-menu-item" (click)="openChange(company)">
+                      Changer l'offre
+                    </button>
+                    <button type="button" class="pq-menu-item" (click)="toggle(company)">
+                      {{
+                        company.status === 'suspended' || company.status === 'archived'
+                          ? 'Réactiver'
+                          : 'Suspendre'
+                      }}
+                    </button>
+                    <button
+                      type="button"
+                      class="pq-menu-item is-danger"
+                      (click)="openDelete(company)"
+                    >
+                      Supprimer
+                    </button>
+                  </pq-row-menu>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="muted">Aucune entreprise ne correspond.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
   </section>
 } @else if (tab() === 'team') {
   <pq-team-panel />
@@ -129,35 +153,28 @@
   <pq-renewals-panel />
 } @else if (tab() === 'payments') {
   <pq-payments-panel />
-} @else {
+} @else if (offers.error()) {
   <section class="pq-card">
-    <table class="pq-table">
-      <thead>
-        <tr>
-          <th>Offre</th>
-          <th>Gamme</th>
-          <th>Agents</th>
-          <th>Sites</th>
-          <th>Admins</th>
-          <th>Prix</th>
-          <th>État</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (offer of offers.value() ?? []; track offer.id) {
-          <tr>
-            <td>
-              <strong>{{ offer.name }}</strong><br /><span class="muted pq-mono">{{
-                offer.code
-              }}</span>
-            </td>
-            <td>{{ offer.range === 'education' ? 'Éducation' : 'Générale' }}</td>
-            <td>{{ limitOf(offer.max_agents) }}</td>
-            <td>{{ limitOf(offer.max_sites) }}</td>
-            <td>{{ limitOf(offer.max_admins) }}</td>
-            <td>{{ priceOf(offer) }}</td>
-            <td class="pq-corner">
+    <pq-empty-state title="Catalogue indisponible" message="Réessayez dans un instant.">
+      <button type="button" class="pq-btn" (click)="offers.reload()">Réessayer</button>
+    </pq-empty-state>
+  </section>
+} @else if (!offers.hasValue()) {
+  <section class="pq-card"><pq-skeleton [rows]="7" /></section>
+} @else {
+  @for (group of catalogue(); track group.label) {
+    <section class="range" [attr.aria-label]="'Gamme ' + group.label">
+      <h2>
+        {{ group.label }} <span class="pq-count">{{ group.offers.length }}</span>
+      </h2>
+      <div class="offers">
+        @for (offer of group.offers; track offer.id; let i = $index) {
+          <article class="pq-card pq-lift offer" pqRevealOnScroll [revealIndex]="i">
+            <header>
+              <div>
+                <h3>{{ offer.name }}</h3>
+                <span class="muted pq-mono">{{ offer.code }}</span>
+              </div>
               @if (offer.is_active === false) {
                 <span class="pq-badge pq-badge-danger">désactivée</span>
               } @else if (offer.published === false) {
@@ -165,17 +182,30 @@
               } @else {
                 <span class="pq-badge pq-badge-success">publiée</span>
               }
-            </td>
-            <td class="pq-row-actions">
-              <button type="button" class="pq-btn pq-btn-sm" (click)="editOffer(offer)">
-                Modifier
-              </button>
-            </td>
-          </tr>
+            </header>
+            <p class="price pq-num">{{ priceOf(offer) }}</p>
+            <dl>
+              <div>
+                <dt>Agents</dt>
+                <dd>{{ limitOf(offer.max_agents) }}</dd>
+              </div>
+              <div>
+                <dt>Sites</dt>
+                <dd>{{ limitOf(offer.max_sites) }}</dd>
+              </div>
+              <div>
+                <dt>Admins</dt>
+                <dd>{{ limitOf(offer.max_admins) }}</dd>
+              </div>
+            </dl>
+            <button type="button" class="pq-btn pq-btn-sm" (click)="editOffer(offer)">
+              Modifier
+            </button>
+          </article>
         }
-      </tbody>
-    </table>
-  </section>
+      </div>
+    </section>
+  }
 }
 
 <pq-drawer

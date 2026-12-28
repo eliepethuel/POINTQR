@@ -33,8 +33,25 @@ p {
   gap: 6px;
   font-size: 0.875rem;
 }
-.usage li.full {
-  color: var(--pq-danger);
+.usage {
+  gap: 12px;
+  margin: 12px 0;
+}
+.usage .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+}
+.usage .line::first-letter {
+  text-transform: uppercase;
+}
+.usage .pq-meter {
+  display: block;
+  height: 6px;
+}
+.usage [data-tone='danger'] .pq-meter > span {
+  background: var(--tone);
 }
 .actions {
   display: flex;

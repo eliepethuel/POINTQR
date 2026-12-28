@@ -34,11 +34,15 @@ import type { OnboardingRequest } from '../../api/models/onboarding-request';
 import type { PatchedCompanyRequest } from '../../api/models/patched-company-request';
 import type { SubscriptionEvent } from '../../api/models/subscription-event';
 import { Session } from '../../core/auth/session';
+import { onLinkAction } from '../../core/routing/link-action';
 import { problemMessage } from '../../core/http/problem';
-import { RevealOnScroll } from '../../shared/motion';
+import { CountUp, RevealOnScroll } from '../../shared/motion';
+import { Avatar } from '../../shared/profile/avatar';
 import { Drawer } from '../../shared/ui/drawer';
+import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { FEATURE_LABELS, limitOf, priceOf } from '../../shared/offers';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { CompanyFile } from './company-file';
 import { PaymentsPanel } from './payments-panel';
@@ -88,6 +92,10 @@ const EVENT_LABELS: Record<string, string> = {
 @Component({
   selector: 'pq-platform-page',
   imports: [
+    Avatar,
+    CountUp,
+    EmptyState,
+    Skeleton,
     RowMenu,
     ResponsiveTable,
     DatePipe,
@@ -128,10 +136,28 @@ export class PlatformPage {
   protected readonly search = signal('');
   protected readonly statusFilter = signal('');
   protected readonly statusEntries = Object.entries(COMPANY_STATUS);
+  private readonly allCompanies = computed(() =>
+    this.companies.hasValue() ? this.companies.value().results : [],
+  );
+  /** How many companies in each state: the figures are also the filter. */
+  protected readonly totals = computed(() =>
+    this.statusEntries.map(([key, label]) => ({
+      key,
+      label: key === 'pending' ? label : `${label}s`,
+      count: this.allCompanies().filter((c) => c.status === key).length,
+    })),
+  );
+  protected readonly catalogue = computed(() => {
+    const all = this.offers.hasValue() ? this.offers.value() : [];
+    return [
+      { label: 'Générale', offers: all.filter((o) => o.range !== 'education') },
+      { label: 'Éducation', offers: all.filter((o) => o.range === 'education') },
+    ].filter((g) => g.offers.length);
+  });
   protected readonly visibleCompanies = computed(() => {
     const words = fold(this.search()).split(/\s+/).filter(Boolean);
     const status = this.statusFilter();
-    return (this.companies.value()?.results ?? []).filter((c) => {
+    return this.allCompanies().filter((c) => {
       if (status && c.status !== status) return false;
       const text = fold(`${c.legal_name} ${c.code} ${c.slug} ${c.sector ?? ''}`);
       return words.every((w) => text.includes(w));
@@ -166,7 +192,7 @@ export class PlatformPage {
   private readonly wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('fiche');
   private readonly openWanted = effect(() => {
     const id = this.wanted;
-    const found = id ? this.companies.value()?.results.find((c) => c.id === id) : undefined;
+    const found = id ? this.allCompanies().find((c) => c.id === id) : undefined;
     if (found && !this.fileOf()) this.fileOf.set(found);
   });
 
@@ -174,6 +200,14 @@ export class PlatformPage {
   protected readonly step = signal(0);
   protected readonly busy = signal(false);
   protected form: OnboardingRequest = this.empty();
+
+  constructor() {
+    onLinkAction({
+      nouveau: () => {
+        if (this.isAdmin() && this.tab() === 'companies') this.openWizard();
+      },
+    });
+  }
 
   protected openWizard(): void {
     this.form = this.empty();

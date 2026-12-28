@@ -1,9 +1,3 @@
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
-}
 .muted {
   color: var(--pq-text-muted);
   font-size: 0.8125rem;
@@ -24,18 +18,25 @@
   color: var(--pq-text-muted);
   font-size: var(--pq-text-sm);
 }
-.stepper li::before {
+.stepper li::before,
+.stepper li::after {
   content: '';
-  height: 6px;
+  grid-area: 1 / 1;
+  height: 5px;
   border-radius: 3px;
   background: var(--pq-surface-2);
-  transition: background-color var(--pq-dur-base) var(--pq-ease-out-expo);
 }
-.stepper li.done::before {
-  background: var(--pq-success);
-}
-.stepper li.current::before {
+.stepper li::after {
   background: var(--pq-accent-fill);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+}
+.stepper li:is(.done, .current)::after {
+  transform: none;
+}
+.stepper li.done::after {
+  background: var(--pq-success);
 }
 .stepper li.current {
   color: var(--pq-text);
@@ -86,7 +87,7 @@
   display: grid;
   gap: 8px;
   border: 1px solid var(--pq-border);
-  border-radius: 12px;
+  border-radius: var(--pq-radius);
   padding: 12px 14px;
   margin: 0;
 }
@@ -103,8 +104,67 @@
   font-size: 0.8125rem;
 }
 
-.pq-toolbar {
+.pq-toolbar,
+.totals {
   margin-bottom: 16px;
+}
+.totals .pq-stat {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.totals .pq-stat[aria-pressed='true'] {
+  background: var(--pq-accent-soft);
+}
+.range + .range {
+  margin-top: 28px;
+}
+.range h2 {
+  margin: 0 0 12px;
+  font: 600 1.125rem var(--pq-font-display);
+}
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+.offer {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.offer header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.offer h3 {
+  margin: 0;
+  font: 600 1.0625rem var(--pq-font-display);
+}
+.offer .price {
+  margin: 0;
+  font: 700 1.25rem var(--pq-font-display);
+}
+.offer dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--pq-border);
+}
+.offer dt {
+  color: var(--pq-text-muted);
+  font-size: var(--pq-text-sm);
+}
+.offer dd {
+  margin: 2px 0 0;
+  font-weight: 600;
 }
 
 .warning {
