@@ -117,6 +117,8 @@ class MobileStatusSerializer(serializers.Serializer[Any]):
     )
     next_direction = serializers.CharField()
     site_name = serializers.CharField(allow_null=True)
+    org_unit_name = serializers.CharField(allow_null=True)
+    org_unit_kind = serializers.CharField(allow_null=True)
     schedule = serializers.CharField(allow_null=True)
     today = CheckInSerializer(many=True)
 

@@ -24,6 +24,7 @@ export interface JoinCodesList$Params {
    * Quel champ utiliser pour classer les résultats.
    */
   ordering?: string;
+  org_unit?: string;
 
   /**
    * Un terme de recherche.
@@ -42,6 +43,7 @@ export function joinCodesList(
     rb.query('limit', params.limit, {});
     rb.query('offset', params.offset, {});
     rb.query('ordering', params.ordering, {});
+    rb.query('org_unit', params.org_unit, {});
     rb.query('search', params.search, {});
   }
 

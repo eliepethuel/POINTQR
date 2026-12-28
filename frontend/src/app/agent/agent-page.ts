@@ -34,6 +34,7 @@ import { AppUpdates } from '../core/update/app-updates';
 import { QrCanvas } from '../kiosk/qr-canvas';
 import { ParticleBurst } from '../shared/motion/particle-burst';
 import { QrScanner } from '../shared/scan/qr-scanner';
+import { unitLabel } from '../shared/org-unit';
 import { GuidesList } from '../shared/guides/guides-list';
 import { NotificationBell } from '../shared/ui/notification-bell';
 import { Skeleton } from '../shared/ui/skeleton';
@@ -95,6 +96,7 @@ export class AgentPage {
   protected readonly status = resource({
     loader: () => this.api.invoke(mobileStatus, { device_id: this.device }),
   });
+  protected readonly unitLabel = unitLabel;
   protected readonly bound = computed(() => this.status.value()?.device_bound ?? false);
   protected readonly phoneState = computed(() => this.status.value()?.phone_state ?? 'unbound');
   protected readonly firstName = computed(

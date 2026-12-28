@@ -73,6 +73,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/join/join-confirm-page').then((m) => m.JoinConfirmPage),
   },
   {
+    path: 'rejoindre/:company/:code',
+    title: 'Rejoindre mon entreprise · PointQR',
+    loadComponent: () => import('./features/join/join-page').then((m) => m.JoinPage),
+  },
+  {
     path: 'assistance',
     title: "Accès d'assistance · PointQR",
     loadComponent: () => import('./features/platform/support-page').then((m) => m.SupportPage),

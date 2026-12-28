@@ -48,7 +48,7 @@ def _join(anon, company, code, capture=None, **changes):
 def test_an_administrator_creates_a_code_with_a_link(admin_x, company_x):
     data = _code(admin_x, max_uses=30)
     assert len(data["code"]) == 8 and data["state"] == "active"
-    assert f"entreprise={company_x.code}&code={data['code']}" in data["link"]
+    assert data["link"].endswith(f"/rejoindre/{company_x.code}/{data['code']}")
 
 
 def test_an_agent_cannot_create_codes(make_client, company_x):
@@ -152,3 +152,62 @@ def test_links_sent_before_the_short_ones_still_work():
 
     token = signing.dumps({"c": "company", "a": "agent"}, salt=joining.CONFIRM_SALT)
     assert joining._signed_link(token) == {"c": "company", "a": "agent"}
+
+
+def test_a_link_of_a_service_places_the_person_there(
+    anon, admin_x, company_x, django_capture_on_commit_callbacks
+):
+    unit = factories.OrgUnitFactory(company=company_x, name="Comptabilité")
+    other = factories.OrgUnitFactory(company=company_x, name="Technique")
+    _code(admin_x)  # a general link, left out of the list of the service
+    code = _code(admin_x, org_unit=str(unit.id))
+    assert code["org_unit_name"] == "Comptabilité"
+    listed = admin_x.get(f"/api/v1/join-codes/?org_unit={unit.id}").json()["results"]
+    assert [c["id"] for c in listed] == [code["id"]]
+
+    shown = {"org_unit": "Comptabilité", "org_unit_kind": "service"}
+    info = anon.get(f"/api/v1/auth/join/?entreprise={company_x.code}&code={code['code']}").json()
+    assert shown.items() <= info.items()
+    res = _join(  # the service comes from the link, never from the person
+        anon, company_x, code["code"], django_capture_on_commit_callbacks, org_unit=str(other.id)
+    )
+    assert res.status_code == 201 and shown.items() <= res.json().items()
+
+    pending = admin_x.get("/api/v1/agents/?status=pending").json()["results"][0]
+    assert pending["org_unit_name"] == "Comptabilité"
+    with tenant_context(company_x.id):
+        assert "Service : Comptabilité" in Notification.objects.filter(kind="join")[0].body
+    tree = {n["name"]: n["agent_count"] for n in admin_x.get("/api/v1/org-units/tree/").json()}
+    assert tree["Comptabilité"] == 0  # counted once validated
+
+    url = f"/api/v1/agents/{pending['id']}/approve-join/"
+    assert admin_x.post(url, {}, format="json").json()["org_unit"] == str(unit.id)
+
+
+def test_the_administrator_can_change_or_clear_the_service(anon, admin_x, company_x):
+    unit = factories.OrgUnitFactory(company=company_x)
+    _join(anon, company_x, _code(admin_x, org_unit=str(unit.id))["code"])
+    pending = admin_x.get("/api/v1/agents/?status=pending").json()["results"][0]
+    url = f"/api/v1/agents/{pending['id']}/approve-join/"
+    assert admin_x.post(url, {"org_unit": None}, format="json").json()["org_unit"] is None
+
+
+def test_a_link_cannot_point_to_the_service_of_another_company(admin_x, company_y):
+    foreign = factories.OrgUnitFactory(company=company_y)
+    res = admin_x.post("/api/v1/join-codes/", {"org_unit": str(foreign.id)}, format="json")
+    assert res.status_code == 400
+
+
+def test_the_link_disappears_with_its_service(anon, admin_x, company_x):
+    unit = factories.OrgUnitFactory(company=company_x)
+    code = _code(admin_x, org_unit=str(unit.id))["code"]
+    with tenant_context(company_x.id):
+        unit.delete()
+    assert _join(anon, company_x, code).status_code == 422
+
+
+def test_the_units_of_the_chart_are_sorted_by_name(admin_x, company_x):
+    for name in ("Technique", "Accueil", "Comptabilité"):
+        factories.OrgUnitFactory(company=company_x, name=name)
+    names = [n["name"] for n in admin_x.get("/api/v1/org-units/tree/").json()]
+    assert names == ["Accueil", "Comptabilité", "Technique"]

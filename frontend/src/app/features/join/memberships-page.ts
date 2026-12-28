@@ -79,7 +79,12 @@ export class MembershipsPage {
     this.busy.set(true);
     try {
       const created = await this.api.invoke(joinCodesCreate, {
-        body: { ...this.form, max_uses: this.form.max_uses || null, site: this.form.site || null },
+        body: {
+          ...this.form,
+          max_uses: this.form.max_uses || null,
+          site: this.form.site || null,
+          org_unit: this.form.org_unit || null,
+        },
       });
       this.creating.set(false);
       this.codes.reload();
@@ -138,7 +143,7 @@ export class MembershipsPage {
       employee_number: '',
       site: agent.site ?? null,
       schedule: null,
-      org_unit: null,
+      org_unit: agent.org_unit ?? null,
       job_title: '',
     };
     this.approving.set(agent);
@@ -181,6 +186,6 @@ export class MembershipsPage {
   }
 
   private emptyCode(): JoinCodeRequest {
-    return { label: '', days: 7, max_uses: null, email_domain: '', site: null };
+    return { label: '', days: 7, max_uses: null, email_domain: '', site: null, org_unit: null };
   }
 }

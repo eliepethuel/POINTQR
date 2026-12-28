@@ -214,6 +214,7 @@ class JoinCodeSerializer(serializers.ModelSerializer[JoinCode]):
     state = serializers.SerializerMethodField()
     link = serializers.SerializerMethodField()
     site_name = serializers.CharField(source="site.name", read_only=True, default="")
+    org_unit_name = serializers.CharField(source="org_unit.name", read_only=True, default="")
 
     class Meta:
         model = JoinCode
@@ -228,6 +229,8 @@ class JoinCodeSerializer(serializers.ModelSerializer[JoinCode]):
             "email_domain",
             "site",
             "site_name",
+            "org_unit",
+            "org_unit_name",
             "revoked_at",
             "state",
             "link",
@@ -242,7 +245,14 @@ class JoinCodeSerializer(serializers.ModelSerializer[JoinCode]):
         return joining.join_link(Company.objects.get(id=obj.company_id), obj.code)
 
 
-class JoinInfoSerializer(serializers.Serializer[Any]):
+class JoinUnitSerializer(serializers.Serializer[Any]):
+    """Unit of the join link, empty for a general one."""
+
+    org_unit = serializers.CharField(allow_blank=True)
+    org_unit_kind = serializers.CharField(allow_blank=True, help_text="direction, service ou team")
+
+
+class JoinInfoSerializer(JoinUnitSerializer):
     company = serializers.CharField()
     code_label = serializers.CharField(allow_blank=True)
     email_domain = serializers.CharField(allow_blank=True)
@@ -258,7 +268,7 @@ class JoinRequestSerializer(serializers.Serializer[Any]):
     password = serializers.CharField(write_only=True, min_length=10, max_length=128)
 
 
-class JoinResultSerializer(serializers.Serializer[Any]):
+class JoinResultSerializer(JoinUnitSerializer):
     state = serializers.ChoiceField(choices=["pending", "confirm_email"])
     username = serializers.CharField()
 
@@ -267,7 +277,7 @@ class JoinConfirmSerializer(serializers.Serializer[Any]):
     token = serializers.CharField(max_length=400)
 
 
-class JoinConfirmedSerializer(serializers.Serializer[Any]):
+class JoinConfirmedSerializer(JoinUnitSerializer):
     status = serializers.CharField()
     company_code = serializers.CharField()
 

@@ -138,6 +138,8 @@ def _status(agent: Agent, company: Any, device_id: str | None = None) -> dict[st
         "phone_state": phone_state,
         "next_direction": services.direction_after(today, tz),
         "site_name": agent.site.name if agent.site else None,
+        "org_unit_name": agent.org_unit.name if agent.org_unit else None,
+        "org_unit_kind": agent.org_unit.kind if agent.org_unit else None,
         "schedule": str(agent.schedule) if agent.schedule else None,
         "today": CheckInSerializer(today, many=True).data,
     }

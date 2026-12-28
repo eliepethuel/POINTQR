@@ -14,6 +14,8 @@ export interface JoinCode {
   label?: string;
   link: string;
   max_uses?: number | null;
+  org_unit?: string | null;
+  org_unit_name: string;
   revoked_at: string | null;
   site?: string | null;
   site_name: string;
