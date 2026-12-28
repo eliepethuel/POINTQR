@@ -9,6 +9,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { LucideMapPin } from '@lucide/angular';
+
 import { Api } from '../../api/api';
 import { sitesCreate } from '../../api/fn/sites/sites-create';
 import { sitesList } from '../../api/fn/sites/sites-list';
@@ -19,6 +21,7 @@ import { problemMessage } from '../../core/http/problem';
 import { RevealOnScroll } from '../../shared/motion';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { type MapSite, SiteMap } from './site-map';
 
@@ -34,7 +37,16 @@ interface SiteDraft {
 
 @Component({
   selector: 'pq-sites-page',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, SiteMap, RevealOnScroll],
+  imports: [
+    LucideMapPin,
+    Skeleton,
+    FormsModule,
+    RouterLink,
+    PageHeader,
+    EmptyState,
+    SiteMap,
+    RevealOnScroll,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sites-page.html',
   styleUrl: './sites-page.css',
@@ -46,11 +58,14 @@ export class SitesPage {
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
 
   protected readonly sites = resource({ loader: () => this.api.invoke(sitesList, { limit: 200 }) });
+  protected readonly rows = computed(() =>
+    this.sites.hasValue() ? this.sites.value().results : [],
+  );
   protected readonly draft = signal<SiteDraft | null>(null);
   protected readonly saving = signal(false);
 
   protected readonly mapSites = computed<readonly MapSite[]>(() => {
-    const list = (this.sites.value()?.results ?? []).map((s) => ({
+    const list = this.rows().map((s) => ({
       id: s.id,
       name: s.name,
       latitude: +s.latitude,
