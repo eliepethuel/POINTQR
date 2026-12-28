@@ -19,6 +19,8 @@
   user-select: auto;
 }
 .loading {
+  display: grid;
+  justify-items: center;
   margin: auto;
   color: var(--pq-text-muted);
 }
@@ -133,8 +135,8 @@
   margin-top: 16px;
   padding: 12px 18px;
   border-radius: var(--pq-radius);
-  background: var(--pq-danger-soft);
-  color: var(--pq-danger);
+  background: color-mix(in srgb, var(--pq-warning) 14%, var(--pq-surface));
+  color: var(--pq-warning);
   animation: offline-in var(--pq-dur-slow) var(--pq-ease-out-expo) both;
 }
 .offline .dot {
@@ -181,7 +183,7 @@
 .flash[data-kind='queued'] .wave {
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--pq-highlight-solid) 45%, transparent),
+    color-mix(in srgb, var(--pq-warning) 45%, transparent),
     transparent 60%
   );
 }
@@ -195,6 +197,9 @@
     opacity: 0;
   }
 }
+.loading pq-solid {
+  width: 130px;
+}
 .pair pq-solid {
   width: 120px;
   margin: -6px auto -4px;
@@ -202,7 +207,7 @@
 .flash-card {
   position: relative;
   padding: 28px 40px;
-  border-radius: 20px;
+  border-radius: var(--pq-radius-xl);
   background: var(--pq-surface);
   box-shadow: var(--pq-shadow);
   border: 1px solid var(--pq-border);
