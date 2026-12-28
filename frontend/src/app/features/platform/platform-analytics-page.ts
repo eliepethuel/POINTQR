@@ -19,6 +19,9 @@ import type { PartnerReport } from '../../api/models/partner-report';
 import { problemMessage } from '../../core/http/problem';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
+import { CountUp } from '../../shared/motion';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ToastService } from '../../shared/ui/toast';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
@@ -28,7 +31,16 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
 /** Commercial and financial analysis: payments by method, retention, partners, accounting export. */
 @Component({
   selector: 'pq-platform-analytics-page',
-  imports: [ResponsiveTable, DecimalPipe, FormsModule, PageHeader, EChart],
+  imports: [
+    Skeleton,
+    EmptyState,
+    CountUp,
+    ResponsiveTable,
+    DecimalPipe,
+    FormsModule,
+    PageHeader,
+    EChart,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header title="Statistiques & analyses" eyebrow="Console PointQR · Finance">
@@ -47,10 +59,19 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
       </button>
     </pq-page-header>
 
-    @if (retention.hasValue() ? retention.value() : undefined; as r) {
+    @if (retention.error()) {
+      <section class="pq-card">
+        <pq-empty-state title="Statistiques indisponibles" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="retention.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!retention.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="6" /></section>
+    } @else {
+      @let r = retention.value();
       <section class="pq-stats" aria-label="Clients">
         <div class="pq-stat">
-          <strong>{{ r.paying_now }}</strong><small>clients payants aujourd'hui</small>
+          <strong [pqCountUp]="r.paying_now"></strong><small>clients payants aujourd'hui</small>
         </div>
         <div class="pq-stat">
           <strong>{{ r.renewal_rate_pct === null ? '—' : r.renewal_rate_pct + ' %' }}</strong><small
@@ -63,7 +84,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
           >
         </div>
         <div class="pq-stat">
-          <strong>{{ r.free_to_paid }}</strong><small>passages du gratuit au payant</small>
+          <strong [pqCountUp]="r.free_to_paid"></strong><small>passages du gratuit au payant</small>
         </div>
         <div class="pq-stat">
           <strong [class.is-bad]="r.lost_now > 0">{{ r.lost_now }}</strong><small
@@ -85,8 +106,10 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
         <ul class="bars">
           @for (s of r.sectors; track s.sector) {
             <li>
-              <span>{{ s.sector }}</span><span class="track"
-                ><span class="fill" [style.width.%]="share(s.companies, r.sectors)"></span></span
+              <span>{{ s.sector }}</span><span class="pq-meter"
+                ><span
+                  [style.transform]="'scaleX(' + share(s.companies, r.sectors) + ')'"
+                ></span></span
               ><b class="pq-mono">{{ s.companies }}</b>
             </li>
           }
@@ -97,13 +120,27 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
     @if (payments.hasValue() ? payments.value() : undefined; as p) {
       <section class="pq-card wrap">
         <h2>Paiements des {{ p.days }} derniers jours</h2>
+        <div class="pq-stats flat">
+          <div class="pq-stat">
+            <strong [pqCountUp]="p.attempts"></strong><small>tentatives</small>
+          </div>
+          <div class="pq-stat">
+            <strong class="is-ok" [pqCountUp]="p.paid"></strong><small>réussies</small>
+          </div>
+          <div class="pq-stat">
+            <strong [class.is-bad]="p.failed > 0" [pqCountUp]="p.failed"></strong
+            ><small>échouées</small>
+          </div>
+          <div class="pq-stat">
+            <strong [pqCountUp]="p.pending"></strong><small>en attente</small>
+          </div>
+          <div class="pq-stat">
+            <strong [pqCountUp]="p.amount_ttc"></strong><small>FCFA TTC encaissés</small>
+          </div>
+        </div>
         <p class="muted">
-          {{ p.attempts }} tentative(s) · {{ p.paid }} réussie(s) · {{ p.failed }} échouée(s) ·
-          {{ p.pending }} en attente · {{ p.amount_ttc | number: '1.0-0' }} FCFA TTC encaissés ({{
-            p.amount_ht | number: '1.0-0'
-          }}
-          HT, {{ p.vat | number: '1.0-0' }} de TVA) · confirmation en
-          {{ p.mean_confirmation_minutes ?? '—' }} min en moyenne
+          {{ p.amount_ht | number: '1.0-0' }} FCFA HT, {{ p.vat | number: '1.0-0' }} de TVA ·
+          confirmation en {{ p.mean_confirmation_minutes ?? '—' }} min en moyenne
         </p>
         <table class="pq-table">
           <thead>
@@ -194,6 +231,9 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
       margin: 0 0 10px;
       font: 600 1.05rem var(--pq-font-display);
     }
+    .flat {
+      margin-bottom: 12px;
+    }
     .chart {
       height: 260px;
     }
@@ -212,22 +252,10 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit'
     }
     .bars li {
       display: grid;
-      grid-template-columns: 160px 1fr 36px;
+      grid-template-columns: minmax(90px, 160px) 1fr 36px;
       gap: 10px;
       align-items: center;
       font-size: 0.875rem;
-    }
-    .track {
-      height: 8px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--pq-text) 8%, transparent);
-      overflow: hidden;
-    }
-    .fill {
-      display: block;
-      height: 100%;
-      background: var(--pq-accent-fill);
-      border-radius: inherit;
     }
     .bars b {
       text-align: right;
@@ -292,7 +320,7 @@ export class PlatformAnalyticsPage {
 
   protected share(n: number, all: { companies: number }[]): number {
     const max = Math.max(...all.map((s) => s.companies), 1);
-    return (n * 100) / max;
+    return n / max;
   }
 
   protected async exportYear(): Promise<void> {
