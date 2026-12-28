@@ -10,8 +10,19 @@
 
 <ol class="stepper" aria-label="Étapes">
   @for (label of steps; track label; let i = $index) {
-    <li [class.done]="i < step()" [class.current]="i === step()">
-      <span class="pq-mono">{{ i + 1 }}</span>{{ label }}
+    <li
+      [class.done]="i < step()"
+      [class.current]="i === step()"
+      [attr.aria-current]="i === step() ? 'step' : null"
+    >
+      <span class="mark" aria-hidden="true">
+        @if (i < step()) {
+          <svg lucideCheck [size]="17"></svg>
+        } @else {
+          {{ i + 1 }}
+        }
+      </span>
+      <span class="label">{{ label }}</span>
     </li>
   }
 </ol>

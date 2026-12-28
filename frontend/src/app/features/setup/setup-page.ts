@@ -9,6 +9,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { LucideCheck } from '@lucide/angular';
+
 import { Api } from '../../api/api';
 import { agentsCreate } from '../../api/fn/agents/agents-create';
 import { kiosksPairingCode } from '../../api/fn/kiosks/kiosks-pairing-code';
@@ -40,7 +42,7 @@ interface AgentRow {
  */
 @Component({
   selector: 'pq-setup-page',
-  imports: [FormsModule, PageHeader, RouterLink],
+  imports: [LucideCheck, FormsModule, PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './setup-page.html',
   styleUrl: './setup-page.css',
