@@ -9,17 +9,30 @@
   color: var(--pq-text-muted);
 }
 .steps li {
-  padding-top: 8px;
-  border-top: 4px solid var(--pq-border-strong);
-  transition: border-color var(--pq-dur-base) ease;
+  position: relative;
+  padding-top: 12px;
+}
+.steps li::before,
+.steps li::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--pq-border-strong);
+}
+.steps li::after {
+  background: var(--pq-accent-fill);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--pq-dur-slow) var(--pq-ease-out-expo);
+}
+.steps li:is(.current, .done)::after {
+  transform: none;
 }
 .steps li.current {
   color: var(--pq-text);
   font-weight: 600;
-  border-color: var(--pq-accent);
-}
-.steps li.done {
-  border-color: var(--pq-accent);
 }
 
 .pair {
