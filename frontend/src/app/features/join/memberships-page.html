@@ -20,6 +20,7 @@
           <th>Nom</th>
           <th>E-mail</th>
           <th>Téléphone</th>
+          <th>Service</th>
           <th></th>
         </tr>
       </thead>
@@ -31,6 +32,7 @@
             </td>
             <td>{{ agent.email }}</td>
             <td>{{ agent.phone || '—' }}</td>
+            <td>{{ agent.org_unit_name || '—' }}</td>
             <td class="pq-row-actions">
               <button
                 type="button"
@@ -78,6 +80,9 @@
             </td>
             <td>
               {{ code.label || '—' }}
+              @if (code.org_unit_name) {
+                <br /><span class="muted">service : {{ code.org_unit_name }}</span>
+              }
               @if (code.email_domain) {
                 <br /><span class="muted">validation auto : &#64;{{ code.email_domain }}</span>
               }
@@ -128,6 +133,15 @@
         <option [ngValue]="null">—</option>
         @for (s of sites.value()?.results ?? []; track s.id) {
           <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <label class="pq-field"
+      ><span class="pq-label">Service (facultatif)</span>
+      <select class="pq-select" name="org_unit" [(ngModel)]="form.org_unit">
+        <option [ngValue]="null">— Lien général</option>
+        @for (u of units.value()?.results ?? []; track u.id) {
+          <option [ngValue]="u.id">{{ u.name }}</option>
         }
       </select></label
     >

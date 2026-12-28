@@ -243,7 +243,12 @@ export class AgentsPage {
     try {
       const page = await this.api.invoke(joinCodesList, { limit: 100 });
       const reusable = page.results.find(
-        (c) => c.state === 'active' && c.label === SHARE_LABEL && !c.max_uses && !c.email_domain,
+        (c) =>
+          c.state === 'active' &&
+          c.label === SHARE_LABEL &&
+          !c.org_unit &&
+          !c.max_uses &&
+          !c.email_domain,
       );
       this.shareCode.set(
         reusable ??
