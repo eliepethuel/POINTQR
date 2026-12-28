@@ -20,21 +20,7 @@
         aria-label="Se déconnecter"
         title="Se déconnecter"
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <path d="M16 17l5-5-5-5" />
-          <path d="M21 12H9" />
-        </svg>
+        <svg lucideLogOut [size]="20" aria-hidden="true"></svg>
       </button>
     </nav>
   </header>
@@ -42,16 +28,18 @@
   @if (status.isLoading() && !status.hasValue()) {
     <pq-skeleton [rows]="4" />
   } @else if (status.hasValue() && status.value(); as st) {
-    <h1 class="hello">Bonjour {{ firstName() }}</h1>
-    @if (st.org_unit_name) {
-      <p class="muted unit">
-        Votre {{ unitLabel(st.org_unit_kind) }} : <strong>{{ st.org_unit_name }}</strong>
-      </p>
-    }
+    <header class="welcome">
+      <h1 class="hello">Bonjour {{ firstName() }}</h1>
+      @if (st.org_unit_name) {
+        <p class="muted unit">
+          Votre {{ unitLabel(st.org_unit_kind) }} : <strong>{{ st.org_unit_name }}</strong>
+        </p>
+      }
+    </header>
     <pq-install-banner />
 
     @if (!bound()) {
-      <section class="pq-card activate pq-pop-in">
+      <section class="pq-hero activate pq-pop-in">
         <pq-solid kind="phone" />
         @switch (phoneState()) {
           @case ('change_pending') {
@@ -98,9 +86,18 @@
       @switch (tab()) {
         @case ('scan') {
           <section class="scan">
-            <p class="next">
-              Prochain pointage :
-              <strong>{{ st.next_direction === 'in' ? 'entrée' : 'sortie' }}</strong>
+            <p class="next" [attr.data-direction]="st.next_direction">
+              <span class="pq-tile" aria-hidden="true">
+                @if (st.next_direction === 'in') {
+                  <svg lucideLogIn [size]="18"></svg>
+                } @else {
+                  <svg lucideLogOut [size]="18"></svg>
+                }
+              </span>
+              <span
+                >Prochain pointage :
+                <strong>{{ st.next_direction === 'in' ? 'entrée' : 'sortie' }}</strong></span
+              >
             </p>
             <!-- Same code re-read after 8 s at most: no burst of identical answers, yet a static site
                  QR (mode D) can be scanned again once the agent has walked into the zone. -->
@@ -118,7 +115,7 @@
           </section>
         }
         @case ('qr') {
-          <section class="pq-card personal">
+          <section class="pq-hero personal">
             <p class="muted">
               Présentez ce QR à la borne si vous n'avez pas de connexion. Il change toutes les
               {{ windowSeconds }} secondes.
@@ -127,6 +124,8 @@
               <div class="personal-qr">
                 <pq-qr-canvas [value]="value" label="Mon QR personnel" [pixelSize]="8" />
               </div>
+            } @else if (!error()) {
+              <div class="personal-qr pq-shimmer waiting" aria-hidden="true"></div>
             }
           </section>
         }
@@ -142,7 +141,7 @@
       }
 
       <!-- Bottom bar, within thumb reach, like a native app. -->
-      <nav class="tabbar" aria-label="Sections">
+      <nav class="tabbar" aria-label="Sections" [style.--at]="tabIndex()">
         @for (t of tabs; track t.id) {
           <button
             type="button"
@@ -159,7 +158,7 @@
       </nav>
     }
   } @else if (status.error()) {
-    <section class="pq-card activate" role="alert">
+    <section class="pq-hero activate" role="alert">
       <h2>Connexion impossible</h2>
       <p class="muted">
         Vérifiez votre réseau, puis réessayez. Sans connexion, présentez votre badge à la borne ou
@@ -198,8 +197,8 @@
             {{ r.direction === 'in' ? 'Entrée' : 'Sortie' }} enregistrée — heure du serveur
           </p>
         } @else {
-          <div class="cross" aria-hidden="true">×</div>
-          <p class="status late">
+          <div class="cross" aria-hidden="true"><svg lucideX [size]="56"></svg></div>
+          <p class="status refused">
             {{ r.result === 'ignored' ? 'Déjà pointé' : 'Pointage refusé' }}
           </p>
           <p>{{ r.message }}</p>
