@@ -9,6 +9,15 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  LucideBriefcase,
+  LucideChevronLeft,
+  LucideChevronRight,
+  LucideMail,
+  LucideMapPin,
+  LucideNetwork,
+  LucidePhone,
+} from '@lucide/angular';
 
 import { Api } from '../../api/api';
 import { agentsRetrieve } from '../../api/fn/agents/agents-retrieve';
@@ -16,6 +25,12 @@ import { workdaysList } from '../../api/fn/workdays/workdays-list';
 import { workdaysSummary } from '../../api/fn/workdays/workdays-summary';
 import { duration } from '../../agent/history';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
+import { Avatar } from '../../shared/profile/avatar';
+import { Gauge, type GaugePart } from '../../shared/charts/gauge';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { type CalendarDay, DAY_TONES, MonthCalendar } from '../../shared/ui/month-calendar';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { attendanceRate } from '../statistics/statistics';
 import { ResponsiveTable } from '../../shared/ui/responsive-table';
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -42,152 +57,28 @@ function monthBounds(offset: number): { start: string; end: string; label: Date 
 /** Agent file (EF-26): month history, cumulative lateness, absences. The avatar flies in from the list. */
 @Component({
   selector: 'pq-agent-detail-page',
-  imports: [ResponsiveTable, DatePipe, RouterLink, CountUp, RevealOnScroll],
+  imports: [
+    Avatar,
+    CountUp,
+    DatePipe,
+    EmptyState,
+    Gauge,
+    LucideBriefcase,
+    LucideChevronLeft,
+    LucideChevronRight,
+    LucideMail,
+    LucideMapPin,
+    LucideNetwork,
+    LucidePhone,
+    MonthCalendar,
+    ResponsiveTable,
+    RevealOnScroll,
+    RouterLink,
+    Skeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <a class="back" routerLink="/app/agents">← Agents</a>
-    @if (agent.value(); as a) {
-      <header class="head">
-        <span class="avatar" [style.view-transition-name]="'agent-' + a.id"
-          >{{ a.first_names[0] }}{{ a.last_name[0] }}</span
-        >
-        <div>
-          <h1>{{ a.full_name }}</h1>
-          <p class="muted">
-            <span class="pq-mono">{{ a.employee_number }}</span> ·
-            {{ a.job_title || 'Fonction non renseignée' }} · {{ a.org_unit_name || 'Sans unité' }}
-          </p>
-        </div>
-      </header>
-    }
-    <div class="month-nav">
-      <button
-        type="button"
-        class="pq-btn pq-btn-icon"
-        (click)="offset.set(offset() - 1)"
-        aria-label="Mois précédent"
-      >
-        ‹
-      </button>
-      <strong>{{ period().label | date: 'MMMM y' }}</strong>
-      <button
-        type="button"
-        class="pq-btn pq-btn-icon"
-        (click)="offset.set(offset() + 1)"
-        [disabled]="offset() >= 0"
-        aria-label="Mois suivant"
-      >
-        ›
-      </button>
-    </div>
-    @if (summary.value(); as s) {
-      <div class="pq-stats stats">
-        <div class="pq-stat">
-          <strong class="is-ok" [pqCountUp]="s.present"></strong>
-          <small>jours présents</small>
-        </div>
-        <div class="pq-stat">
-          <strong [class.is-warn]="s.late_count" [pqCountUp]="s.late_count"></strong>
-          <small>retards · {{ span(s.late_minutes) }} cumulées</small>
-        </div>
-        <div class="pq-stat">
-          <strong [class.is-bad]="s.absences" [pqCountUp]="s.absences"></strong>
-          <small>absences ({{ s.justified_absences }} justifiées)</small>
-        </div>
-        <div class="pq-stat">
-          <strong [pqCountUp]="hours()"></strong>
-          <small>heures travaillées</small>
-        </div>
-      </div>
-    }
-    <section class="pq-card">
-      <table class="pq-table">
-        <thead>
-          <tr>
-            <th>Jour</th>
-            <th>Statut</th>
-            <th>Entrée</th>
-            <th>Sortie</th>
-            <th>Retard</th>
-            <th>Départ anticipé</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (d of days.value()?.results ?? []; track d.id; let i = $index) {
-            <tr pqRevealOnScroll [revealIndex]="i % 15">
-              <td>{{ d.date | date: 'EEE d' }}</td>
-              <td class="pq-corner">
-                <span class="pq-badge" [attr.data-status]="d.status">{{ labels[d.status] }}</span>
-              </td>
-              <td class="pq-mono">{{ (d.first_in | date: 'HH:mm') ?? '—' }}</td>
-              <td class="pq-mono">{{ (d.last_out | date: 'HH:mm') ?? '—' }}</td>
-              <td class="pq-mono">{{ d.late_minutes ? span(d.late_minutes) : '—' }}</td>
-              <td class="pq-mono">
-                {{ d.early_leave_minutes ? span(d.early_leave_minutes) : '—' }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-  `,
-  styles: `
-    .back {
-      color: var(--pq-text-muted);
-      text-decoration: none;
-    }
-    .head {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      margin: 16px 0;
-    }
-    .avatar {
-      display: grid;
-      place-items: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: var(--pq-accent-fill);
-      color: var(--pq-accent-contrast);
-      font: 700 1.2rem var(--pq-font-mono);
-    }
-    h1 {
-      margin: 0;
-      font: 700 var(--pq-text-xl) / 1.15 var(--pq-font-display);
-    }
-    .muted {
-      margin: 4px 0 0;
-      color: var(--pq-text-muted);
-    }
-    .stats {
-      margin-bottom: 16px;
-    }
-    .month-nav strong {
-      min-width: 9em;
-      text-align: center;
-    }
-    .month-nav {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      text-transform: capitalize;
-    }
-    [data-status='late'],
-    [data-status='incomplete'] {
-      background: var(--pq-warning-soft);
-      color: var(--pq-warning);
-    }
-    [data-status='absent'] {
-      background: color-mix(in srgb, var(--pq-danger) 14%, transparent);
-      color: var(--pq-danger);
-    }
-    [data-status='present'] {
-      background: color-mix(in srgb, var(--pq-success) 14%, transparent);
-      color: var(--pq-success);
-    }
-  `,
+  templateUrl: './agent-detail-page.html',
+  styleUrl: './agent-detail-page.css',
 })
 export class AgentDetailPage {
   private readonly api = inject(Api);
@@ -220,7 +111,45 @@ export class AgentDetailPage {
         end: params.end,
       }),
   });
-  protected readonly hours = computed(() =>
-    Math.round((this.summary.value()?.worked_minutes ?? 0) / 60),
+  protected readonly tones = DAY_TONES;
+  protected readonly rows = computed(() => (this.days.hasValue() ? this.days.value().results : []));
+  protected readonly calendar = computed<CalendarDay[]>(() =>
+    this.rows().map((d) => ({
+      date: d.date,
+      status: d.status,
+      label: [
+        STATUS_LABELS[d.status] ?? d.status,
+        d.late_minutes ? `${duration(d.late_minutes)} de retard` : '',
+        d.worked_minutes ? `${duration(d.worked_minutes)} travaillées` : '',
+      ]
+        .filter(Boolean)
+        .join(', '),
+    })),
   );
+  protected readonly gauge = computed<readonly GaugePart[]>(() => {
+    if (!this.summary.hasValue()) return [];
+    const s = this.summary.value();
+    return [
+      { value: s.present - s.late_count, tone: 'success' },
+      { value: s.late_count, tone: 'warning' },
+      { value: s.justified_absences, tone: 'pending' },
+      { value: s.absences, tone: 'danger' },
+    ];
+  });
+  protected readonly rate = computed(() =>
+    this.summary.hasValue() ? attendanceRate(this.summary.value()) : null,
+  );
+  protected readonly hours = computed(() =>
+    this.summary.hasValue() ? Math.round(this.summary.value().worked_minutes / 60) : 0,
+  );
+
+  /** A square of the calendar brings its line of the table into view. */
+  protected show(date: string): void {
+    const line = document.getElementById(`day-${date}`);
+    line?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    line?.animate(
+      [{ backgroundColor: 'var(--pq-accent-soft)' }, { backgroundColor: 'transparent' }],
+      { duration: 1400, easing: 'ease-out' },
+    );
+  }
 }
