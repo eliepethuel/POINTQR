@@ -23,6 +23,7 @@ import type { ControlMonthSignups } from '../../api/models/control-month-signups
 import { Session } from '../../core/auth/session';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { EChart } from '../../shared/charts/echart';
+import { Gauge, type GaugePart, type Tone } from '../../shared/charts/gauge';
 import { CountUp, RevealOnScroll } from '../../shared/motion';
 import { PageHeader } from '../../shared/ui/page-header';
 import { ConfirmService } from '../../shared/ui/confirm';
@@ -52,26 +53,47 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     RouterLink,
     PageHeader,
     EChart,
+    Gauge,
     CountUp,
     RevealOnScroll,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header [title]="'Bonjour ' + firstName()" eyebrow="PointQR Control Center">
-      <span class="live" [class.down]="!allHealthy()">
-        <span class="dot" aria-hidden="true"></span>
+      <span class="pq-badge" [attr.data-tone]="allHealthy() ? 'success' : 'danger'">
         {{ allHealthy() ? 'Production · opérationnelle' : 'Production · à surveiller' }}
       </span>
     </pq-page-header>
 
     @if (data.isLoading() && !data.hasValue()) {
-      <section class="pq-card"><pq-skeleton [rows]="8" /></section>
+      <div class="ghost pq-shimmer" aria-hidden="true"></div>
+      <section class="pq-card"><pq-skeleton [rows]="6" /></section>
     } @else if (data.error() && !data.hasValue()) {
       <p class="pq-error-text" role="alert">
         Vue d'ensemble indisponible.
         <button type="button" class="pq-btn pq-btn-sm" (click)="data.reload()">Réessayer</button>
       </p>
-    } @else if (data.value(); as d) {
+    } @else if (data.hasValue()) {
+      @let d = data.value();
+      <section class="pq-hero pulse" aria-label="État de la plateforme">
+        <div>
+          <p class="muted">Pointages aujourd'hui, toutes entreprises</p>
+          <strong class="big" [pqCountUp]="d.kpis.checkins_today"></strong>
+          <p class="muted">
+            {{ d.kpis.agents }} agents actifs dans {{ d.kpis.active_companies }} entreprises
+          </p>
+        </div>
+        <ul class="health">
+          @for (h of d.health; track h.key) {
+            <li [attr.data-tone]="h.ok ? 'success' : 'danger'">
+              <span class="module" aria-hidden="true"></span>
+              <span>{{ h.name }}</span>
+              <b>{{ h.ok ? 'Opérationnel' : 'Anomalie' }}</b>
+            </li>
+          }
+          <li class="muted at">Mesuré à {{ d.generated_at | date: 'HH:mm' }}</li>
+        </ul>
+      </section>
       <section class="pq-stats" aria-label="Indicateurs principaux">
         <a class="pq-stat" routerLink="/plateforme/entreprises">
           <strong [pqCountUp]="d.kpis.companies"></strong>
@@ -162,9 +184,12 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
         <section class="pq-card panel" pqRevealOnScroll>
           <header class="panel-head">
             <h2>Alertes</h2>
-            <span class="pq-badge" [class.pq-badge-danger]="dangerCount() > 0">{{
-              d.alerts.length
-            }}</span>
+            <span
+              class="pq-badge"
+              [class.pq-badge-danger]="dangerCount() > 0"
+              [class.pq-badge-success]="d.alerts.length === 0"
+              >{{ d.alerts.length }}</span
+            >
           </header>
           @if (d.alerts.length === 0) {
             <p class="muted empty">Rien à signaler : tout est sous contrôle.</p>
@@ -172,10 +197,12 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
             <ul class="alerts">
               @for (a of d.alerts; track a.key) {
                 <li
-                  [class]="'alert ' + a.level"
+                  class="alert"
+                  [attr.data-tone]="
+                    a.level === 'danger' ? 'danger' : a.level === 'warning' ? 'warning' : 'info'
+                  "
                   [class.done]="a.status === 'resolved' || a.status === 'ignored'"
                 >
-                  <span class="bar" aria-hidden="true"></span>
                   <div>
                     <strong>{{ a.title }}</strong>
                     <span class="muted">{{ a.detail }}</span>
@@ -208,7 +235,7 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
           }
         </section>
 
-        <section class="pq-card panel" pqRevealOnScroll>
+        <section class="pq-card panel wide" pqRevealOnScroll>
           <header class="panel-head"><h2>Activité récente</h2></header>
           @if (d.activity.length === 0) {
             <p class="muted empty">Aucune activité pour le moment.</p>
@@ -229,38 +256,19 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 
         <section class="pq-card panel" pqRevealOnScroll>
           <header class="panel-head"><h2>Abonnements</h2></header>
+          <pq-gauge class="gauge" [parts]="subscriptionParts()" [total]="totalSubscriptions()">
+            <strong [pqCountUp]="totalSubscriptions()"></strong>
+            <small>entreprises</small>
+          </pq-gauge>
           <ul class="bars">
             @for (s of d.subscriptions_by_status; track s.key) {
-              <li>
+              <li [attr.data-tone]="tones[s.key] ?? 'muted'">
+                <span class="module" aria-hidden="true"></span>
                 <span>{{ s.name }}</span>
-                <span class="track">
-                  <span [class]="'fill ' + s.key" [style.width.%]="share(s.companies)"></span>
-                </span>
-                <b class="pq-mono">{{ s.companies }}</b>
+                <b class="pq-num">{{ s.companies }}</b>
               </li>
             }
           </ul>
-        </section>
-
-        <section class="pq-card panel" pqRevealOnScroll>
-          <header class="panel-head">
-            <h2>État de la plateforme</h2>
-            <small class="muted">à {{ d.generated_at | date: 'HH:mm' }}</small>
-          </header>
-          <ul class="health">
-            @for (h of d.health; track h.key) {
-              <li>
-                <span class="dot" [class.down]="!h.ok" aria-hidden="true"></span>
-                {{ h.name }}
-                <b [class.ok]="h.ok" [class.bad]="!h.ok">{{
-                  h.ok ? 'Opérationnel' : 'Anomalie'
-                }}</b>
-              </li>
-            }
-          </ul>
-          <p class="foot muted">
-            {{ d.kpis.checkins_today }} pointage(s) aujourd'hui sur toute la plateforme.
-          </p>
         </section>
       </div>
     }
@@ -271,40 +279,36 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       display: grid;
       gap: 20px;
     }
-    .live {
-      display: inline-flex;
+    .ghost {
+      height: 170px;
+      border-radius: var(--pq-radius-xl);
+    }
+    .pulse {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
       align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--pq-border);
-      font-size: 0.8125rem;
-      color: var(--pq-text-muted);
+      gap: 24px 48px;
+      padding: clamp(20px, 3vw, 30px);
     }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--pq-success);
-      box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-success) 20%, transparent);
+    .pulse p {
+      margin: 0;
     }
-    .live.down .dot,
-    .dot.down {
-      background: var(--pq-danger);
-      box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-danger) 20%, transparent);
+    .big {
+      display: block;
+      margin: 4px 0;
+      font: 700 clamp(2.75rem, 6vw, 4rem) / 1 var(--pq-font-display);
+      letter-spacing: -0.04em;
+    }
+    .module {
+      flex: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 28%;
+      background: var(--tone);
     }
     .muted {
       color: var(--pq-text-muted);
       font-size: 0.8125rem;
-    }
-    .ok {
-      color: var(--pq-success);
-    }
-    .bad {
-      color: var(--pq-danger);
-    }
-    .warn {
-      color: var(--pq-warning);
     }
     .grid {
       display: grid;
@@ -358,13 +362,11 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
     }
     .alert {
       display: grid;
-      grid-template-columns: 4px minmax(0, 1fr);
-      row-gap: 8px;
-      gap: 12px;
-      align-items: center;
-      padding: 10px 12px 10px 0;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid color-mix(in srgb, var(--tone) 26%, transparent);
       border-radius: var(--pq-radius-sm);
-      background: color-mix(in srgb, var(--pq-text) 3%, transparent);
+      background: color-mix(in srgb, var(--tone) 7%, transparent);
     }
     .alert > div {
       min-width: 0;
@@ -380,7 +382,6 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       font-style: italic;
     }
     .alert .alert-actions {
-      grid-column: 2;
       display: flex;
       gap: 6px;
       align-items: center;
@@ -391,32 +392,44 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       padding-block: 0;
       font-size: var(--pq-text-sm);
     }
-    .alert .bar {
-      grid-row: 1 / span 2;
-      align-self: stretch;
-      border-radius: 0 4px 4px 0;
-      background: var(--pq-accent-fill);
-    }
-    .alert.warning .bar {
-      background: var(--pq-highlight-solid);
-    }
-    .alert.danger .bar {
-      background: var(--pq-danger);
-    }
     .timeline {
       display: grid;
-      gap: 10px;
-      max-height: 360px;
+      max-height: 380px;
       overflow-y: auto;
+      scrollbar-width: thin;
     }
     .timeline li {
+      position: relative;
       display: grid;
       grid-template-columns: 82px 1fr;
-      gap: 10px;
+      gap: 26px;
+      padding-bottom: 14px;
       font-size: 0.875rem;
+    }
+    .timeline li::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 91px;
+      width: 9px;
+      height: 9px;
+      border-radius: 28%;
+      background: var(--pq-accent);
+    }
+    .timeline li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 18px;
+      bottom: -1px;
+      left: 95px;
+      width: 1px;
+      background: var(--pq-border-strong);
     }
     .timeline li div {
       display: grid;
+    }
+    .timeline li.danger::before {
+      background: var(--pq-danger);
     }
     .timeline li.danger span {
       color: var(--pq-danger);
@@ -425,55 +438,32 @@ const MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
       font-size: 0.75rem;
       padding-top: 2px;
     }
-    .bars {
-      display: grid;
-      gap: 10px;
+    .gauge {
+      --gauge-size: 170px;
+      justify-self: center;
     }
-    .bars li {
-      display: grid;
-      grid-template-columns: minmax(90px, 130px) 1fr 36px;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.875rem;
-    }
-    .bars b {
-      text-align: right;
-    }
-    .track {
-      height: 8px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--pq-text) 8%, transparent);
-      overflow: hidden;
-    }
-    .fill {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      background: var(--pq-accent-fill);
-    }
-    .fill.active {
-      background: var(--pq-success);
-    }
-    .fill.grace,
-    .fill.trial {
-      background: var(--pq-highlight-solid);
-    }
-    .fill.read_only,
-    .fill.none {
-      background: var(--pq-danger);
-    }
+    .bars,
     .health {
       display: grid;
       gap: 10px;
+      font-size: 0.875rem;
     }
+    .bars li,
     .health li {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+    .bars b,
     .health b {
       margin-left: auto;
+    }
+    .health b {
+      color: var(--tone);
       font-size: 0.8125rem;
+    }
+    .health .at {
+      justify-content: flex-end;
     }
   `,
 })
@@ -487,6 +477,9 @@ export class ControlOverviewPage {
   protected readonly ranges: readonly Range[] = [6, 12];
   protected readonly range = signal<Range>(12);
   protected readonly data = resource({ loader: () => this.api.invoke(platformOverview) });
+  private readonly overview = computed(() =>
+    this.data.hasValue() ? this.data.value() : undefined,
+  );
   protected readonly canSupport = computed(() =>
     ['superadmin', 'support'].includes(this.session.platformRole()),
   );
@@ -495,21 +488,35 @@ export class ControlOverviewPage {
     return name.split(/\s+/)[0] || 'Administrateur';
   });
   protected readonly allHealthy = computed(
-    () => this.data.value()?.health.every((h) => h.ok) ?? true,
+    () => this.overview()?.health.every((h) => h.ok) ?? true,
   );
   protected readonly dangerCount = computed(
-    () => this.data.value()?.alerts.filter((a) => a.level === 'danger').length ?? 0,
+    () => this.overview()?.alerts.filter((a) => a.level === 'danger').length ?? 0,
   );
-  private readonly totalSubscriptions = computed(() =>
-    (this.data.value()?.subscriptions_by_status ?? []).reduce((n, s) => n + s.companies, 0),
+  protected readonly tones: Record<string, Tone> = {
+    active: 'success',
+    trial: 'pending',
+    grace: 'warning',
+    read_only: 'danger',
+    none: 'danger',
+  };
+  protected readonly subscriptionParts = computed<GaugePart[]>(() =>
+    (this.overview()?.subscriptions_by_status ?? []).map((s) => ({
+      label: s.name,
+      value: s.companies,
+      tone: this.tones[s.key] ?? 'muted',
+    })),
+  );
+  protected readonly totalSubscriptions = computed(() =>
+    (this.overview()?.subscriptions_by_status ?? []).reduce((n, s) => n + s.companies, 0),
   );
   protected readonly chartLabel = computed(() =>
-    this.data.value()?.finance
+    this.overview()?.finance
       ? `Revenus encaissés par mois sur ${this.range()} mois`
       : `Entreprises créées par mois sur ${this.range()} mois`,
   );
   protected readonly chart = computed<EChartsCoreOption>(() => {
-    const d = this.data.value();
+    const d = this.overview();
     if (!d) return {};
     const n = this.range();
     const { tooltip, category, value } = this.theme.base();
@@ -530,7 +537,7 @@ export class ControlOverviewPage {
             name: 'HT',
             type: 'bar',
             data: rows.map((r) => r.amount_ht),
-            itemStyle: { color: c.accent, borderRadius: [6, 6, 0, 0] },
+            itemStyle: { color: c.accent, borderRadius: [5, 5, 0, 0] },
           },
           {
             name: 'TTC encaissé',
@@ -552,7 +559,7 @@ export class ControlOverviewPage {
           name: 'Entreprises',
           type: 'bar',
           data: rows.map((r) => r.companies),
-          itemStyle: { color: c.accent, borderRadius: [6, 6, 0, 0] },
+          itemStyle: { color: c.accent, borderRadius: [5, 5, 0, 0] },
         },
       ],
     };
@@ -595,11 +602,6 @@ export class ControlOverviewPage {
     } catch (err) {
       this.toast.error(problemMessage(err));
     }
-  }
-
-  protected share(n: number): number {
-    const total = this.totalSubscriptions();
-    return total ? Math.max(4, (n * 100) / total) : 0;
   }
 }
 
