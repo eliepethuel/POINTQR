@@ -15,15 +15,18 @@ import type { OrgUnitKindEnum as KindEnum } from '../../api/models/org-unit-kind
 import type { OrgTreeNode } from '../../api/models/org-tree-node';
 import { Session } from '../../core/auth/session';
 import { problemMessage } from '../../core/http/problem';
+import { CountUp } from '../../shared/motion';
+import { Drawer } from '../../shared/ui/drawer';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ToastService } from '../../shared/ui/toast';
 import { OrgTree } from './org-tree';
 import { UnitInvite } from './unit-invite';
 
 @Component({
   selector: 'pq-org-page',
-  imports: [FormsModule, PageHeader, EmptyState, OrgTree, UnitInvite],
+  imports: [CountUp, Drawer, EmptyState, FormsModule, OrgTree, PageHeader, Skeleton, UnitInvite],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pq-page-header
@@ -38,8 +41,8 @@ import { UnitInvite } from './unit-invite';
       }
     </pq-page-header>
 
-    @if (adding()) {
-      <form class="pq-card form pq-pop-in" (ngSubmit)="create()">
+    <pq-drawer [open]="adding()" title="Nouvelle unité" (closed)="adding.set(false)">
+      <form class="form" (ngSubmit)="create()">
         <label class="pq-field"
           ><span class="pq-label">Nom</span>
           <input class="pq-input" name="name" required [(ngModel)]="name"
@@ -62,35 +65,55 @@ import { UnitInvite } from './unit-invite';
           </select></label
         >
         <div class="actions">
-          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="!name">Créer</button>
+          <button type="submit" class="pq-btn pq-btn-primary" [disabled]="!name || saving()">
+            Créer
+          </button>
           <button type="button" class="pq-btn pq-btn-ghost" (click)="adding.set(false)">
             Annuler
           </button>
         </div>
       </form>
-    }
+    </pq-drawer>
 
-    <section class="pq-card">
-      @if (tree.value(); as roots) {
-        @if (roots.length) {
-          <pq-org-tree [nodes]="roots" [canInvite]="canEdit()" (invite)="inviting.set($event)" />
-        } @else {
-          <pq-empty-state
-            title="Organigramme vide"
-            message="Créez la direction générale puis ses services."
-          />
-        }
-      }
-    </section>
+    @if (tree.error()) {
+      <section class="pq-card">
+        <pq-empty-state title="Organigramme indisponible" message="Réessayez dans un instant.">
+          <button type="button" class="pq-btn" (click)="tree.reload()">Réessayer</button>
+        </pq-empty-state>
+      </section>
+    } @else if (!tree.hasValue()) {
+      <section class="pq-card"><pq-skeleton [rows]="7" /></section>
+    } @else if (tree.value().length) {
+      @let c = counts();
+      <div class="pq-stats stats">
+        <div class="pq-stat">
+          <strong [pqCountUp]="c.direction"></strong><small>directions</small>
+        </div>
+        <div class="pq-stat"><strong [pqCountUp]="c.service"></strong><small>services</small></div>
+        <div class="pq-stat"><strong [pqCountUp]="c.team"></strong><small>équipes</small></div>
+        <div class="pq-stat">
+          <strong [pqCountUp]="c.agents"></strong><small>agents rattachés</small>
+        </div>
+      </div>
+      <pq-org-tree [nodes]="tree.value()" [canInvite]="canEdit()" (invite)="inviting.set($event)" />
+    } @else {
+      <section class="pq-card">
+        <pq-empty-state
+          title="Organigramme vide"
+          message="Créez la direction générale puis ses services."
+        />
+      </section>
+    }
 
     <pq-unit-invite [unit]="inviting()" (closed)="inviting.set(null)" />
   `,
   styles: `
     .form {
       display: grid;
-      gap: 12px;
+      gap: 14px;
+    }
+    .stats {
       margin-bottom: 16px;
-      max-width: 520px;
     }
     .actions {
       display: flex;
@@ -104,7 +127,20 @@ export class OrgPage {
   private readonly session = inject(Session);
   protected readonly canEdit = computed(() => this.session.hasRole('owner', 'admin'));
   protected readonly tree = resource({ loader: () => this.api.invoke(orgUnitsTree) });
+  protected readonly counts = computed(() => {
+    const total = { direction: 0, service: 0, team: 0, agents: 0 };
+    const visit = (nodes: readonly OrgTreeNode[]) => {
+      for (const node of nodes) {
+        if (node.kind in total) total[node.kind as 'direction' | 'service' | 'team'] += 1;
+        total.agents += node.agent_count;
+        visit((node.children ?? []) as unknown as OrgTreeNode[]);
+      }
+    };
+    visit(this.tree.hasValue() ? this.tree.value() : []);
+    return total;
+  });
   protected readonly adding = signal(false);
+  protected readonly saving = signal(false);
   /** Unit whose invitation link is open. */
   protected readonly inviting = signal<OrgTreeNode | null>(null);
   protected name = '';
@@ -119,11 +155,12 @@ export class OrgPage {
         walk((n.children ?? []) as unknown as OrgTreeNode[], depth + 1);
       }
     };
-    walk(this.tree.value() ?? [], 0);
+    walk(this.tree.hasValue() ? this.tree.value() : [], 0);
     return out;
   });
 
   protected async create(): Promise<void> {
+    this.saving.set(true);
     try {
       await this.api.invoke(orgUnitsCreate, {
         body: { name: this.name, kind: this.kind, parent: this.parent },
@@ -134,6 +171,8 @@ export class OrgPage {
       this.tree.reload();
     } catch (err) {
       this.toast.error(problemMessage(err));
+    } finally {
+      this.saving.set(false);
     }
   }
 }

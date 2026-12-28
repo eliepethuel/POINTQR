@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { LucideBuilding2, LucideChevronDown, LucideNetwork, LucideUsers } from '@lucide/angular';
 
 import type { OrgTreeNode } from '../../api/models/org-tree-node';
 
 /** Recursive, collapsible organisation tree; branches unfold with a staggered cascade. */
 @Component({
   selector: 'pq-org-tree',
+  imports: [LucideBuilding2, LucideChevronDown, LucideNetwork, LucideUsers],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="tree" [class.root]="depth() === 0">
@@ -19,13 +21,31 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
                 [attr.aria-expanded]="!isClosed(node.id)"
                 [attr.aria-label]="isClosed(node.id) ? 'Déplier' : 'Replier'"
               >
-                <span [class.closed]="isClosed(node.id)">▾</span>
+                <svg lucideChevronDown [size]="18" [class.closed]="isClosed(node.id)"></svg>
               </button>
             } @else if (branched()) {
               <span class="toggle-space"></span>
             }
-            <strong>{{ node.name }}</strong>
-            <span class="kind">{{ kindLabel[node.kind] ?? node.kind }}</span>
+            <span class="pq-tile" aria-hidden="true">
+              @switch (node.kind) {
+                @case ('direction') {
+                  <svg lucideBuilding2 [size]="18"></svg>
+                }
+                @case ('service') {
+                  <svg lucideNetwork [size]="18"></svg>
+                }
+                @default {
+                  <svg lucideUsers [size]="18"></svg>
+                }
+              }
+            </span>
+            <span class="names">
+              <strong>{{ node.name }}</strong>
+              <span class="kind"
+                >{{ kindLabel[node.kind] ?? node.kind
+                }}{{ node.manager_name ? ' · ' + node.manager_name : '' }}</span
+              >
+            </span>
             <span class="end">
               <span class="pq-badge"
                 >{{ node.agent_count }} {{ node.agent_count > 1 ? 'agents' : 'agent' }}</span
@@ -41,9 +61,6 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
                 </button>
               }
             </span>
-            @if (node.manager_name) {
-              <span class="manager">Responsable : {{ node.manager_name }}</span>
-            }
           </div>
           @if (hasChildren(node) && !isClosed(node.id)) {
             <pq-org-tree
@@ -59,43 +76,74 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
   `,
   styles: `
     .tree {
-      list-style: none;
+      display: grid;
+      gap: 8px;
       margin: 0;
-      padding-left: 22px;
-      border-left: 1px solid var(--pq-border);
+      padding: 0;
+      list-style: none;
     }
-    .tree.root {
-      padding-left: 0;
-      border-left: 0;
+    /* Branches: a line comes down from the parent and turns to each child. */
+    .tree:not(.root) {
+      margin: 8px 0 0 32px;
     }
     li {
+      position: relative;
       animation: branch var(--pq-dur-slow) var(--pq-ease-out-expo) both;
+    }
+    .tree:not(.root) > li::before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      left: -14px;
+      width: 14px;
+      height: 40px;
+      border: solid var(--pq-border-strong);
+      border-width: 0 0 1px 1px;
+      border-bottom-left-radius: 10px;
+    }
+    .tree:not(.root) > li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 24px;
+      bottom: -8px;
+      left: -14px;
+      width: 1px;
+      background: var(--pq-border-strong);
     }
     .node {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px 10px;
-      padding: 12px 4px;
-      border-bottom: 1px solid var(--pq-border);
+      gap: 8px 12px;
+      min-height: 64px;
+      padding: 10px 14px 10px 12px;
+      border: 1px solid var(--pq-border);
+      border-radius: var(--pq-radius);
+      background: var(--pq-card-quiet);
+      transition:
+        border-color var(--pq-dur-fast) ease,
+        background-color var(--pq-dur-fast) ease;
     }
-    .node strong::before {
-      content: '';
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin-right: 10px;
-      border-radius: 3px;
-      background: var(--pq-surface-2);
-      box-shadow: inset 0 0 0 1.5px var(--pq-text-muted);
+    .node:hover {
+      border-color: var(--pq-accent-line);
+      background: var(--pq-hover);
     }
-    .node[data-kind='direction'] strong::before {
-      background: var(--pq-accent-fill);
-      box-shadow: none;
+    .node[data-kind='service'] {
+      --tone: var(--pq-info);
     }
-    .node[data-kind='service'] strong::before {
-      background: var(--pq-accent-soft);
-      box-shadow: inset 0 0 0 1.5px var(--pq-accent-text);
+    .node[data-kind='team'] {
+      --tone: var(--pq-success);
+    }
+    .names {
+      flex: 1 1 140px;
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .kind {
+      color: var(--pq-text-muted);
+      font-size: var(--pq-text-sm);
     }
     .end {
       display: inline-flex;
@@ -103,33 +151,25 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
       gap: 10px;
       margin-left: auto;
     }
-    .manager {
-      flex-basis: 100%;
-      padding-left: 54px;
-    }
-    .kind {
-      font-size: var(--pq-text-xs);
-      color: var(--pq-text-muted);
-    }
-    .manager {
-      font-size: 0.8125rem;
-      color: var(--pq-text-muted);
-    }
     .toggle {
+      display: grid;
+      place-items: center;
       width: 36px;
       height: 36px;
       margin: -6px;
       border: 0;
       border-radius: var(--pq-radius-xs);
       background: transparent;
-      color: var(--pq-text);
+      color: var(--pq-text-muted);
       cursor: pointer;
     }
-    .toggle span {
-      display: inline-block;
-      transition: transform var(--pq-dur-base) var(--pq-ease-out-back);
+    .toggle:hover {
+      color: var(--pq-text);
     }
-    .toggle span.closed {
+    .toggle svg {
+      transition: transform var(--pq-dur-base) var(--pq-ease-out-expo);
+    }
+    .toggle svg.closed {
       transform: rotate(-90deg);
     }
     .toggle-space {
@@ -139,6 +179,18 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
       from {
         opacity: 0;
         transform: translateX(-10px);
+      }
+    }
+    @media (max-width: 600px) {
+      .tree:not(.root) {
+        margin-left: 18px;
+      }
+      .node {
+        padding: 10px;
+      }
+      .pq-tile,
+      .toggle-space {
+        display: none;
       }
     }
     @media (prefers-reduced-motion: reduce) {
