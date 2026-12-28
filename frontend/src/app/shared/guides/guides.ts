@@ -301,7 +301,10 @@ export const GUIDES: readonly Guide[] = [
       'Chaque agent qui s’inscrit apparaît « en attente », avec un matricule automatique (001, 002…).',
       'Validez-le dans Adhésions (voir le guide suivant).',
     ],
-    tips: ['Le lien est valable 30 jours, pour autant d’agents que nécessaire.'],
+    tips: [
+      'Pour placer les personnes directement dans un service : Organigramme, puis « Inviter » à côté du service.',
+      'Le lien est valable 30 jours, pour autant d’agents que nécessaire.',
+    ],
     link: { label: 'Agents', path: '/app/agents' },
     keywords: 'invitation lien whatsapp partager recruter',
   },

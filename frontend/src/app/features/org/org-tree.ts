@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
 import type { OrgTreeNode } from '../../api/models/org-tree-node';
 
@@ -26,13 +26,32 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
             }
             <strong>{{ node.name }}</strong>
             <span class="kind">{{ kindLabel[node.kind] ?? node.kind }}</span>
-            <span class="pq-badge">{{ node.agent_count }} agents</span>
+            <span class="end">
+              <span class="pq-badge"
+                >{{ node.agent_count }} {{ node.agent_count > 1 ? 'agents' : 'agent' }}</span
+              >
+              @if (canInvite()) {
+                <button
+                  type="button"
+                  class="pq-btn pq-btn-sm"
+                  [attr.aria-label]="'Inviter dans ' + node.name"
+                  (click)="invite.emit(node)"
+                >
+                  Inviter
+                </button>
+              }
+            </span>
             @if (node.manager_name) {
               <span class="manager">Responsable : {{ node.manager_name }}</span>
             }
           </div>
           @if (hasChildren(node) && !isClosed(node.id)) {
-            <pq-org-tree [nodes]="children(node)" [depth]="depth() + 1" />
+            <pq-org-tree
+              [nodes]="children(node)"
+              [depth]="depth() + 1"
+              [canInvite]="canInvite()"
+              (invite)="invite.emit($event)"
+            />
           }
         </li>
       }
@@ -78,7 +97,10 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
       background: var(--pq-accent-soft);
       box-shadow: inset 0 0 0 1.5px var(--pq-accent-text);
     }
-    .node .pq-badge {
+    .end {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
       margin-left: auto;
     }
     .manager {
@@ -129,6 +151,8 @@ import type { OrgTreeNode } from '../../api/models/org-tree-node';
 export class OrgTree {
   readonly nodes = input.required<readonly OrgTreeNode[]>();
   readonly depth = input(0);
+  readonly canInvite = input(false);
+  readonly invite = output<OrgTreeNode>();
   private readonly closed = signal<ReadonlySet<string>>(new Set());
   protected readonly kindLabel: Record<string, string> = {
     direction: 'Direction',

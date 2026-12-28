@@ -10,5 +10,6 @@ export interface JoinCodeRequest {
   email_domain?: string;
   label?: string;
   max_uses?: number | null;
+  org_unit?: string | null;
   site?: string | null;
 }

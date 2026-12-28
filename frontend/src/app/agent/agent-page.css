@@ -48,6 +48,12 @@
 .muted {
   color: var(--pq-text-muted);
 }
+.unit {
+  margin: 0;
+}
+.unit strong {
+  color: var(--pq-text);
+}
 .center {
   text-align: center;
 }
@@ -291,7 +297,8 @@ h2 {
   .agent {
     max-width: 860px;
   }
-  .hello {
+  .hello,
+  .unit {
     display: none;
   }
   .personal {

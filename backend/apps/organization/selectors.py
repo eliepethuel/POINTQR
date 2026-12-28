@@ -4,7 +4,7 @@ from collections import defaultdict
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Count, Exists, OuterRef, QuerySet, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Now
 
 from .models import Agent, Device, OrgUnit, Site
@@ -52,7 +52,12 @@ def unit_descendant_ids(unit_id: UUID) -> set[UUID]:
 
 
 def org_tree() -> list[dict[str, Any]]:
-    units = list(OrgUnit.objects.select_related("manager").annotate(agent_count=Count("agents")))
+    members = ~Q(agents__status__in=[Agent.Status.PENDING, Agent.Status.DELETED])
+    units = list(
+        OrgUnit.objects.select_related("manager")
+        .annotate(agent_count=Count("agents", filter=members))
+        .order_by("name")
+    )
     nodes: dict[UUID, dict[str, Any]] = {
         u.id: {
             "id": u.id,
