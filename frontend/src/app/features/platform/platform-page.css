@@ -110,14 +110,17 @@
 }
 .totals .pq-stat {
   border: 0;
-  background: none;
+  background: var(--pq-surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
+.totals .pq-stat:hover {
+  background: color-mix(in srgb, var(--pq-text) 4%, var(--pq-surface));
+}
 .totals .pq-stat[aria-pressed='true'] {
-  background: var(--pq-accent-soft);
+  background: color-mix(in srgb, var(--pq-accent-fill) 14%, var(--pq-surface));
 }
 .range + .range {
   margin-top: 28px;
