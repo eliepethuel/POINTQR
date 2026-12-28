@@ -10,7 +10,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideCircleQuestionMark, LucideTriangleAlert } from '@lucide/angular';
 
 export interface ConfirmOptions {
   readonly title: string;
@@ -56,18 +55,24 @@ export class ConfirmService {
 /** Single host, in the root component: a native modal dialog (focus kept inside, Escape closes). */
 @Component({
   selector: 'pq-confirm-host',
-  imports: [LucideCircleQuestionMark, LucideTriangleAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog aria-labelledby="pq-confirm-title" (close)="confirm.settle(null)">
       @if (shown(); as p) {
         <form method="dialog" (submit)="accept($event)">
           <span class="pq-tile" [attr.data-tone]="p.danger ? 'danger' : null" aria-hidden="true">
-            @if (p.danger) {
-              <svg lucideTriangleAlert [size]="20"></svg>
-            } @else {
-              <svg lucideCircleQuestionMark [size]="20"></svg>
-            }
+            <!-- Drawn here: this dialog is loaded with the first screen, the icon set is not. -->
+            <svg class="mark" viewBox="0 0 24 24" width="20" height="20">
+              @if (p.danger) {
+                <path
+                  d="M10.3 4 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0Z"
+                />
+                <path d="M12 9v4M12 17h.01" />
+              } @else {
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
+              }
+            </svg>
           </span>
           <h2 id="pq-confirm-title">{{ p.title }}</h2>
           @if (p.message) {
@@ -95,6 +100,13 @@ export class ConfirmService {
     </dialog>
   `,
   styles: `
+    .mark {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     dialog {
       width: min(440px, calc(100vw - 32px));
       max-height: calc(100dvh - 32px);
