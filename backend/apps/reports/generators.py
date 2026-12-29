@@ -28,6 +28,8 @@ INK = colors.HexColor("#0E0F1A")
 MUTED = colors.HexColor("#55576B")
 LATE_STATUSES = (WorkDay.Status.LATE, WorkDay.Status.LATE_JUSTIFIED)
 STATUS_FR = dict(WorkDay.Status.choices)
+# strftime("%a") follows the server locale: the sheet must stay in French everywhere.
+WEEKDAYS_FR = ("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
 
 
 @dataclass(slots=True)
@@ -352,7 +354,7 @@ def monthly_sheet_pdf(
             y -= 5 * mm
             wd = days.get((agent.id, day))
             pdf.setFillColor(MUTED if day.weekday() >= 5 else INK)
-            pdf.drawString(cols[0] * mm, y, day.strftime("%a %d/%m").capitalize())
+            pdf.drawString(cols[0] * mm, y, f"{WEEKDAYS_FR[day.weekday()]} {day:%d/%m}")
             if wd:
                 pdf.drawString(cols[1] * mm, y, STATUS_FR.get(wd.status, wd.status))
                 pdf.drawString(
