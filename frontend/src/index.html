@@ -111,20 +111,59 @@
       media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
     />
     <style>
-      /* First paint, before the application is there. Replaced by Angular. */
+      /* First paint, before the application is there. Removed with the first page (LoadFailure). */
       html {
         background: #0e0f1a;
       }
       .boot {
         position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #0e0f1a;
+        color: #f4f4fb;
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        text-align: center;
         animation: boot 0.24s 0.25s both;
       }
       .boot img {
         width: 104px;
         height: 104px;
+      }
+      .boot h1 {
+        margin: 24px 0 8px;
+        font-size: 22px;
+        line-height: 1.3;
+      }
+      .boot p {
+        max-width: 360px;
+        margin: 0 0 24px;
+        color: #b9bad0;
+      }
+      .boot button {
+        padding: 12px 24px;
+        border: 0;
+        border-radius: 12px;
+        background: #d4ff3a;
+        color: #0e0f1a;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .boot [hidden] {
+        display: none;
       }
       @keyframes boot {
         from {
@@ -134,9 +173,63 @@
     </style>
   </head>
   <body>
-    <pq-root
-      ><div class="boot"><img src="icons/mark.svg" alt="" /></div
-    ></pq-root>
-    <noscript>PointQR nécessite JavaScript.</noscript>
+    <pq-root></pq-root>
+    <div class="boot" id="boot">
+      <img src="icons/mark.svg" alt="" />
+      <noscript><p>PointQR a besoin de JavaScript : activez-le dans votre navigateur.</p></noscript>
+      <div id="boot-help" role="alert" hidden>
+        <h1 id="boot-title"></h1>
+        <p id="boot-text"></p>
+        <button type="button" id="boot-retry">Réessayer</button>
+      </div>
+    </div>
+    <script>
+      // Never a logo with no explanation. Written for very old browsers (ES5): it must run where
+      // the application cannot. Its hash enters the CSP at build time (nginx/csp-hashes.mjs).
+      (function () {
+        var tooOld = !Object.hasOwn || !window.CSSLayerBlockRule;
+        function say(title, text) {
+          if (!document.getElementById('boot')) return;
+          document.getElementById('boot-title').textContent = title;
+          document.getElementById('boot-text').textContent = text;
+          document.getElementById('boot-help').hidden = false;
+        }
+        function failed() {
+          if (tooOld) return;
+          clearTimeout(slow);
+          say(
+            'PointQR n’a pas pu démarrer',
+            'Vérifiez votre connexion Internet, puis réessayez. Si le problème continue, mettez à jour votre navigateur.',
+          );
+        }
+        var slow = setTimeout(function () {
+          if (tooOld) return;
+          say(
+            'Le chargement est plus long que prévu',
+            'Votre connexion semble lente. Patientez encore un peu, ou réessayez.',
+          );
+        }, 15000);
+        document.getElementById('boot-retry').onclick = function () {
+          location.reload();
+        };
+        // A file of the application that did not arrive, or that this browser cannot read.
+        window.addEventListener(
+          'error',
+          function (event) {
+            var file = (event.target && event.target.src) || event.filename || '';
+            if (/\.js(\?|$)/.test(file) && file.indexOf(location.host) > 0) failed();
+          },
+          true,
+        );
+        document.addEventListener('pq-boot-failed', failed);
+        if (tooOld) {
+          document.documentElement.setAttribute('data-too-old', '');
+          say(
+            'Votre navigateur est trop ancien',
+            'Mettez à jour Chrome, Safari ou Firefox, puis réessayez. Vous pouvez aussi ouvrir ce lien sur un appareil plus récent.',
+          );
+        }
+      })();
+    </script>
   </body>
 </html>
