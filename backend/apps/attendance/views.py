@@ -14,6 +14,7 @@ from apps.accounts.permissions import IsAdmin, role_permission
 from apps.kiosks.views import outcome_payload
 from apps.organization.models import Agent, Device, DeviceChangeRequest
 from apps.organization.services import bind_device
+from apps.schedules.selectors import schedule_for
 from apps.tenancy import lifecycle
 from common.crypto import b64url, decrypt
 from common.exceptions import DomainError
@@ -115,6 +116,7 @@ def _status(agent: Agent, company: Any, device_id: str | None = None) -> dict[st
     tz = services.tz_of(company)
     now = timezone.now()
     today = services.accepted_today(agent, now, tz)
+    schedule = schedule_for(agent, now.astimezone(tz).date())  # the one lateness counts from
     device = Device.objects.filter(agent=agent, is_active=True).first()
     digest = fingerprint_hash(device_id) if device_id else None
     bound = device is not None and (digest is None or device.fingerprint_hash == digest)
@@ -140,7 +142,7 @@ def _status(agent: Agent, company: Any, device_id: str | None = None) -> dict[st
         "site_name": agent.site.name if agent.site else None,
         "org_unit_name": agent.org_unit.name if agent.org_unit else None,
         "org_unit_kind": agent.org_unit.kind if agent.org_unit else None,
-        "schedule": str(agent.schedule) if agent.schedule else None,
+        "schedule": str(schedule) if schedule else None,
         "today": CheckInSerializer(today, many=True).data,
     }
 
