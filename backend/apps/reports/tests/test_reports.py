@@ -92,6 +92,29 @@ def test_R9_monthly_report_for_500_agents_under_30_seconds(company_x):
     assert pdf.startswith(b"%PDF") and pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page ") >= 1
 
 
+def test_the_monthly_sheet_names_the_days_in_french(company_x, monkeypatch):
+    drawn: list[str] = []
+
+    class RecordingCanvas(generators.Canvas):
+        def drawString(self, x, y, text, *args, **kwargs):
+            drawn.append(text)
+            super().drawString(x, y, text, *args, **kwargs)
+
+    monkeypatch.setattr(generators, "Canvas", RecordingCanvas)
+    factories.AgentFactory(company=company_x)
+    with tenant_context(company_x.id):
+        generators.monthly_sheet_pdf(company_x, date(2026, 11, 30), date(2026, 12, 6))
+    assert [text for text in drawn if text[-3:] in ("/11", "/12")] == [
+        "Lun 30/11",
+        "Mar 01/12",
+        "Mer 02/12",
+        "Jeu 03/12",
+        "Ven 04/12",
+        "Sam 05/12",
+        "Dim 06/12",
+    ]
+
+
 def test_report_job_runs_in_background_and_gives_a_signed_link(
     hr_x, company_x, client, django_capture_on_commit_callbacks
 ):
