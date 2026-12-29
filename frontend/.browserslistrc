@@ -1,0 +1,8 @@
+# Oldest browsers the application runs in. Below: a clear message (src/index.html).
+# The floor is CSS cascade layers (Tailwind 4): Android 6+ with its last Chrome, iPhone 6s+ on iOS 15.4+.
+Chrome >= 99
+ChromeAndroid >= 99
+Edge >= 99
+Firefox >= 97
+Safari >= 15.4
+iOS >= 15.4
