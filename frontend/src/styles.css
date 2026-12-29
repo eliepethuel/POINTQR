@@ -5,6 +5,7 @@
 @import './styles/tokens.css';
 @import './styles/effects.css';
 @import './styles/components.css';
+@import './styles/old-browsers.css';
 @import 'leaflet/dist/leaflet.css';
 
 @theme inline {

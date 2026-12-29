@@ -1,0 +1,64 @@
+/*
+ * Browsers without color-mix() (Chrome 99-110, Safari 15.4-16.1): the build falls back to the full
+ * colour, which turns the light tints into solid blocks and hides the text written on them. Same
+ * tints, written out with the PointQR colours. Recent browsers skip this whole file.
+ */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  :root {
+    --pq-accent-fill: #6d51e0;
+    --pq-accent-text: #ae9bff;
+    --pq-accent-soft: rgb(124 92 255 / 0.16);
+    --pq-accent-line: rgb(124 92 255 / 0.45);
+    --pq-highlight-soft: rgb(212 255 58 / 0.14);
+    --pq-success-soft: rgb(61 220 151 / 0.14);
+    --pq-danger-soft: rgb(255 116 87 / 0.14);
+    --pq-warning-soft: rgb(255 181 71 / 0.14);
+    --pq-info-soft: rgb(95 184 255 / 0.14);
+    --pq-pending-soft: rgb(185 173 255 / 0.13);
+    --pq-hero:
+      radial-gradient(120% 160% at 0% 0%, rgb(124 92 255 / 0.34), transparent 58%),
+      linear-gradient(160deg, #22213d, #151726 70%);
+    --pq-glow-1: rgb(124 92 255 / 0.17);
+    --pq-glow-2: rgb(95 184 255 / 0.07);
+  }
+  :root[data-theme='light'] {
+    --pq-accent-fill: #5d3fe0;
+    --pq-accent-text: #553acc;
+    --pq-accent-soft: rgb(106 72 255 / 0.1);
+    --pq-accent-line: rgb(106 72 255 / 0.45);
+    --pq-highlight: #556617;
+    --pq-highlight-soft: rgb(212 255 58 / 0.38);
+    --pq-success-soft: rgb(10 112 73 / 0.14);
+    --pq-danger-soft: rgb(184 50 19 / 0.14);
+    --pq-warning-soft: rgb(138 82 0 / 0.14);
+    --pq-info-soft: rgb(10 99 156 / 0.14);
+    --pq-pending-soft: rgb(90 69 196 / 0.13);
+    --pq-hero:
+      radial-gradient(120% 160% at 0% 0%, rgb(106 72 255 / 0.17), transparent 60%),
+      linear-gradient(160deg, #ffffff, #f7f6ff 70%);
+    --pq-glow-1: rgb(106 72 255 / 0.12);
+    --pq-glow-2: rgb(10 99 156 / 0.07);
+  }
+  :root[data-space='console'] {
+    --pq-hero:
+      radial-gradient(110% 150% at 0% 0%, rgb(212 255 58 / 0.11), transparent 55%),
+      linear-gradient(160deg, #1d2024, #121417 70%);
+    --pq-glow-1: rgb(212 255 58 / 0.05);
+    --pq-glow-2: rgb(124 92 255 / 0.08);
+  }
+  :root[data-space='console'][data-theme='light'] {
+    --pq-hero: linear-gradient(160deg, #ffffff, #f3f7e4 90%);
+    --pq-glow-1: rgb(212 255 58 / 0.16);
+  }
+
+  .pq-tile,
+  .pq-badge[data-tone] {
+    background: var(--pq-hover);
+  }
+  .pq-btn-soft:hover:not(:disabled) {
+    background-color: var(--pq-accent-soft);
+  }
+  .pq-btn-approve:hover:not(:disabled) {
+    background-color: var(--pq-success-soft);
+  }
+}
