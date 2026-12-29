@@ -1,16 +1,31 @@
-"""Which schedule applies to an agent on a given day (rotation → exception → default)."""
+"""Which schedule applies to an agent on a given day (rotation → exception → own → company)."""
 
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from apps.attendance.rules import NIGHT_SHIFT_CUTOFF, DaySchedule, day_schedule_from, work_date_for
 from apps.organization.models import Agent
 
 from .models import PublicHoliday, Schedule, ScheduleAssignment, ScheduleException
+
+
+def company_schedule() -> Schedule | None:
+    """The usual schedule of the current company: the one most active agents follow.
+
+    It applies to whoever has none of their own (an administrator who enabled « Mon pointage »,
+    an imported agent): without it their days would count as days off, never late nor absent.
+    """
+    return (
+        Schedule.objects.annotate(
+            followers=Count("agents", filter=Q(agents__status=Agent.Status.ACTIVE))
+        )
+        .order_by("-followers", "created_at", "id")
+        .first()
+    )
 
 
 def schedule_for(agent: Agent, day: date) -> Schedule | None:
@@ -31,7 +46,7 @@ def schedule_for(agent: Agent, day: date) -> Schedule | None:
     )
     if exception is not None:
         return exception.schedule
-    return agent.schedule
+    return agent.schedule or company_schedule()
 
 
 def _reaches_next_morning(agent: Agent, day: date) -> bool:
@@ -68,7 +83,7 @@ def work_window(agent: Agent, day: date, tz: ZoneInfo) -> tuple[datetime, dateti
 
 
 def schedules_for(agents: Iterable[Agent], day: date) -> dict[Any, Schedule | None]:
-    """``schedule_for`` for many agents in two queries (dashboard of a whole company)."""
+    """``schedule_for`` for many agents in a few queries (dashboard of a whole company)."""
     agent_list = list(agents)
     assigned: dict[Any, Schedule] = {}
     rows = (
@@ -85,6 +100,7 @@ def schedules_for(agents: Iterable[Agent], day: date) -> dict[Any, Schedule | No
         .select_related("schedule")
         .order_by("org_unit_id")  # same priority as schedule_for: unit-specific first
     )
+    usual = company_schedule() if any(a.schedule_id is None for a in agent_list) else None
     result: dict[Any, Schedule | None] = {}
     for agent in agent_list:
         if agent.id in assigned:
@@ -93,7 +109,7 @@ def schedules_for(agents: Iterable[Agent], day: date) -> dict[Any, Schedule | No
         exception = next(
             (e for e in exceptions if e.org_unit_id in (None, agent.org_unit_id)), None
         )
-        result[agent.id] = exception.schedule if exception is not None else agent.schedule
+        result[agent.id] = exception.schedule if exception is not None else agent.schedule or usual
     return result
 
 
