@@ -6,4 +6,10 @@ import { App } from './app/app';
 
 registerLocaleData(localeFr);
 
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+// Too old for the application: index.html already says so, an unstyled page would hide it.
+if (!document.documentElement.hasAttribute('data-too-old')) {
+  bootstrapApplication(App, appConfig).catch((err) => {
+    console.error(err);
+    document.dispatchEvent(new Event('pq-boot-failed'));
+  });
+}

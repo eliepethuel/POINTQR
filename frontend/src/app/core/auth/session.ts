@@ -17,6 +17,8 @@ import type { Me } from '../../api/models/me';
 import type { RoleEnum } from '../../api/models/role-enum';
 
 const COMPANY_CODE_KEY = 'pq.companyCode';
+/** At start-up, how long a protected page waits for the server before going on without a session. */
+export const RESTORE_WAIT_MS = 8_000;
 
 export type Role = RoleEnum;
 export type LoginStep =
@@ -42,7 +44,6 @@ export class Session {
 
   private readonly accessToken = signal<string | null>(null);
   readonly user = signal<Me | null>(null);
-  readonly ready = signal(false);
 
   readonly isAuthenticated = computed(() => this.user() !== null);
   readonly roles = computed<readonly Role[]>(() => this.user()?.roles ?? []);
@@ -55,6 +56,9 @@ export class Session {
   readonly supportEndsAt = computed(() => this.user()?.support_ends_at ?? null);
 
   private refreshing: Promise<boolean> | null = null;
+  private restoring: Promise<void> | null = null;
+  /** Counts the sign-ins: a refresh sent before one of them must not undo it when it answers. */
+  private signIns = 0;
 
   /** The last silent refresh got no answer from the server: no network, not a closed session. */
   readonly unreachable = signal(false);
@@ -132,6 +136,7 @@ export class Session {
    */
   async startSupport(token: string): Promise<void> {
     this.supportMode = true;
+    this.signIns++;
     this.accessToken.set(token);
     try {
       this.user.set(await this.api.invoke(authMe));
@@ -161,14 +166,17 @@ export class Session {
       this.clear();
       return Promise.resolve(false);
     }
+    const signIns = this.signIns;
     this.refreshing ??= this.api
       .invoke(authRefresh)
       .then((res) => {
         this.unreachable.set(false);
+        if (signIns !== this.signIns) return this.isAuthenticated();
         this.handle(res);
         return true;
       })
       .catch((error: unknown) => {
+        if (signIns !== this.signIns) return this.isAuthenticated();
         this.unreachable.set(noAnswer(error));
         this.clear();
         return false;
@@ -179,13 +187,24 @@ export class Session {
     return this.refreshing;
   }
 
-  /** Called once at start-up: restores the session from the refresh cookie when present. */
-  async restore(): Promise<void> {
-    try {
-      await this.refresh();
-    } finally {
-      this.ready.set(true);
-    }
+  /**
+   * Restores the session from the refresh cookie, once. Started with the application, awaited by
+   * the guards only: public pages show at once. A silent server is not waited for forever; the
+   * request is left running (cutting it could lose the rotated cookie) and still counts if it
+   * answers later.
+   */
+  restore(): Promise<void> {
+    this.restoring ??= new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.unreachable.set(true);
+        resolve();
+      }, RESTORE_WAIT_MS);
+      void this.refresh().then(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+    return this.restoring;
   }
 
   private readonly beforeLogout = new Set<() => Promise<unknown>>();
@@ -213,6 +232,8 @@ export class Session {
 
   private handle(res: AuthResponse): LoginStep {
     if (res.step === 'authenticated' && res.access && res.user) {
+      this.signIns++;
+      this.unreachable.set(false);
       this.accessToken.set(res.access);
       this.user.set(res.user);
       return { kind: 'authenticated' };

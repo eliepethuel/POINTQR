@@ -11,6 +11,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
   withViewTransitions,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -23,6 +24,7 @@ import { kioskInterceptor } from './kiosk/kiosk-interceptor';
 import { Session } from './core/auth/session';
 import { PwaInstall } from './core/pwa/pwa-install';
 import { ThemeService } from './core/theme/theme';
+import { LoadFailure } from './core/routing/load-failure';
 import { MotionService } from './shared/motion/motion-service';
 
 export const appConfig: ApplicationConfig = {
@@ -51,15 +53,17 @@ export const appConfig: ApplicationConfig = {
           if (inject(MotionService).reduced()) transition.skipTransition();
         },
       }),
+      withNavigationErrorHandler((error) => inject(LoadFailure).report(error)),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
-    // Restore the session from the HttpOnly refresh cookie before the first navigation.
+    // Restore the session from the HttpOnly refresh cookie. Not awaited here: the guards of the
+    // protected pages wait for it, the public pages must show even when the API is silent.
     provideAppInitializer(() => {
       inject(ThemeService);
       inject(ButtonFeedback);
       // Listen for the browser's install prompt before any page asks for it (EF-57).
       inject(PwaInstall);
-      return inject(Session).restore();
+      void inject(Session).restore();
     }),
   ],
 };
