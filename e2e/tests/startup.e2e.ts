@@ -5,11 +5,13 @@ import { expect, test } from '@playwright/test';
 test.use({ serviceWorkers: 'block' });
 
 const headline = 'Le pointage qui ne ment pas.';
+/** The development server builds the page at its first opening: longer than in production. */
+const first = { timeout: 30_000 };
 
 test('la page d’accueil s’affiche même si l’API ne répond pas', async ({ page }) => {
   await page.route('**/api/**', () => undefined);
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline, first);
   await expect(page.locator('#boot')).toHaveCount(0);
 });
 
@@ -26,7 +28,7 @@ test('un fichier principal perdu affiche un message et « Réessayer » relance'
   await expect(page.getByRole('alert')).toContainText('PointQR n’a pas pu démarrer');
   await page.unrouteAll();
   await page.getByRole('button', { name: 'Réessayer' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline, first);
 });
 
 test('une page dont les fichiers manquent affiche un message et « Réessayer » relance', async ({
@@ -35,10 +37,10 @@ test('une page dont les fichiers manquent affiche un message et « Réessayer »
   await page.route(/\/chunk-[^/]*\.js/, (route) => route.abort());
   await page.goto('/');
   // Development server: shared chunks are loaded by main.js itself, the first message answers.
-  await expect(page.getByRole('alert')).toContainText(/n’a pas pu (se charger|démarrer)/);
+  await expect(page.getByRole('alert')).toContainText(/n’a pas pu (se charger|démarrer)/, first);
   await page.unrouteAll();
   await page.getByRole('button', { name: 'Réessayer' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline, first);
 });
 
 test('un navigateur trop ancien reçoit une explication', async ({ page }) => {
@@ -56,6 +58,6 @@ test('un chargement très lent est expliqué, puis la page s’affiche', async (
   });
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.getByRole('alert')).toContainText('plus long que prévu', { timeout: 17_000 });
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(headline, first);
   await expect(page.locator('#boot')).toHaveCount(0);
 });
