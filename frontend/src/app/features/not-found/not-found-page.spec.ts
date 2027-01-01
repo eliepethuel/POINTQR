@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
 import { Session } from '../../core/auth/session';
@@ -47,13 +46,5 @@ describe('NotFoundPage', () => {
     const { el } = render({}, ['owner'], true);
     expect(el.querySelector('header')).toBeNull();
     expect(el.querySelector('[role="main"]')).toBeNull();
-  });
-
-  it('is hidden from search engines only while it is shown', () => {
-    const { fixture } = render(null);
-    const meta = TestBed.inject(Meta);
-    expect(meta.getTag('name="robots"')?.content).toBe('noindex');
-    fixture.destroy();
-    expect(meta.getTag('name="robots"')).toBeNull();
   });
 });

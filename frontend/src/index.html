@@ -9,6 +9,20 @@
       name="description"
       content="Pointage par QR code dynamique, horodaté par le serveur, sans biométrie. Pour les administrations et entreprises de Côte d'Ivoire."
     />
+    <!-- Private until a public page says otherwise (core/seo/seo-strategy.ts). The share card is the
+         one of the links sent by e-mail or WhatsApp: invitations, activation. -->
+    <meta name="robots" content="noindex" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PointQR" />
+    <meta property="og:title" content="PointQR — Le pointage qui ne ment pas." />
+    <meta
+      property="og:description"
+      content="Pointage par QR code dynamique, horodaté par le serveur, sans biométrie."
+    />
+    <meta property="og:image" content="https://pointqr.tech/og/pointqr.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0E0F1A" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
@@ -110,6 +124,14 @@
       href="splash/2048x2732.png"
       media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
     />
+    <script>
+      // The theme chosen on this device, before the first paint (core/theme/theme.ts).
+      try {
+        if (localStorage.getItem('pq.theme') === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    </script>
     <style>
       /* First paint, before the application is there. Removed with the first page (LoadFailure). */
       html {
@@ -185,7 +207,7 @@
     </div>
     <script>
       // Never a logo with no explanation. Written for very old browsers (ES5): it must run where
-      // the application cannot. Its hash enters the CSP at build time (nginx/csp-hashes.mjs).
+      // the application cannot. Its hash enters the CSP at build time (nginx/security-headers.mjs).
       (function () {
         var tooOld = !Object.hasOwn || !window.CSSLayerBlockRule;
         function say(title, text) {
@@ -209,9 +231,13 @@
             'Votre connexion semble lente. Patientez encore un peu, ou réessayez.',
           );
         }, 15000);
-        document.getElementById('boot-retry').onclick = function () {
-          location.reload();
-        };
+        // The prerendered pages have no splash screen: they are readable as they arrive.
+        var retry = document.getElementById('boot-retry');
+        if (retry) {
+          retry.onclick = function () {
+            location.reload();
+          };
+        }
         // A file of the application that did not arrive, or that this browser cannot read.
         window.addEventListener(
           'error',
