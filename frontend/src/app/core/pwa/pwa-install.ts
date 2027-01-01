@@ -33,6 +33,7 @@ export class PwaInstall {
   );
 
   constructor() {
+    if (typeof window === 'undefined') return; // prerendering
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       this.prompt.set(event as InstallPromptEvent);
@@ -55,6 +56,7 @@ export class PwaInstall {
   }
 
   private static runsInstalled(): boolean {
+    if (typeof window === 'undefined') return false;
     const standalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
     return standalone || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   }

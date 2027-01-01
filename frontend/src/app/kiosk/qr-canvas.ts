@@ -98,6 +98,7 @@ export class QrCanvas {
   }
 
   private draw(text: string): void {
+    if (typeof window === 'undefined') return; // prerendering: no canvas
     // Level L: a code shown on a screen is never damaged, and the lower density matters. At
     // level M our ~110-character tokens need a version 7 QR that ZXing failed to read for
     // whole 30 s windows; level L gives versions 5-6 with larger modules, all read.

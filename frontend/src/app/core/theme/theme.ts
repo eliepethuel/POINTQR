@@ -17,6 +17,7 @@ export class ThemeService {
   constructor() {
     effect(() => {
       const root = this.document.documentElement;
+      if (!root.dataset) return; // prerendering: the theme of the visitor is not known yet
       root.dataset['theme'] = this.mode();
       this.document
         .querySelector('meta[name="theme-color"]')

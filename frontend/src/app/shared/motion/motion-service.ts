@@ -68,6 +68,7 @@ export class MotionService {
     // Styles adapt to the screen too (styles/effects.css: distances, durations, heavy effects).
     effect(() => {
       const root = this.document.documentElement;
+      if (!root.dataset) return; // prerendering: the screen of the visitor is not known yet
       root.dataset['device'] = this.device();
       if (this.lite()) root.setAttribute('data-motion-lite', '');
       else root.removeAttribute('data-motion-lite');
