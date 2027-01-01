@@ -18,6 +18,7 @@ import type { Offer } from '../../api/models/offer';
 import type { OfferRangeEnum } from '../../api/models/offer-range-enum';
 import type { SignupRequest } from '../../api/models/signup-request';
 import { platformPublicStatus } from '../../api/fn/platform-status/platform-public-status';
+import { track } from '../../core/analytics/track';
 import { problemMessage } from '../../core/http/problem';
 import { capacityOf, priceOf } from '../../shared/offers';
 import { PasswordRule, passwordAccepted } from '../../shared/ui/password-rule';
@@ -134,6 +135,7 @@ export class SignupPage {
   protected next(): void {
     this.error.set(null);
     this.step.set(1);
+    track('sign_up_start');
   }
 
   protected async submit(): Promise<void> {
@@ -156,6 +158,7 @@ export class SignupPage {
           expected_agents: this.agents() ?? 0,
         },
       });
+      if (this.step() !== 'sent') track('sign_up_sent');
       this.step.set('sent');
     } catch (err) {
       this.error.set(problemMessage(err, 'Inscription impossible pour le moment.'));
