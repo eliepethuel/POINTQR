@@ -178,7 +178,18 @@ def test_the_chosen_reports_leave_in_one_email(company_x):
     assert len(mail.outbox) == 1
     names = [attachment[0] for attachment in mail.outbox[0].attachments]
     assert [name.rsplit(".", 1)[1] for name in names] == ["xlsx", "pdf", "xlsx", "csv"]
+    assert [name.split("_", 1)[0] for name in names] == [
+        "ponctualite",
+        "feuille-de-presence",
+        "elements-de-paie",
+        "pointages",
+    ]
+    assert all(name.rsplit(".", 1)[0].endswith("_2026-11-01_au_2026-11-30") for name in names)
     assert "4 rapports" in mail.outbox[0].subject
+
+
+def test_every_report_kind_has_a_french_file_name():
+    assert set(tasks.FILE_LABELS) == set(ReportJob.Kind.values) == set(tasks.BUILDERS)
 
 
 def test_a_failed_report_does_not_hold_back_the_others(company_x, monkeypatch):
