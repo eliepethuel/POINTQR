@@ -1,3 +1,5 @@
+import { MEASUREMENT_ID } from '../../core/analytics/config';
+
 /** A paragraph, a bullet list or a table: the only shapes a legal text needs. */
 export type Block =
   | string
@@ -271,6 +273,9 @@ export const PRIVACY: readonly Section[] = [
             'Acheminement des notifications, chiffrées, si vous les activez',
           ],
           ['OpenStreetMap', 'Affichage des cartes dans l’espace d’administration'],
+          ...(MEASUREMENT_ID
+            ? [['Google Analytics', 'Audience des pages publiques, si vous l’acceptez']]
+            : []),
         ],
       },
     ],
@@ -325,8 +330,20 @@ export const PRIVACY: readonly Section[] = [
   {
     title: 'Cookies et stockage local',
     blocks: [
-      'PointQR n’utilise ni cookie publicitaire, ni outil de mesure d’audience tiers. Un seul ' +
-        'cookie, indispensable, maintient votre session ouverte.',
+      ...(MEASUREMENT_ID
+        ? [
+            'PointQR n’utilise aucun cookie publicitaire. Un cookie indispensable maintient votre ' +
+              'session ouverte.',
+            'Si vous l’acceptez, Google Analytics mesure l’audience des pages publiques du site : ' +
+              'pages vues, provenance et clics sur les boutons d’inscription et de contact. Il ' +
+              'dépose des cookies « _ga » et n’est jamais actif dans l’espace de travail ni sur ' +
+              'les bornes. Votre choix est redemandé après six mois et se modifie à tout moment ' +
+              'avec « Mesure d’audience », en bas de page.',
+          ]
+        : [
+            'PointQR n’utilise ni cookie publicitaire, ni outil de mesure d’audience tiers. Un ' +
+              'seul cookie, indispensable, maintient votre session ouverte.',
+          ]),
       'Votre navigateur conserve aussi quelques informations utiles au fonctionnement : thème ' +
         'd’affichage, code entreprise, identifiant de l’appareil et pointages en attente ' +
         'd’envoi sur les bornes.',
