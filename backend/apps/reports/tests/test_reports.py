@@ -188,6 +188,19 @@ def test_the_chosen_reports_leave_in_one_email(company_x):
     assert "4 rapports" in mail.outbox[0].subject
 
 
+def test_the_excel_titles_and_names_are_readable():
+    name = "KOUASSI-N'GUESSAN Marie-Antoinette"
+    title = "Heures supplémentaires validées"
+    sheet = load_workbook(io.BytesIO(generators._sheet("Paie", ["Agent", title], [[name, 0]])))[
+        "Paie"
+    ]
+    font = sheet["B1"].font
+    assert (sheet["B1"].value, font.name, font.sz) == (title, "Calibri", 11)
+    assert sheet.row_dimensions[1].height >= 30
+    assert sheet.column_dimensions["A"].width > len(name)
+    assert sheet.column_dimensions["B"].width * 2 > len(title)
+
+
 def test_every_report_kind_has_a_french_file_name():
     assert set(tasks.FILE_LABELS) == set(ReportJob.Kind.values) == set(tasks.BUILDERS)
 
