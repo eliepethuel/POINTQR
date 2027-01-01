@@ -91,6 +91,10 @@ jobs:
         run: |
           npm run api:generate
           git diff --exit-code src/app/api
+      - name: Articles and sitemap are up to date
+        run: |
+          npm run content
+          git diff --exit-code src/app/site/blog/generated public/sitemap.xml
       - name: Lint and format
         run: npm run lint && npm run format:check
       - name: Types
@@ -99,6 +103,8 @@ jobs:
         run: npm test -- --watch=false
       - name: Build
         run: npm run build
+      - name: Titles, descriptions, addresses, structured data, sitemap
+        run: npm run check:seo
 
   docker:
     # Phase 6 (ADR-0014): build the images, start the whole stack, smoke-test it.
