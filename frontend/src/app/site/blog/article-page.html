@@ -1,0 +1,70 @@
+@let a = article();
+<pq-site-header />
+
+<main>
+  <article>
+    <header>
+      <pq-breadcrumb [label]="a.seo.label" [inBlog]="true" />
+      <h1>{{ a.seo.label }}</h1>
+      <p class="lead">{{ a.excerpt }}</p>
+      <p class="meta">
+        Équipe PointQR ·
+        <time [attr.datetime]="a.seo.published">{{ a.seo.published | date: 'd MMMM y' }}</time>
+        @if (a.seo.updated !== a.seo.published) {
+          · mis à jour le
+          <time [attr.datetime]="a.seo.updated">{{ a.seo.updated | date: 'd MMMM y' }}</time>
+        }
+        · {{ a.minutes }} min de lecture
+      </p>
+    </header>
+
+    <div class="columns">
+      <nav class="toc" aria-labelledby="toc-title">
+        <p id="toc-title">Dans cet article</p>
+        <ol>
+          @for (item of body().toc; track item.id) {
+            <li>
+              <a [routerLink]="'/blog/' + a.slug" [fragment]="item.id">{{ item.title }}</a>
+            </li>
+          }
+        </ol>
+      </nav>
+
+      <div class="text">
+        @for (part of parts(); track $index) {
+          @if (part.shot; as shot) {
+            <pq-screen-shot [shot]="shot" />
+          } @else {
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+            <div [innerHTML]="part.html" (click)="follow($event)"></div>
+          }
+        }
+      </div>
+    </div>
+  </article>
+
+  <aside class="end" aria-labelledby="end-title">
+    <h2 id="end-title">Essayez avec votre équipe</h2>
+    <p>14 jours d’essai complet, sans carte bancaire. Gratuit ensuite jusqu’à 5 employés.</p>
+    <div class="ctas">
+      <a class="pq-btn pq-btn-highlight big" routerLink="/inscription">Créer mon entreprise</a>
+      <a class="pq-btn big" routerLink="/contact" [queryParams]="{ sujet: 'demo' }"
+        >Demander une démonstration</a
+      >
+    </div>
+  </aside>
+
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">À lire ensuite</h2>
+    <ul>
+      @for (other of related(); track other.slug) {
+        <li>
+          <a [routerLink]="'/blog/' + other.slug">{{ other.seo.label }}</a>
+          <p>{{ other.excerpt }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+</main>
+
+<pq-site-footer />

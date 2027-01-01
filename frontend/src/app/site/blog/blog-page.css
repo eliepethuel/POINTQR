@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+main {
+  padding: clamp(20px, 3vw, 40px) max(clamp(16px, 5vw, 64px), calc((100% - 1240px) / 2))
+    clamp(56px, 8vw, 110px);
+}
+h1,
+h2 {
+  font-family: var(--pq-font-display);
+  font-weight: 700;
+  text-wrap: balance;
+}
+h1 {
+  /* em, not ch: the same width before and after the font arrives. */
+  max-width: 11.7em;
+  margin: 24px 0 0;
+  font-size: clamp(2.1rem, 4.6vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+p {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--pq-text-muted);
+  text-wrap: pretty;
+}
+.lead {
+  max-width: 58ch;
+  margin: 20px 0 clamp(32px, 5vw, 64px);
+  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+}
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 0 clamp(28px, 5vw, 72px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: grid;
+  border-top: 1px solid var(--pq-border-strong);
+}
+article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 0 36px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole block opens the article, with a single link for the keyboard. */
+h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+article:hover h2 a {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.meta {
+  margin-top: auto;
+  font-size: 0.875rem;
+}

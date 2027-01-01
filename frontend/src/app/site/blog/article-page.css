@@ -1,0 +1,233 @@
+:host {
+  display: block;
+  --side: max(clamp(16px, 5vw, 64px), calc((100% - 1120px) / 2));
+}
+header,
+.columns,
+.end,
+.related {
+  padding-inline: var(--side);
+}
+header {
+  padding-block: clamp(20px, 3vw, 40px) clamp(28px, 4vw, 56px);
+}
+h1,
+h2 {
+  font-family: var(--pq-font-display);
+  font-weight: 700;
+  text-wrap: balance;
+}
+h1 {
+  /* em, not ch: the same width before and after the font arrives. */
+  max-width: 14.3em;
+  margin: 24px 0 0;
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+}
+.lead {
+  max-width: 60ch;
+  margin: 20px 0 0;
+  font-size: clamp(1.1rem, 1.5vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--pq-text-muted);
+}
+.meta {
+  margin: 18px 0 0;
+  font-size: 0.875rem;
+  color: var(--pq-text-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 68ch);
+  gap: clamp(32px, 6vw, 88px);
+  padding-bottom: clamp(48px, 7vw, 96px);
+}
+.toc {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  font-size: 0.9375rem;
+}
+.toc p {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.toc a {
+  display: block;
+  padding: 7px 0;
+  line-height: 1.4;
+  color: var(--pq-text-muted);
+  text-decoration: none;
+}
+.toc a:hover {
+  color: var(--pq-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+/* The text comes from the Markdown: its elements do not carry the scope of the component. */
+.text ::ng-deep h2,
+.text ::ng-deep h3 {
+  font-family: var(--pq-font-display);
+  text-wrap: balance;
+  scroll-margin-top: 96px;
+}
+.text ::ng-deep h2 {
+  margin: 2em 0 0.6em;
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.text ::ng-deep h3 {
+  margin: 1.6em 0 0.4em;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.text ::ng-deep div > :first-child {
+  margin-top: 0;
+}
+.text ::ng-deep p {
+  margin: 0 0 1.1em;
+  text-wrap: pretty;
+}
+.text ::ng-deep ul,
+.text ::ng-deep ol {
+  margin: 0 0 1.3em;
+  padding-left: 1.4em;
+}
+.text ::ng-deep ul {
+  list-style: disc;
+}
+.text ::ng-deep ol {
+  list-style: decimal;
+}
+.text ::ng-deep li {
+  margin-bottom: 0.45em;
+}
+.text ::ng-deep li::marker {
+  color: var(--pq-accent-text);
+}
+.text ::ng-deep a {
+  color: var(--pq-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text ::ng-deep strong {
+  font-weight: 650;
+}
+.text ::ng-deep .table-scroll {
+  margin: 0 0 1.5em;
+  overflow-x: auto;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: 14px;
+}
+.text ::ng-deep table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.text ::ng-deep th,
+.text ::ng-deep td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--pq-border);
+}
+.text ::ng-deep tr:last-child > * {
+  border-bottom: 0;
+}
+.text ::ng-deep th {
+  font-weight: 600;
+}
+.text ::ng-deep thead th {
+  background: var(--pq-surface);
+  border-bottom: 1px solid var(--pq-border);
+}
+
+.end {
+  padding-block: clamp(40px, 6vw, 72px);
+  background: var(--pq-hero);
+  border-top: 1px solid var(--pq-border);
+}
+.end h2,
+.related h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.end p,
+.related p {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--pq-text-muted);
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.big {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 1rem;
+}
+.related {
+  padding-block: clamp(40px, 6vw, 80px);
+  border-top: 1px solid var(--pq-border);
+}
+.related ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 28px 40px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.related a {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--pq-text);
+  text-underline-offset: 4px;
+}
+.related p {
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toc {
+    position: static;
+    padding: 18px 20px;
+    border: 1px solid var(--pq-border-strong);
+    border-radius: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .ctas .big {
+    flex: 1 1 100%;
+  }
+}
