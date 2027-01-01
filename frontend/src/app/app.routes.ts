@@ -1,5 +1,7 @@
 import type { Route, Routes } from '@angular/router';
 
+import type { PageContent } from './site/page-content';
+import { PAGES, type PageKey } from './site/pages';
 import {
   authGuard,
   guestGuard,
@@ -15,6 +17,14 @@ const PLATFORM_ADMIN = ['superadmin'];
 const PLATFORM_SUPPORT = ['superadmin', 'support'];
 const PLATFORM_FINANCE = ['superadmin', 'finance'];
 
+/** A public page made of its words (site/content), in its own file. */
+const contentPage = (page: PageKey, content: () => Promise<{ CONTENT: PageContent }>): Route => ({
+  path: PAGES[page].path,
+  data: { seo: PAGES[page] },
+  resolve: { content: () => content().then((m) => m.CONTENT) },
+  loadComponent: () => import('./site/content-page').then((m) => m.ContentPage),
+});
+
 const notFound = (embedded: boolean): Route => ({
   path: '**',
   title: 'Page introuvable · PointQR',
@@ -25,12 +35,24 @@ const notFound = (embedded: boolean): Route => ({
 export const routes: Routes = [
   {
     path: '',
-    title: 'PointQR — Le pointage qui ne ment pas.',
+    data: { seo: PAGES.home },
     loadComponent: () => import('./features/landing/landing-page').then((m) => m.LandingPage),
+  },
+  contentPage('software', () => import('./site/content/software')),
+  contentPage('qr', () => import('./site/content/qr')),
+  contentPage('attendance', () => import('./site/content/attendance')),
+  contentPage('features', () => import('./site/content/features')),
+  contentPage('pricing', () => import('./site/content/pricing')),
+  contentPage('companies', () => import('./site/content/companies')),
+  contentPage('schools', () => import('./site/content/schools')),
+  contentPage('about', () => import('./site/content/about')),
+  {
+    path: PAGES.blog.path,
+    loadChildren: () => import('./site/blog/blog.routes').then((m) => m.BLOG_ROUTES),
   },
   {
     path: 'contact',
-    title: 'Contact · PointQR',
+    data: { seo: PAGES.contact },
     loadComponent: () => import('./features/contact/contact-page').then((m) => m.ContactPage),
   },
   {
@@ -41,7 +63,7 @@ export const routes: Routes = [
   },
   {
     path: 'inscription',
-    title: 'Créer mon entreprise · PointQR',
+    data: { seo: PAGES.signup },
     canActivate: [guestGuard],
     loadComponent: () => import('./features/signup/signup-page').then((m) => m.SignupPage),
   },
@@ -84,20 +106,17 @@ export const routes: Routes = [
   },
   {
     path: 'cgu',
-    title: "Conditions générales d'utilisation · PointQR",
-    data: { doc: 'cgu' },
+    data: { seo: PAGES.terms, doc: 'cgu' },
     loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
   },
   {
     path: 'traitement-des-donnees',
-    title: 'Contrat de traitement des données · PointQR',
-    data: { doc: 'dpa' },
+    data: { seo: PAGES.dpa, doc: 'dpa' },
     loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
   },
   {
     path: 'confidentialite',
-    title: 'Politique de confidentialité · PointQR',
-    data: { doc: 'privacy' },
+    data: { seo: PAGES.privacy, doc: 'privacy' },
     loadComponent: () => import('./features/signup/legal-page').then((m) => m.LegalPage),
   },
   {
@@ -118,7 +137,7 @@ export const routes: Routes = [
   },
   {
     path: 'installer',
-    title: "Installer l'application · PointQR",
+    data: { seo: PAGES.install },
     loadComponent: () => import('./features/install/install-page').then((m) => m.InstallPage),
   },
   {

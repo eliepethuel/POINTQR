@@ -1,21 +1,10 @@
-# PointQR: the public pages are open to search engines, the application is not.
+# PointQR: the public pages are open to search engines.
+# The application (sign-in, spaces, kiosk) is kept out with a « noindex » header and tag, which a
+# robot only sees if it may open the page: it is therefore not listed here. What protects the data
+# is the sign-in, never this file.
 User-agent: *
-Allow: /$
-Allow: /contact
-Allow: /inscription$
-Allow: /assistance
-Allow: /cgu
-Allow: /traitement-des-donnees
-Allow: /confidentialite
-Disallow: /app
-Disallow: /agent
-Disallow: /kiosk
-Disallow: /plateforme
 Disallow: /api/
-Disallow: /activation
-Disallow: /impression
-Disallow: /rejoindre
-Disallow: /inscription/
-Disallow: /mot-de-passe-oublie
+Allow: /api/v1/offers/
+Allow: /api/v1/site-content/
 
 Sitemap: https://pointqr.tech/sitemap.xml

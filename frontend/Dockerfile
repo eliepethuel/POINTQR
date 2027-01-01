@@ -6,17 +6,14 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
-RUN npx ng build --configuration production \
- && node nginx/csp-hashes.mjs dist/pointqr/browser/index.html > /tmp/script-hashes
+RUN npm run build \
+ && npm run check:seo \
+ && node nginx/security-headers.mjs dist/pointqr/browser /tmp/headers
 
 FROM nginx:1.29-alpine AS web
 COPY --from=build /app/dist/pointqr/browser /usr/share/nginx/html
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
-COPY --from=build /tmp/script-hashes /tmp/script-hashes
-RUN sed -i "s|__SCRIPT_HASHES__|$(cat /tmp/script-hashes)|" /etc/nginx/snippets/security-headers.conf \
- && rm /tmp/script-hashes \
- && grep -q "sha256-" /etc/nginx/snippets/security-headers.conf
+COPY --from=build /tmp/headers/ /etc/nginx/snippets/
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --retries=10 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1

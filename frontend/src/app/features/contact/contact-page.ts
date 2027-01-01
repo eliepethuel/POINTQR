@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { contactMessage } from '../../api/fn/system/contact-message';
 import type { TopicEnum } from '../../api/models/topic-enum';
+import { track } from '../../core/analytics/track';
 import { problemMessage } from '../../core/http/problem';
 import { AuthLayout } from '../auth/auth-layout';
 
@@ -169,6 +170,7 @@ export class ContactPage {
         },
       });
       this.sent.set(true);
+      track('generate_lead');
     } catch (err) {
       this.error.set(problemMessage(err, 'Réessayez dans quelques minutes.'));
     } finally {

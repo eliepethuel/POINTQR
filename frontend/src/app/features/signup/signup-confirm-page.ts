@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { Api } from '../../api/api';
 import { signupConfirm } from '../../api/fn/signup/signup-confirm';
+import { track } from '../../core/analytics/track';
 import { problemMessage } from '../../core/http/problem';
 import { linkCode } from '../../core/routing/link-code';
 import { AuthLayout } from '../auth/auth-layout';
@@ -75,7 +76,10 @@ export class SignupConfirmPage {
   protected readonly result = resource({
     loader: () =>
       this.token
-        ? this.api.invoke(signupConfirm, { body: { token: this.token } })
+        ? this.api.invoke(signupConfirm, { body: { token: this.token } }).then((created) => {
+            track('sign_up');
+            return created;
+          })
         : Promise.reject(new Error('missing')),
   });
   protected readonly error = computed(() =>

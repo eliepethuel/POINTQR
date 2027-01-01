@@ -1,4 +1,13 @@
-import { DestroyRef, Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  DestroyRef,
+  Directive,
+  ElementRef,
+  PLATFORM_ID,
+  afterNextRender,
+  inject,
+  input,
+} from '@angular/core';
 
 import { STAGGER_MS } from './motion-tokens';
 
@@ -24,6 +33,11 @@ export class RevealOnScroll {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    // Prerendered page: readable before JavaScript, or without it. Once the page is alive, what is
+    // still below the screen hides again and comes in as usual.
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) {
+      this.host.nativeElement.setAttribute('data-reveal', 'visible');
+    }
     afterNextRender(() => {
       const el = this.host.nativeElement;
       el.style.setProperty(
@@ -41,7 +55,8 @@ export class RevealOnScroll {
             if (entry.isIntersecting) {
               el.dataset['reveal'] = 'visible';
               if (this.revealOnce()) observer.disconnect();
-            } else if (!this.revealOnce()) {
+            } else {
+              // `revealOnce`: only reached before the first entrance, the observer stops there.
               el.dataset['reveal'] = 'hidden';
             }
           }

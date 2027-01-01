@@ -1,0 +1,99 @@
+<div class="switches">
+  <div class="pq-segmented" role="tablist" aria-label="Gamme">
+    <button
+      type="button"
+      role="tab"
+      [class.on]="range() === 'general'"
+      [attr.aria-selected]="range() === 'general'"
+      (click)="range.set('general')"
+    >
+      Entreprises
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [class.on]="range() === 'education'"
+      [attr.aria-selected]="range() === 'education'"
+      (click)="range.set('education')"
+    >
+      Éducation
+    </button>
+  </div>
+  @if (range() === 'general') {
+    <div class="pq-segmented" role="tablist" aria-label="Facturation">
+      <button
+        type="button"
+        role="tab"
+        [class.on]="!yearly()"
+        [attr.aria-selected]="!yearly()"
+        (click)="yearly.set(false)"
+      >
+        Mensuel
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.on]="yearly()"
+        [attr.aria-selected]="yearly()"
+        (click)="yearly.set(true)"
+      >
+        Annuel <small>2 mois offerts</small>
+      </button>
+    </div>
+  }
+</div>
+
+<div class="plans">
+  @for (offer of visibleOffers(); track offer.id; let i = $index) {
+    <article
+      class="pq-card plan"
+      [class.recommended]="recommended(offer)"
+      pqRevealOnScroll
+      [revealIndex]="i"
+    >
+      @if (recommended(offer)) {
+        <span class="tag">Recommandé</span>
+      }
+      <h3>{{ offer.name }}</h3>
+      <p class="amount">{{ price(offer).amount }}</p>
+      <p class="period">{{ price(offer).period }}</p>
+      <ul class="capacity">
+        @for (line of capacity(offer); track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      <ul class="included">
+        @for (line of included(offer); track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      @if (offer.on_quote) {
+        <a class="pq-btn plan-cta" routerLink="/contact" [queryParams]="{ sujet: 'quote' }"
+          >Demander un devis</a
+        >
+      } @else {
+        <a
+          class="pq-btn plan-cta"
+          [class.pq-btn-highlight]="recommended(offer)"
+          routerLink="/inscription"
+          >{{ offer.is_free ? 'Commencer gratuitement' : 'Essayer 14 jours' }}</a
+        >
+      }
+    </article>
+  }
+</div>
+@if (hiddenCount() > 0) {
+  <button type="button" class="pq-btn pq-btn-ghost more" (click)="showAll.set(!showAll())">
+    {{
+      showAll()
+        ? 'Afficher moins d’offres'
+        : 'Voir toutes les offres (' + hiddenCount() + ' de plus)'
+    }}
+  </button>
+}
+<p class="fine">
+  Prix hors taxes, en francs CFA.
+  @if (range() === 'education') {
+    Gamme Éducation : personnel enseignant et administratif uniquement, facturée par année scolaire.
+  }
+</p>

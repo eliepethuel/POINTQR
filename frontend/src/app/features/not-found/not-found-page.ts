@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
-import { Meta } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Session, homeFor } from '../../core/auth/session';
@@ -63,11 +55,4 @@ export class NotFoundPage {
 
   private readonly session = inject(Session);
   protected readonly home = computed(() => (this.session.user() ? homeFor(this.session) : null));
-
-  constructor() {
-    // The server answers every address with the application: tell search engines to skip this one.
-    const meta = inject(Meta);
-    meta.updateTag({ name: 'robots', content: 'noindex' });
-    inject(DestroyRef).onDestroy(() => meta.removeTag('name="robots"'));
-  }
 }

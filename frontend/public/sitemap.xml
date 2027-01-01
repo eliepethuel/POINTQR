@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by npm run content, from src/app/site/pages.ts and content/blog. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://pointqr.tech/</loc></url>
-  <url><loc>https://pointqr.tech/contact</loc></url>
-  <url><loc>https://pointqr.tech/inscription</loc></url>
-  <url><loc>https://pointqr.tech/assistance</loc></url>
-  <url><loc>https://pointqr.tech/cgu</loc></url>
-  <url><loc>https://pointqr.tech/traitement-des-donnees</loc></url>
-  <url><loc>https://pointqr.tech/confidentialite</loc></url>
+  <url><loc>https://pointqr.tech/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/logiciel-de-pointage</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/pointage-qr-code</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/gestion-des-presences</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/fonctionnalites</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/tarifs</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/entreprises</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/etablissements-scolaires</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/a-propos</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/blog</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/contact</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/inscription</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/installer</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/cgu</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://pointqr.tech/traitement-des-donnees</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://pointqr.tech/confidentialite</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://pointqr.tech/blog/abandonner-feuilles-presence-papier</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/blog/choisir-logiciel-gestion-presences</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/blog/comment-fonctionne-pointage-qr-code</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/blog/controler-retards-absences-employes</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/blog/digitaliser-pointage-employes-cote-d-ivoire</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pointqr.tech/blog/suivi-presences-temps-reel</loc><lastmod>2027-01-01</lastmod></url>
 </urlset>
