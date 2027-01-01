@@ -1,48 +1,21 @@
 @if (notice()) {
   <p class="site-notice" role="status">{{ notice() }}</p>
 }
-<!-- 01 · Navigation -->
-<header class="nav">
-  <a class="brand" href="/">Point<span>QR</span></a>
-  <nav aria-label="Sections" [class.open]="menuOpen()">
-    <a href="#fonctionnalites" (click)="menuOpen.set(false)">Fonctionnalités</a>
-    <a href="#comment" (click)="menuOpen.set(false)">Comment ça marche</a>
-    <a href="#solutions" (click)="menuOpen.set(false)">Solutions</a>
-    <a href="#tarifs" (click)="menuOpen.set(false)">Tarifs</a>
-    @if (!myHome()) {
-      <a class="mobile-only" routerLink="/connexion">Connexion</a>
-    }
-  </nav>
-  <div class="nav-actions">
-    @if (myHome(); as home) {
-      <a class="pq-btn pq-btn-highlight" [routerLink]="home">Mon espace</a>
-    } @else {
-      <a class="pq-btn pq-btn-ghost desktop-only" routerLink="/connexion">Connexion</a>
-      <a class="pq-btn pq-btn-highlight" routerLink="/inscription">Créer un compte</a>
-    }
-    <button
-      type="button"
-      class="burger"
-      [attr.aria-expanded]="menuOpen()"
-      aria-label="Menu"
-      (click)="menuOpen.set(!menuOpen())"
-    >
-      <span></span><span></span>
-    </button>
-  </div>
-</header>
+<pq-site-header />
 
 <main>
   <!-- 02 · Hero -->
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-text">
-      <p class="kicker">Gestion des présences par QR code</p>
-      <h1 id="hero-title" class="title">
-        @for (word of titleWords(); track $index) {
-          <span class="word"
-            ><span [style.animation-delay.ms]="$index * 45">{{ word }}</span></span
-          >&ngsp;
-        }
+      <h1 id="hero-title">
+        <span class="kicker">Pointage et gestion des présences par QR code</span>
+        <span class="title">
+          @for (word of titleWords(); track $index) {
+            <span class="word"
+              ><span [style.animation-delay.ms]="$index * 45">{{ word }}</span></span
+            >&ngsp;
+          }
+        </span>
       </h1>
       <p class="lead">
         @if (lead()) {
@@ -74,7 +47,7 @@
   <section class="benefits" aria-label="Bénéfices">
     @for (b of benefits; track b.title) {
       <article>
-        <h3>{{ b.title }}</h3>
+        <h2>{{ b.title }}</h2>
         <p>{{ b.text }}</p>
       </article>
     }
@@ -138,6 +111,7 @@
         </li>
       }
     </ol>
+    <a class="more-link" routerLink="/pointage-qr-code">Le pointage par QR code en détail</a>
   </section>
 
   <!-- 06 · Fonctionnalités -->
@@ -152,6 +126,7 @@
         </article>
       }
     </div>
+    <a class="more-link" routerLink="/fonctionnalites">Toutes les fonctionnalités</a>
   </section>
 
   <!-- 07 · Espaces et utilisateurs -->
@@ -173,7 +148,13 @@
     <div class="grid-4">
       @for (s of sectors; track s.title; let i = $index) {
         <article class="sector" pqRevealOnScroll [revealIndex]="i">
-          <h3>{{ s.title }}</h3>
+          <h3>
+            @if (s.path) {
+              <a [routerLink]="s.path">{{ s.title }}</a>
+            } @else {
+              {{ s.title }}
+            }
+          </h3>
           <p>{{ s.text }}</p>
         </article>
       }
@@ -200,116 +181,8 @@
       Commencez gratuitement, changez d'offre quand vous grandissez. Les bornes sont illimitées dans
       toutes les offres.
     </p>
-    <div class="switches">
-      <div class="pq-segmented" role="tablist" aria-label="Gamme">
-        <button
-          type="button"
-          role="tab"
-          [class.on]="range() === 'general'"
-          [attr.aria-selected]="range() === 'general'"
-          (click)="range.set('general')"
-        >
-          Entreprises
-        </button>
-        <button
-          type="button"
-          role="tab"
-          [class.on]="range() === 'education'"
-          [attr.aria-selected]="range() === 'education'"
-          (click)="range.set('education')"
-        >
-          Éducation
-        </button>
-      </div>
-      @if (range() === 'general') {
-        <div class="pq-segmented" role="tablist" aria-label="Facturation">
-          <button
-            type="button"
-            role="tab"
-            [class.on]="!yearly()"
-            [attr.aria-selected]="!yearly()"
-            (click)="yearly.set(false)"
-          >
-            Mensuel
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.on]="yearly()"
-            [attr.aria-selected]="yearly()"
-            (click)="yearly.set(true)"
-          >
-            Annuel <small>2 mois offerts</small>
-          </button>
-        </div>
-      }
-    </div>
-
-    @if (offers.isLoading()) {
-      <pq-skeleton [rows]="4" />
-    } @else if (offers.error()) {
-      <p class="sub">
-        Les offres ne peuvent pas être affichées pour le moment.
-        <a routerLink="/contact" [queryParams]="{ sujet: 'quote' }">Écrivez-nous</a> pour recevoir
-        la grille tarifaire.
-      </p>
-    } @else {
-      <div class="plans">
-        @for (offer of visibleOffers(); track offer.id; let i = $index) {
-          <article
-            class="pq-card plan"
-            [class.recommended]="recommended(offer)"
-            pqRevealOnScroll
-            [revealIndex]="i"
-          >
-            @if (recommended(offer)) {
-              <span class="tag">Recommandé</span>
-            }
-            <h3>{{ offer.name }}</h3>
-            <p class="amount">{{ price(offer).amount }}</p>
-            <p class="period">{{ price(offer).period }}</p>
-            <ul class="capacity">
-              @for (line of capacity(offer); track line) {
-                <li>{{ line }}</li>
-              }
-            </ul>
-            <ul class="included">
-              @for (line of included(offer); track line) {
-                <li>{{ line }}</li>
-              }
-            </ul>
-            @if (offer.on_quote) {
-              <a class="pq-btn plan-cta" routerLink="/contact" [queryParams]="{ sujet: 'quote' }"
-                >Demander un devis</a
-              >
-            } @else {
-              <a
-                class="pq-btn plan-cta"
-                [class.pq-btn-highlight]="recommended(offer)"
-                routerLink="/inscription"
-                >{{ offer.is_free ? 'Commencer gratuitement' : 'Essayer 14 jours' }}</a
-              >
-            }
-          </article>
-        }
-      </div>
-      @if (hiddenCount() > 0) {
-        <button type="button" class="pq-btn pq-btn-ghost more" (click)="showAll.set(!showAll())">
-          {{
-            showAll()
-              ? 'Afficher moins d’offres'
-              : 'Voir toutes les offres (' + hiddenCount() + ' de plus)'
-          }}
-        </button>
-      }
-      <p class="fine">
-        Prix hors taxes, en francs CFA.
-        @if (range() === 'education') {
-          Gamme Éducation : personnel enseignant et administratif uniquement, facturée par année
-          scolaire.
-        }
-      </p>
-    }
+    <pq-pricing />
+    <a class="more-link" routerLink="/tarifs">Comprendre les tarifs et les options</a>
   </section>
 
   <!-- 11 · FAQ -->
@@ -366,35 +239,4 @@
   </section>
 </main>
 
-<!-- 13 · Footer -->
-<footer class="footer">
-  <div class="foot-brand">
-    <a class="brand" href="/">Point<span>QR</span></a>
-    <p>La gestion des présences par QR code, fiable et sans biométrie. Abidjan, Côte d'Ivoire.</p>
-  </div>
-  <nav aria-label="Produit">
-    <p class="foot-title">Produit</p>
-    <a href="#fonctionnalites">Fonctionnalités</a>
-    <a href="#tarifs">Tarifs</a>
-    <a href="#faq">Questions fréquentes</a>
-  </nav>
-  <nav aria-label="Accès">
-    <p class="foot-title">Accès</p>
-    <a routerLink="/connexion">Connexion</a>
-    <a routerLink="/inscription">Créer un compte</a>
-    <a href="/agent">Application employé</a>
-    <a href="/kiosk">Mode borne</a>
-  </nav>
-  <div>
-    <p class="foot-title">Contact</p>
-    <a routerLink="/contact">Nous écrire</a>
-    @for (s of social; track s.url) {
-      <a [href]="s.url" target="_blank" rel="noopener">{{ s.label }}</a>
-    }
-  </div>
-  <p class="legal">
-    © {{ year }} PointQR · <a routerLink="/cgu">Conditions générales</a> ·
-    <a routerLink="/traitement-des-donnees">Données personnelles</a> ·
-    <a routerLink="/confidentialite">Confidentialité</a>
-  </p>
-</footer>
+<pq-site-footer />

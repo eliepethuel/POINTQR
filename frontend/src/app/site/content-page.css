@@ -1,0 +1,250 @@
+:host {
+  display: block;
+  --gutter: clamp(16px, 5vw, 64px);
+}
+.top,
+section {
+  padding-inline: max(var(--gutter), calc((100% - 1240px) / 2));
+}
+.top {
+  padding-block: clamp(20px, 3vw, 40px) clamp(40px, 6vw, 80px);
+}
+.top.with-shot,
+.split.with-shot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+section {
+  padding-block: clamp(40px, 6vw, 80px);
+  border-top: 1px solid var(--pq-border);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--pq-font-display);
+  text-wrap: balance;
+}
+h1 {
+  margin: 0;
+  /* em, not ch: the same width before and after the font arrives. */
+  max-width: 11.7em;
+  font-size: clamp(2.1rem, 4.6vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+h2 {
+  margin: 0 0 24px;
+  max-width: 24ch;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+h3 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+p,
+li {
+  line-height: 1.65;
+}
+p {
+  margin: 0;
+  color: var(--pq-text-muted);
+  text-wrap: pretty;
+}
+.kicker {
+  margin: 20px 0 12px;
+  font-weight: 600;
+  color: var(--pq-accent-text);
+}
+.lead {
+  max-width: 58ch;
+  margin-top: 20px;
+  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.big {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 1rem;
+}
+.reassure {
+  margin-top: 16px;
+  font-size: 0.875rem;
+}
+.sub {
+  max-width: 68ch;
+  margin: -8px 0 28px;
+}
+
+/* Text, alone or beside a screen; the screen changes side from one block to the next. */
+.prose {
+  display: grid;
+  gap: 16px;
+  max-width: 68ch;
+}
+.prose h2 {
+  margin-bottom: 8px;
+}
+section[data-kind='text']:nth-of-type(odd) .split.with-shot pq-screen-shot {
+  order: -1;
+}
+.prose ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pq-text-muted);
+}
+.prose li {
+  position: relative;
+  padding-left: 24px;
+}
+/* The module of the brand, as on the home page. */
+.prose li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--pq-accent);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 28px 40px;
+}
+.cards article {
+  padding-top: 18px;
+  border-top: 2px solid var(--pq-accent-line);
+}
+
+.steps {
+  display: grid;
+  gap: 24px;
+  max-width: 820px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 18px;
+}
+.n {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--pq-accent-fill);
+  color: var(--pq-accent-contrast);
+  font: 700 1.25rem var(--pq-font-display);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--pq-border-strong);
+  border-radius: 16px;
+}
+table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+th,
+td {
+  padding: 14px 18px;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--pq-border);
+}
+tr:last-child > * {
+  border-bottom: 0;
+}
+thead th {
+  background: var(--pq-surface);
+  font-weight: 600;
+}
+tbody th {
+  font-weight: 600;
+}
+td {
+  color: var(--pq-text-muted);
+}
+
+.faq {
+  display: grid;
+  gap: 10px;
+  max-width: 860px;
+}
+details {
+  padding: 0;
+}
+summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary h3 {
+  margin: 0;
+  font: 600 1rem var(--pq-font-body);
+}
+summary::after {
+  content: '+';
+  color: var(--pq-accent-text);
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: transform var(--pq-dur-base);
+}
+details[open] summary::after {
+  transform: rotate(45deg);
+}
+details p {
+  padding: 0 20px 18px;
+}
+
+.end {
+  background: var(--pq-hero);
+}
+.end p {
+  max-width: 60ch;
+}
+
+@media (max-width: 900px) {
+  .top.with-shot,
+  .split.with-shot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  section[data-kind='text'] .split.with-shot pq-screen-shot {
+    order: 0;
+  }
+}
+@media (max-width: 600px) {
+  .ctas .big {
+    flex: 1 1 100%;
+  }
+}

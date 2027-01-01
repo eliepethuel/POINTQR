@@ -1,0 +1,144 @@
+@let c = content();
+<pq-site-header />
+
+<main>
+  <div class="top" [class.with-shot]="c.shot">
+    <div>
+      <pq-breadcrumb [label]="label()" />
+      <p class="kicker">{{ c.kicker }}</p>
+      <h1>{{ c.title }}</h1>
+      <p class="lead"><pq-rich-text [text]="c.lead" /></p>
+      <div class="ctas">
+        <a class="pq-btn pq-btn-highlight big" routerLink="/inscription">Créer mon entreprise</a>
+        <a class="pq-btn big" routerLink="/contact" [queryParams]="{ sujet: 'demo' }"
+          >Demander une démonstration</a
+        >
+      </div>
+      <p class="reassure">Gratuit jusqu’à 5 employés · 14 jours d’essai complet · Sans carte</p>
+    </div>
+    @if (c.shot; as shot) {
+      <pq-screen-shot [shot]="shot" [priority]="true" />
+    }
+  </div>
+
+  @for (block of c.blocks; track block.title) {
+    <section [attr.data-kind]="block.kind">
+      @switch (block.kind) {
+        @case ('text') {
+          <div class="split" [class.with-shot]="block.shot">
+            <div class="prose">
+              <h2>{{ block.title }}</h2>
+              @for (text of block.paragraphs; track $index) {
+                <p><pq-rich-text [text]="text" /></p>
+              }
+              @if (block.list; as list) {
+                <ul>
+                  @for (item of list; track $index) {
+                    <li><pq-rich-text [text]="item" /></li>
+                  }
+                </ul>
+              }
+            </div>
+            @if (block.shot; as shot) {
+              <pq-screen-shot [shot]="shot" />
+            }
+          </div>
+        }
+        @case ('cards') {
+          <h2>{{ block.title }}</h2>
+          @if (block.lead; as lead) {
+            <p class="sub"><pq-rich-text [text]="lead" /></p>
+          }
+          <div class="cards">
+            @for (card of block.cards; track card.title) {
+              <article>
+                <h3>{{ card.title }}</h3>
+                <p><pq-rich-text [text]="card.text" /></p>
+              </article>
+            }
+          </div>
+        }
+        @case ('steps') {
+          <h2>{{ block.title }}</h2>
+          @if (block.lead; as lead) {
+            <p class="sub"><pq-rich-text [text]="lead" /></p>
+          }
+          <ol class="steps">
+            @for (step of block.steps; track step.title; let i = $index) {
+              <li>
+                <span class="n" aria-hidden="true">{{ i + 1 }}</span>
+                <div>
+                  <h3>{{ step.title }}</h3>
+                  <p><pq-rich-text [text]="step.text" /></p>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+        @case ('table') {
+          <h2>{{ block.title }}</h2>
+          @if (block.lead; as lead) {
+            <p class="sub"><pq-rich-text [text]="lead" /></p>
+          }
+          <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="block.title">
+            <table>
+              <thead>
+                <tr>
+                  @for (cell of block.head; track $index) {
+                    <th scope="col">{{ cell }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of block.rows; track row[0]) {
+                  <tr>
+                    @for (cell of row; track $index; let first = $first) {
+                      @if (first) {
+                        <th scope="row">{{ cell }}</th>
+                      } @else {
+                        <td>{{ cell }}</td>
+                      }
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @case ('faq') {
+          <h2>{{ block.title }}</h2>
+          <div class="faq">
+            @for (item of block.items; track item.q) {
+              <details class="pq-card">
+                <summary>
+                  <h3>{{ item.q }}</h3>
+                </summary>
+                <p><pq-rich-text [text]="item.a" /></p>
+              </details>
+            }
+          </div>
+        }
+        @case ('pricing') {
+          <h2>{{ block.title }}</h2>
+          @if (block.lead; as lead) {
+            <p class="sub"><pq-rich-text [text]="lead" /></p>
+          }
+          <pq-pricing />
+        }
+      }
+    </section>
+  }
+
+  <section class="end">
+    <h2>{{ c.cta.title }}</h2>
+    <p>{{ c.cta.text }}</p>
+    <div class="ctas">
+      <a class="pq-btn pq-btn-highlight big" routerLink="/inscription">Créer mon entreprise</a>
+      <a class="pq-btn big" routerLink="/contact" [queryParams]="{ sujet: 'demo' }"
+        >Demander une démonstration</a
+      >
+    </div>
+  </section>
+</main>
+
+<pq-site-footer />

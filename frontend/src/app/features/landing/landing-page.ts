@@ -1,27 +1,15 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  resource,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
-import { offersPublic } from '../../api/fn/offers/offers-public';
 import { siteContent } from '../../api/fn/site-content/site-content';
-import type { Offer } from '../../api/models/offer';
-import { Session, homeFor } from '../../core/auth/session';
-import { FEATURE_LABELS, fcfa } from '../../shared/offers';
 import { RevealOnScroll } from '../../shared/motion';
 import { Solid } from '../../shared/solid';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { Pricing } from '../../site/pricing';
+import { SiteFooter } from '../../site/site-footer';
+import { SiteHeader } from '../../site/site-header';
 import { DayStory } from './day-story';
 import { type FeatureKind, FeatureScene } from './feature-scene';
 import { HeroScene } from './hero-scene';
-
-/** Social networks: add { label, url } entries once the accounts exist. */
-const SOCIAL: readonly { label: string; url: string }[] = [];
 
 interface Card {
   readonly title: string;
@@ -40,7 +28,17 @@ const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = nul
  */
 @Component({
   selector: 'pq-landing-page',
-  imports: [RouterLink, RevealOnScroll, Solid, Skeleton, DayStory, FeatureScene, HeroScene],
+  imports: [
+    RouterLink,
+    RevealOnScroll,
+    Solid,
+    Pricing,
+    SiteHeader,
+    SiteFooter,
+    DayStory,
+    FeatureScene,
+    HeroScene,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.css',
@@ -48,11 +46,6 @@ const DEMO_VIDEO: { readonly src: string; readonly poster: string } | null = nul
 export class LandingPage {
   protected readonly demo = DEMO_VIDEO;
   private readonly api = inject(Api);
-  private readonly session = inject(Session);
-  /** Already signed in: « Mon espace » instead of the sign-in and sign-up buttons. */
-  protected readonly myHome = computed(() => (this.session.user() ? homeFor(this.session) : null));
-  protected readonly social = SOCIAL;
-  protected readonly year = new Date().getFullYear();
 
   /** Blocks of the site published by the PointQR team from the Control Center (CMS). */
   private readonly content = resource({
@@ -89,8 +82,6 @@ export class LandingPage {
       ? items.filter((i) => i.q)
       : this.defaultFaq;
   });
-  protected readonly menuOpen = signal(false);
-
   protected readonly benefits: readonly Card[] = [
     { title: 'Simple', text: 'Un scan, et c’est pointé. Aucune formation nécessaire.' },
     { title: 'Rapide', text: 'Moins de 5 secondes par pointage, même aux heures de pointe.' },
@@ -187,9 +178,10 @@ export class LandingPage {
     },
   ];
 
-  protected readonly sectors: readonly Card[] = [
+  protected readonly sectors: readonly (Card & { path?: string })[] = [
     {
       title: 'Entreprises',
+      path: '/entreprises',
       text: 'Bureaux, commerces, usines et chantiers : fini les feuilles d’émargement et les litiges sur les heures.',
     },
     {
@@ -198,6 +190,7 @@ export class LandingPage {
     },
     {
       title: 'Écoles',
+      path: '/etablissements-scolaires',
       text: 'Enseignants et personnel administratif, avec une gamme Éducation facturée à l’année scolaire.',
     },
     {
@@ -221,7 +214,7 @@ export class LandingPage {
     },
     {
       title: 'Vos données protégées',
-      text: 'Aucune empreinte ni photo du visage. La position n’est lue qu’au moment du pointage. Hébergement possible en Côte d’Ivoire.',
+      text: 'Aucune empreinte ni photo du visage. La position n’est lue qu’au moment du pointage. Sauvegardes chaque jour.',
     },
   ];
 
@@ -259,58 +252,4 @@ export class LandingPage {
       a: 'Oui. Chaque organisation est isolée, les accès des administrateurs sont protégés par une double authentification, et PointQR n’utilise aucune biométrie.',
     },
   ];
-
-  // --- pricing (live catalogue) -------------------------------------------------------------
-
-  protected readonly offers = resource({ loader: () => this.api.invoke(offersPublic) });
-  protected readonly range = signal<'general' | 'education'>('general');
-  protected readonly yearly = signal(false);
-  protected readonly showAll = signal(false);
-  protected readonly visibleOffers = computed<Offer[]>(() => {
-    const all = (this.offers.hasValue() ? this.offers.value() : []).filter(
-      (o) => (o.range ?? 'general') === this.range(),
-    );
-    return this.showAll() ? all : all.filter((o) => o.highlighted);
-  });
-  protected readonly hiddenCount = computed(() => {
-    const all = (this.offers.hasValue() ? this.offers.value() : []).filter(
-      (o) => (o.range ?? 'general') === this.range(),
-    );
-    return all.length - all.filter((o) => o.highlighted).length;
-  });
-
-  protected price(offer: Offer): { amount: string; period: string } {
-    if (offer.is_free) return { amount: '0 FCFA', period: 'pour toujours' };
-    if (offer.on_quote) return { amount: 'Sur devis', period: 'selon vos besoins' };
-    if (offer.range === 'education') {
-      return { amount: fcfa(offer.annual_price), period: 'HT / année scolaire' };
-    }
-    return this.yearly()
-      ? { amount: fcfa(offer.annual_price), period: 'HT / an' }
-      : { amount: fcfa(offer.monthly_price), period: 'HT / mois' };
-  }
-
-  protected capacity(offer: Offer): string[] {
-    if (offer.max_agents == null) return ['Employés, sites et administrateurs selon contrat'];
-    const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
-    const lines = [
-      `Jusqu’à ${plural(offer.max_agents, 'employé')}`,
-      plural(offer.max_sites ?? 1, 'site'),
-    ];
-    lines.push(
-      offer.max_admins
-        ? `${offer.max_admins} administrateur${offer.max_admins > 1 ? 's' : ''} en plus du principal`
-        : 'Un administrateur',
-    );
-    return lines;
-  }
-
-  protected included(offer: Offer): string[] {
-    const own = (offer.features ?? []).map((f) => FEATURE_LABELS[f] ?? f);
-    return offer.is_free ? ['Historique de 3 mois', 'Export simple des pointages'] : own;
-  }
-
-  protected recommended(offer: Offer): boolean {
-    return offer.code === 'business' || offer.code === 'business-education';
-  }
 }
