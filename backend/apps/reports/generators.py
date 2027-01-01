@@ -129,13 +129,19 @@ def _sheet(title: str, headers: list[str], rows: list[list[Any]]) -> bytes:
     ws.title = title[:31]
     ws.append(headers)
     for cell in ws[1]:
-        cell.font = Font(bold=True, color="FFFFFF")
+        # Name and size are explicit: without them Excel guesses and may draw the title badly.
+        cell.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="7C5CFF")
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.row_dimensions[1].height = 34  # two lines: the long titles wrap
     for row in rows:
         ws.append(safe_row(row))
-    for i, header in enumerate(headers, start=1):
-        ws.column_dimensions[get_column_letter(i)].width = max(12, len(header) + 2)
+    for i, header in enumerate(headers):
+        # Titles wrap on two lines above 20 characters; the values never do.
+        title_width = len(header) if len(header) <= 20 else max(20, len(header) * 2 // 3)
+        values_width = max((len(str(row[i])) for row in rows), default=0)
+        width = min(50, max(12, title_width + 3, values_width + 3))
+        ws.column_dimensions[get_column_letter(i + 1)].width = width
     ws.freeze_panes = "A2"
     out = io.BytesIO()
     wb.save(out)
