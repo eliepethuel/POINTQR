@@ -30,6 +30,16 @@ BUILDERS: dict[str, tuple[Any, str]] = {
     ReportJob.Kind.FULL_EXPORT: (generators.full_export_zip, "zip"),
 }
 
+#: What the downloaded and e-mailed files are called (no accents: safe on every system).
+FILE_LABELS: dict[str, str] = {
+    ReportJob.Kind.PUNCTUALITY: "ponctualite",
+    ReportJob.Kind.PAYROLL: "elements-de-paie",
+    ReportJob.Kind.CHECKINS: "pointages",
+    ReportJob.Kind.MONTHLY_SHEET: "feuille-de-presence",
+    ReportJob.Kind.BADGES: "badges",
+    ReportJob.Kind.FULL_EXPORT: "export-complet",
+}
+
 
 def build(job: ReportJob) -> ReportJob:
     company = Company.objects.get(id=job.company_id)
@@ -50,8 +60,10 @@ def build(job: ReportJob) -> ReportJob:
             agent_id=job.agent_id,
             progress=progress,
         )
-        period = f"{job.start:%Y-%m-%d}_{job.end:%Y-%m-%d}" if job.start and job.end else "complet"
-        job.filename = f"{job.kind}_{company.slug}_{period}.{ext}"
+        parts = [FILE_LABELS[job.kind], company.slug]
+        if job.start and job.end:
+            parts.append(f"{job.start:%Y-%m-%d}_au_{job.end:%Y-%m-%d}")
+        job.filename = f"{'_'.join(parts)}.{ext}"
         job.file.save(job.filename, ContentFile(content), save=False)
         job.status, job.progress = ReportJob.Status.DONE, 100
     except Exception as exc:  # the job is marked failed, the error is shown to the user
